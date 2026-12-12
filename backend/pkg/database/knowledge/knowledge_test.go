@@ -162,11 +162,11 @@ func TestKnowledge_RowToModel_ReadsStoredMetadataIntoTheDocument(t *testing.T) {
 		{
 			name: "every stored field reaches the document",
 			row: makeRow("doc-1", "text", `{"doc_type":"guide","user_id":42,"flow_id":7,"task_id":8,"subtask_id":9,`+
-				`"question":"q","description":"d","guide_type":"pentest","manual":true,"part_size":100,"total_size":200}`),
+				`"question":"q","description":"d","guide_type":"collection","manual":true,"part_size":100,"total_size":200}`),
 			want: model.KnowledgeDocument{
 				DocType: model.KnowledgeDocTypeGuide, Question: "q", Description: ptr("d"), UserID: 42,
 				FlowID: ptr(int64(7)), TaskID: ptr(int64(8)), SubtaskID: ptr(int64(9)),
-				GuideType: ptr(model.KnowledgeGuideTypePentest), PartSize: 100, TotalSize: 200, Manual: true,
+				GuideType: ptr(model.KnowledgeGuideTypeCollection), PartSize: 100, TotalSize: 200, Manual: true,
 			},
 		},
 		{
@@ -177,8 +177,8 @@ func TestKnowledge_RowToModel_ReadsStoredMetadataIntoTheDocument(t *testing.T) {
 		},
 		{
 			name: "an answer keeps its answer type",
-			row:  makeRow("doc-1", "text", `{"doc_type":"answer","answer_type":"vulnerability"}`),
-			want: model.KnowledgeDocument{DocType: model.KnowledgeDocTypeAnswer, AnswerType: ptr(model.KnowledgeAnswerTypeVulnerability)},
+			row:  makeRow("doc-1", "text", `{"doc_type":"answer","answer_type":"finding"}`),
+			want: model.KnowledgeDocument{DocType: model.KnowledgeDocTypeAnswer, AnswerType: ptr(model.KnowledgeAnswerTypeFinding)},
 		},
 		{
 			name: "code keeps its language and nothing absent is invented",
@@ -240,9 +240,9 @@ func TestKnowledge_RowToModel_ReadsStoredMetadataIntoTheDocument(t *testing.T) {
 }
 
 func TestKnowledge_ApplyGoFilters_KeepsDocumentsMatchingEveryFilter(t *testing.T) {
-	pentest := &model.KnowledgeDocument{DocType: model.KnowledgeDocTypeGuide, GuideType: ptr(model.KnowledgeGuideTypePentest)}
+	pentest := &model.KnowledgeDocument{DocType: model.KnowledgeDocTypeGuide, GuideType: ptr(model.KnowledgeGuideTypeCollection)}
 	install := &model.KnowledgeDocument{DocType: model.KnowledgeDocTypeGuide, GuideType: ptr(model.KnowledgeGuideTypeInstall)}
-	answer := &model.KnowledgeDocument{DocType: model.KnowledgeDocTypeAnswer, AnswerType: ptr(model.KnowledgeAnswerTypeVulnerability)}
+	answer := &model.KnowledgeDocument{DocType: model.KnowledgeDocTypeAnswer, AnswerType: ptr(model.KnowledgeAnswerTypeFinding)}
 	code := &model.KnowledgeDocument{DocType: model.KnowledgeDocTypeCode, CodeLang: ptr("python")}
 	manual := &model.KnowledgeDocument{DocType: model.KnowledgeDocTypeAnswer, Manual: true}
 	all := []*model.KnowledgeDocument{pentest, install, answer, code, manual}
@@ -266,12 +266,12 @@ func TestKnowledge_ApplyGoFilters_KeepsDocumentsMatchingEveryFilter(t *testing.T
 		},
 		{
 			name:   "a guide type drops other guides and documents without one",
-			filter: &model.KnowledgeFilter{GuideTypes: []model.KnowledgeGuideType{model.KnowledgeGuideTypePentest}},
+			filter: &model.KnowledgeFilter{GuideTypes: []model.KnowledgeGuideType{model.KnowledgeGuideTypeCollection}},
 			want:   []*model.KnowledgeDocument{pentest},
 		},
 		{
 			name:   "an answer type",
-			filter: &model.KnowledgeFilter{AnswerTypes: []model.KnowledgeAnswerType{model.KnowledgeAnswerTypeVulnerability}},
+			filter: &model.KnowledgeFilter{AnswerTypes: []model.KnowledgeAnswerType{model.KnowledgeAnswerTypeFinding}},
 			want:   []*model.KnowledgeDocument{answer},
 		},
 		{name: "a code language", filter: &model.KnowledgeFilter{CodeLangs: []string{"python"}}, want: []*model.KnowledgeDocument{code}},
@@ -295,8 +295,8 @@ func TestKnowledge_ApplyGoFilters_KeepsDocumentsMatchingEveryFilter(t *testing.T
 }
 
 func TestKnowledge_PassesSearchFilter_KeepsDocumentsMatchingEveryFilter(t *testing.T) {
-	guide := &model.KnowledgeDocument{DocType: model.KnowledgeDocTypeGuide, GuideType: ptr(model.KnowledgeGuideTypePentest), FlowID: ptr(int64(10))}
-	answer := &model.KnowledgeDocument{DocType: model.KnowledgeDocTypeAnswer, AnswerType: ptr(model.KnowledgeAnswerTypeVulnerability), Manual: true}
+	guide := &model.KnowledgeDocument{DocType: model.KnowledgeDocTypeGuide, GuideType: ptr(model.KnowledgeGuideTypeCollection), FlowID: ptr(int64(10))}
+	answer := &model.KnowledgeDocument{DocType: model.KnowledgeDocTypeAnswer, AnswerType: ptr(model.KnowledgeAnswerTypeFinding), Manual: true}
 	code := &model.KnowledgeDocument{DocType: model.KnowledgeDocTypeCode, CodeLang: ptr("python")}
 
 	docTypes := func(types ...model.KnowledgeDocType) *model.KnowledgeFilter {
@@ -320,10 +320,10 @@ func TestKnowledge_PassesSearchFilter_KeepsDocumentsMatchingEveryFilter(t *testi
 		{"a matching doc type passes", guide, docTypes(model.KnowledgeDocTypeGuide), true},
 		{"another doc type blocks", guide, docTypes(model.KnowledgeDocTypeCode), false},
 		{"one of several doc types passes", guide, docTypes(model.KnowledgeDocTypeGuide, model.KnowledgeDocTypeCode), true},
-		{"a matching guide type passes", guide, guideTypes(model.KnowledgeGuideTypePentest), true},
+		{"a matching guide type passes", guide, guideTypes(model.KnowledgeGuideTypeCollection), true},
 		{"another guide type blocks", guide, guideTypes(model.KnowledgeGuideTypeInstall), false},
-		{"a document without a guide type is blocked by one", answer, guideTypes(model.KnowledgeGuideTypePentest), false},
-		{"a matching answer type passes", answer, answerTypes(model.KnowledgeAnswerTypeVulnerability), true},
+		{"a document without a guide type is blocked by one", answer, guideTypes(model.KnowledgeGuideTypeCollection), false},
+		{"a matching answer type passes", answer, answerTypes(model.KnowledgeAnswerTypeFinding), true},
 		{"another answer type blocks", answer, answerTypes(model.KnowledgeAnswerTypeCode), false},
 		{"a document without an answer type is blocked by one", code, answerTypes(model.KnowledgeAnswerTypeCode), false},
 		{"a matching code language passes", code, &model.KnowledgeFilter{CodeLangs: []string{"python"}}, true},
@@ -340,7 +340,7 @@ func TestKnowledge_PassesSearchFilter_KeepsDocumentsMatchingEveryFilter(t *testi
 			"filters that all match pass", guide,
 			&model.KnowledgeFilter{
 				DocTypes:   []model.KnowledgeDocType{model.KnowledgeDocTypeGuide},
-				GuideTypes: []model.KnowledgeGuideType{model.KnowledgeGuideTypePentest},
+				GuideTypes: []model.KnowledgeGuideType{model.KnowledgeGuideTypeCollection},
 				FlowID:     ptr(int64(10)),
 			},
 			true,
@@ -1024,42 +1024,42 @@ func TestKnowledge_DoUpdate_MergesTheInputIntoTheStoredDocument(t *testing.T) {
 		{
 			name:      "the question and description are replaced and everything else is kept",
 			content:   "old content",
-			cmetadata: `{"doc_type":"guide","guide_type":"pentest","question":"original","description":"old","flow_id":1,"task_id":2,"subtask_id":3}`,
+			cmetadata: `{"doc_type":"guide","guide_type":"collection","question":"original","description":"old","flow_id":1,"task_id":2,"subtask_id":3}`,
 			input:     model.UpdateKnowledgeDocumentInput{Content: "new content", Question: ptr("new q"), Description: ptr("new")},
 			wantMeta: knowledgeMeta{
-				DocType: "guide", GuideType: "pentest", Question: "new q", Description: "new",
+				DocType: "guide", GuideType: "collection", Question: "new q", Description: "new",
 				FlowID: ptr(int64(1)), TaskID: ptr(int64(2)), SubtaskID: ptr(int64(3)), PartSize: 11, TotalSize: 11,
 			},
 		},
 		{
 			name:         "the content is written as it was sent, the line break it ends with included",
 			content:      "old",
-			cmetadata:    `{"doc_type":"guide","guide_type":"pentest","question":"q"}`,
+			cmetadata:    `{"doc_type":"guide","guide_type":"collection","question":"q"}`,
 			input:        model.UpdateKnowledgeDocumentInput{Content: "  # Title\n\ntext\n"},
 			wantEmbedded: "# Title\n\ntext",
-			wantMeta:     knowledgeMeta{DocType: "guide", GuideType: "pentest", Question: "q", PartSize: 16, TotalSize: 16},
+			wantMeta:     knowledgeMeta{DocType: "guide", GuideType: "collection", Question: "q", PartSize: 16, TotalSize: 16},
 		},
 		{
 			name:         "the sizes of a stored part move by the bytes of the content as it was sent",
 			content:      "old",
-			cmetadata:    `{"doc_type":"guide","guide_type":"pentest","question":"q","part_size":3,"total_size":9}`,
+			cmetadata:    `{"doc_type":"guide","guide_type":"collection","question":"q","part_size":3,"total_size":9}`,
 			input:        model.UpdateKnowledgeDocumentInput{Content: "  # Title\n\ntext\n"},
 			wantEmbedded: "# Title\n\ntext",
-			wantMeta:     knowledgeMeta{DocType: "guide", GuideType: "pentest", Question: "q", PartSize: 16, TotalSize: 22},
+			wantMeta:     knowledgeMeta{DocType: "guide", GuideType: "collection", Question: "q", PartSize: 16, TotalSize: 22},
 		},
 		{
 			name:      "guide to answer drops the guide type and takes the answer type",
 			content:   "old",
-			cmetadata: `{"doc_type":"guide","guide_type":"pentest","question":"q"}`,
+			cmetadata: `{"doc_type":"guide","guide_type":"collection","question":"q"}`,
 			input: model.UpdateKnowledgeDocumentInput{
-				Content: "new content", DocType: ptr(model.KnowledgeDocTypeAnswer), AnswerType: ptr(model.KnowledgeAnswerTypeVulnerability),
+				Content: "new content", DocType: ptr(model.KnowledgeDocTypeAnswer), AnswerType: ptr(model.KnowledgeAnswerTypeFinding),
 			},
-			wantMeta: knowledgeMeta{DocType: "answer", AnswerType: "vulnerability", Question: "q", PartSize: 11, TotalSize: 11},
+			wantMeta: knowledgeMeta{DocType: "answer", AnswerType: "finding", Question: "q", PartSize: 11, TotalSize: 11},
 		},
 		{
 			name:      "answer to code drops the answer type and takes the language",
 			content:   "old",
-			cmetadata: `{"doc_type":"answer","answer_type":"vulnerability","question":"q"}`,
+			cmetadata: `{"doc_type":"answer","answer_type":"finding","question":"q"}`,
 			input:     model.UpdateKnowledgeDocumentInput{Content: "code here", DocType: ptr(model.KnowledgeDocTypeCode), CodeLang: ptr("python")},
 			wantMeta:  knowledgeMeta{DocType: "code", CodeLang: "python", Question: "q", PartSize: 9, TotalSize: 9},
 		},
@@ -1068,16 +1068,16 @@ func TestKnowledge_DoUpdate_MergesTheInputIntoTheStoredDocument(t *testing.T) {
 			content:   "old",
 			cmetadata: `{"doc_type":"code","code_lang":"go","question":"q"}`,
 			input: model.UpdateKnowledgeDocumentInput{
-				Content: "guide text", DocType: ptr(model.KnowledgeDocTypeGuide), GuideType: ptr(model.KnowledgeGuideTypePentest),
+				Content: "guide text", DocType: ptr(model.KnowledgeDocTypeGuide), GuideType: ptr(model.KnowledgeGuideTypeCollection),
 			},
-			wantMeta: knowledgeMeta{DocType: "guide", GuideType: "pentest", Question: "q", PartSize: 10, TotalSize: 10},
+			wantMeta: knowledgeMeta{DocType: "guide", GuideType: "collection", Question: "q", PartSize: 10, TotalSize: 10},
 		},
 		{
 			name:      "the same doc type keeps the stored sub-type",
 			content:   "old",
-			cmetadata: `{"doc_type":"guide","guide_type":"pentest","question":"q"}`,
+			cmetadata: `{"doc_type":"guide","guide_type":"collection","question":"q"}`,
 			input:     model.UpdateKnowledgeDocumentInput{Content: "updated guide", DocType: ptr(model.KnowledgeDocTypeGuide)},
-			wantMeta:  knowledgeMeta{DocType: "guide", GuideType: "pentest", Question: "q", PartSize: 13, TotalSize: 13},
+			wantMeta:  knowledgeMeta{DocType: "guide", GuideType: "collection", Question: "q", PartSize: 13, TotalSize: 13},
 		},
 		{
 			name:      "no doc type keeps the stored sub-type",
@@ -1089,7 +1089,7 @@ func TestKnowledge_DoUpdate_MergesTheInputIntoTheStoredDocument(t *testing.T) {
 		{
 			name:      "the same doc type with a new sub-type takes it",
 			content:   "old",
-			cmetadata: `{"doc_type":"answer","answer_type":"vulnerability","question":"q"}`,
+			cmetadata: `{"doc_type":"answer","answer_type":"finding","question":"q"}`,
 			input: model.UpdateKnowledgeDocumentInput{
 				Content: "updated", DocType: ptr(model.KnowledgeDocTypeAnswer), AnswerType: ptr(model.KnowledgeAnswerTypeCode),
 			},
@@ -1212,7 +1212,7 @@ func TestKnowledge_DoUpdate_MergesTheInputIntoTheStoredDocument(t *testing.T) {
 func TestKnowledge_DoUpdate_RefusesWithoutAnnouncing(t *testing.T) {
 	errEmbed := errors.New("embedding failed")
 	errWrite := errors.New("constraint error")
-	guide := `{"doc_type":"guide","guide_type":"pentest","question":"q"}`
+	guide := `{"doc_type":"guide","guide_type":"collection","question":"q"}`
 
 	for _, tc := range []struct {
 		name       string
@@ -1297,11 +1297,11 @@ func TestKnowledge_DoRename_ReplacesOnlyTheQuestion(t *testing.T) {
 	}{
 		{
 			name: "every other stored field is kept and the question is trimmed",
-			cmetadata: `{"doc_type":"answer","answer_type":"vulnerability","question":"original","user_id":7,"manual":true,` +
+			cmetadata: `{"doc_type":"answer","answer_type":"finding","question":"original","user_id":7,"manual":true,` +
 				`"flow_id":1,"task_id":2,"subtask_id":3,"description":"d","part_size":17,"total_size":17}`,
 			question: "  RENAMED  ",
 			wantMeta: knowledgeMeta{
-				DocType: "answer", AnswerType: "vulnerability", Question: "RENAMED", UserID: 7, Manual: true,
+				DocType: "answer", AnswerType: "finding", Question: "RENAMED", UserID: 7, Manual: true,
 				FlowID: ptr(int64(1)), TaskID: ptr(int64(2)), SubtaskID: ptr(int64(3)), Description: "d", PartSize: 17, TotalSize: 17,
 			},
 		},

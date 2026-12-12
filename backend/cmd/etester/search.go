@@ -52,13 +52,13 @@ func validateSearchOptions(opts *SearchOptions) error {
 	if opts.AnswerType != "" {
 		validAnswerTypes := map[string]bool{
 			"guide":         true,
-			"vulnerability": true,
+			"finding":      true,
 			"code":          true,
 			"tool":          true,
 			"other":         true,
 		}
 		if !validAnswerTypes[opts.AnswerType] {
-			return fmt.Errorf("invalid answer_type: %s. Valid values are: guide, vulnerability, code, tool, other", opts.AnswerType)
+			return fmt.Errorf("invalid answer_type: %s. Valid values are: guide, finding, code, tool, other", opts.AnswerType)
 		}
 	}
 
@@ -68,12 +68,12 @@ func validateSearchOptions(opts *SearchOptions) error {
 			"install":     true,
 			"configure":   true,
 			"use":         true,
-			"pentest":     true,
+			"collection":  true,
 			"development": true,
 			"other":       true,
 		}
 		if !validGuideTypes[opts.GuideType] {
-			return fmt.Errorf("invalid guide_type: %s. Valid values are: install, configure, use, pentest, development, other", opts.GuideType)
+			return fmt.Errorf("invalid guide_type: %s. Valid values are: install, configure, use, collection, development, other", opts.GuideType)
 		}
 	}
 
@@ -277,8 +277,8 @@ func printSearchUsage() {
 	terminal.PrintKeyValue("  -query STRING", "Search query text (required)")
 	terminal.PrintKeyValue("  -doc_type STRING", "Filter by document type (answer, memory, guide, code)")
 	terminal.PrintKeyValue("  -flow_id NUMBER", "Filter by flow ID (positive number)")
-	terminal.PrintKeyValue("  -answer_type STRING", "Filter by answer type (guide, vulnerability, code, tool, other)")
-	terminal.PrintKeyValue("  -guide_type STRING", "Filter by guide type (install, configure, use, pentest, development, other)")
+	terminal.PrintKeyValue("  -answer_type STRING", "Filter by answer type (guide, finding, code, tool, other)")
+	terminal.PrintKeyValue("  -guide_type STRING", "Filter by guide type (install, configure, use, collection, development, other)")
 	terminal.PrintKeyValue("  -limit NUMBER", "Maximum number of results (default: 3)")
 	terminal.PrintKeyValue("  -threshold NUMBER", "Similarity threshold (0.0-1.0, default: 0.7)")
 	terminal.Info("\nExamples:")

@@ -932,7 +932,7 @@ enum KnowledgeGuideType {
   install
   configure
   use
-  pentest
+  collection
   development
   other
 }
@@ -940,7 +940,7 @@ enum KnowledgeGuideType {
 # Answer sub-type stored in cmetadata answer_type field
 enum KnowledgeAnswerType {
   guide
-  vulnerability
+  finding
   code
   tool
   other

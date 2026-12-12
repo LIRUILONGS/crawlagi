@@ -97,13 +97,13 @@ type AgentsConfig struct {
 	Enricher     *AgentConfig `json:"enricher"`
 	Coder        *AgentConfig `json:"coder"`
 	Installer    *AgentConfig `json:"installer"`
-	Crawler    *AgentConfig `json:"crawler"`
+	Crawler      *AgentConfig `json:"crawler"`
 }
 
 type AgentsPrompts struct {
 	PrimaryAgent  *AgentPrompt  `json:"primaryAgent"`
 	Assistant     *AgentPrompt  `json:"assistant"`
-	Crawler     *AgentPrompts `json:"crawler"`
+	Crawler       *AgentPrompts `json:"crawler"`
 	Coder         *AgentPrompts `json:"coder"`
 	Installer     *AgentPrompts `json:"installer"`
 	Searcher      *AgentPrompts `json:"searcher"`
@@ -398,7 +398,7 @@ type ProviderTestResult struct {
 	Enricher     *AgentTestResult `json:"enricher"`
 	Coder        *AgentTestResult `json:"coder"`
 	Installer    *AgentTestResult `json:"installer"`
-	Crawler    *AgentTestResult `json:"crawler"`
+	Crawler      *AgentTestResult `json:"crawler"`
 }
 
 type ProviderUsageStats struct {
@@ -684,7 +684,7 @@ const (
 	AgentConfigTypeEnricher     AgentConfigType = "enricher"
 	AgentConfigTypeCoder        AgentConfigType = "coder"
 	AgentConfigTypeInstaller    AgentConfigType = "installer"
-	AgentConfigTypeCrawler    AgentConfigType = "crawler"
+	AgentConfigTypeCrawler      AgentConfigType = "crawler"
 )
 
 var AllAgentConfigType = []AgentConfigType{
@@ -746,7 +746,7 @@ const (
 	AgentTypeMemorist      AgentType = "memorist"
 	AgentTypeSearcher      AgentType = "searcher"
 	AgentTypeInstaller     AgentType = "installer"
-	AgentTypeCrawler     AgentType = "crawler"
+	AgentTypeCrawler       AgentType = "crawler"
 	AgentTypeSummarizer    AgentType = "summarizer"
 	AgentTypeToolCallFixer AgentType = "tool_call_fixer"
 	AgentTypeAssistant     AgentType = "assistant"
@@ -802,16 +802,16 @@ func (e AgentType) MarshalGQL(w io.Writer) {
 type KnowledgeAnswerType string
 
 const (
-	KnowledgeAnswerTypeGuide         KnowledgeAnswerType = "guide"
-	KnowledgeAnswerTypeVulnerability KnowledgeAnswerType = "vulnerability"
-	KnowledgeAnswerTypeCode          KnowledgeAnswerType = "code"
-	KnowledgeAnswerTypeTool          KnowledgeAnswerType = "tool"
-	KnowledgeAnswerTypeOther         KnowledgeAnswerType = "other"
+	KnowledgeAnswerTypeGuide   KnowledgeAnswerType = "guide"
+	KnowledgeAnswerTypeFinding KnowledgeAnswerType = "finding"
+	KnowledgeAnswerTypeCode    KnowledgeAnswerType = "code"
+	KnowledgeAnswerTypeTool    KnowledgeAnswerType = "tool"
+	KnowledgeAnswerTypeOther   KnowledgeAnswerType = "other"
 )
 
 var AllKnowledgeAnswerType = []KnowledgeAnswerType{
 	KnowledgeAnswerTypeGuide,
-	KnowledgeAnswerTypeVulnerability,
+	KnowledgeAnswerTypeFinding,
 	KnowledgeAnswerTypeCode,
 	KnowledgeAnswerTypeTool,
 	KnowledgeAnswerTypeOther,
@@ -819,7 +819,7 @@ var AllKnowledgeAnswerType = []KnowledgeAnswerType{
 
 func (e KnowledgeAnswerType) IsValid() bool {
 	switch e {
-	case KnowledgeAnswerTypeGuide, KnowledgeAnswerTypeVulnerability, KnowledgeAnswerTypeCode, KnowledgeAnswerTypeTool, KnowledgeAnswerTypeOther:
+	case KnowledgeAnswerTypeGuide, KnowledgeAnswerTypeFinding, KnowledgeAnswerTypeCode, KnowledgeAnswerTypeTool, KnowledgeAnswerTypeOther:
 		return true
 	}
 	return false
@@ -895,7 +895,7 @@ const (
 	KnowledgeGuideTypeInstall     KnowledgeGuideType = "install"
 	KnowledgeGuideTypeConfigure   KnowledgeGuideType = "configure"
 	KnowledgeGuideTypeUse         KnowledgeGuideType = "use"
-	KnowledgeGuideTypePentest     KnowledgeGuideType = "pentest"
+	KnowledgeGuideTypeCollection  KnowledgeGuideType = "collection"
 	KnowledgeGuideTypeDevelopment KnowledgeGuideType = "development"
 	KnowledgeGuideTypeOther       KnowledgeGuideType = "other"
 )
@@ -904,14 +904,14 @@ var AllKnowledgeGuideType = []KnowledgeGuideType{
 	KnowledgeGuideTypeInstall,
 	KnowledgeGuideTypeConfigure,
 	KnowledgeGuideTypeUse,
-	KnowledgeGuideTypePentest,
+	KnowledgeGuideTypeCollection,
 	KnowledgeGuideTypeDevelopment,
 	KnowledgeGuideTypeOther,
 }
 
 func (e KnowledgeGuideType) IsValid() bool {
 	switch e {
-	case KnowledgeGuideTypeInstall, KnowledgeGuideTypeConfigure, KnowledgeGuideTypeUse, KnowledgeGuideTypePentest, KnowledgeGuideTypeDevelopment, KnowledgeGuideTypeOther:
+	case KnowledgeGuideTypeInstall, KnowledgeGuideTypeConfigure, KnowledgeGuideTypeUse, KnowledgeGuideTypeCollection, KnowledgeGuideTypeDevelopment, KnowledgeGuideTypeOther:
 		return true
 	}
 	return false
@@ -1045,8 +1045,8 @@ type PromptType string
 const (
 	PromptTypePrimaryAgent             PromptType = "primary_agent"
 	PromptTypeAssistant                PromptType = "assistant"
-	PromptTypeCrawler                PromptType = "crawler"
-	PromptTypeQuestionCrawler        PromptType = "question_crawler"
+	PromptTypeCrawler                  PromptType = "crawler"
+	PromptTypeQuestionCrawler          PromptType = "question_crawler"
 	PromptTypeCoder                    PromptType = "coder"
 	PromptTypeQuestionCoder            PromptType = "question_coder"
 	PromptTypeInstaller                PromptType = "installer"

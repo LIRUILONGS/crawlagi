@@ -98,7 +98,7 @@ describe('formValuesToUpdateInput', () => {
     it.each<[keyof DirtyFlags, Partial<FormValues>, unknown]>([
         ['docType', { docType: KnowledgeDocType.Guide }, KnowledgeDocType.Guide],
         ['question', { question: 'new q' }, 'new q'],
-        ['guideType', { guideType: KnowledgeGuideType.Pentest }, KnowledgeGuideType.Pentest],
+        ['guideType', { guideType: KnowledgeGuideType.Collection }, KnowledgeGuideType.Collection],
         ['answerType', { answerType: KnowledgeAnswerType.Tool }, KnowledgeAnswerType.Tool],
     ])('includes %s only when dirty', (field, overrides, expected) => {
         const values = { ...baseValues, ...overrides };

@@ -95,7 +95,7 @@ const (
 	KnowledgeGuideTypeInstall     KnowledgeGuideType = "install"
 	KnowledgeGuideTypeConfigure   KnowledgeGuideType = "configure"
 	KnowledgeGuideTypeUse         KnowledgeGuideType = "use"
-	KnowledgeGuideTypePentest     KnowledgeGuideType = "pentest"
+	KnowledgeGuideTypeCollection     KnowledgeGuideType = "collection"
 	KnowledgeGuideTypeDevelopment KnowledgeGuideType = "development"
 	KnowledgeGuideTypeOther       KnowledgeGuideType = "other"
 )
@@ -106,7 +106,7 @@ func (t KnowledgeGuideType) Valid() error {
 	case KnowledgeGuideTypeInstall,
 		KnowledgeGuideTypeConfigure,
 		KnowledgeGuideTypeUse,
-		KnowledgeGuideTypePentest,
+		KnowledgeGuideTypeCollection,
 		KnowledgeGuideTypeDevelopment,
 		KnowledgeGuideTypeOther:
 		return nil
@@ -120,7 +120,7 @@ type KnowledgeAnswerType string
 
 const (
 	KnowledgeAnswerTypeGuide         KnowledgeAnswerType = "guide"
-	KnowledgeAnswerTypeVulnerability KnowledgeAnswerType = "vulnerability"
+	KnowledgeAnswerTypeFinding KnowledgeAnswerType = "finding"
 	KnowledgeAnswerTypeCode          KnowledgeAnswerType = "code"
 	KnowledgeAnswerTypeTool          KnowledgeAnswerType = "tool"
 	KnowledgeAnswerTypeOther         KnowledgeAnswerType = "other"
@@ -130,7 +130,7 @@ const (
 func (t KnowledgeAnswerType) Valid() error {
 	switch t {
 	case KnowledgeAnswerTypeGuide,
-		KnowledgeAnswerTypeVulnerability,
+		KnowledgeAnswerTypeFinding,
 		KnowledgeAnswerTypeCode,
 		KnowledgeAnswerTypeTool,
 		KnowledgeAnswerTypeOther:

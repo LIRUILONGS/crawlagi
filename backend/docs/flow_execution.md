@@ -328,7 +328,7 @@ sequenceDiagram
 graph LR
     subgraph "Knowledge Storage Types"
         Guides[Installation Guides<br/>doc_type: guide<br/>guide_type: install/configure/use/etc]
-        Answers[Q&A Pairs<br/>doc_type: answer<br/>answer_type: guide/vulnerability/code/tool/other]
+        Answers[Q&A Pairs<br/>doc_type: answer<br/>answer_type: guide/finding/code/tool/other]
         Code[Code Samples<br/>doc_type: code<br/>code_lang: python/bash/etc]
         Memory[Execution Memory<br/>doc_type: memory<br/>tool_name + results]
     end

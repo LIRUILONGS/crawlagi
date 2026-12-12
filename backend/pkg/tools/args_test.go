@@ -101,9 +101,9 @@ func TestArgs_AcceptsTheSerialisationSlipsModelsMake(t *testing.T) {
 		},
 		{
 			name: "search_guide questions double-encoded",
-			args: `{"questions": ` + doubleEncodedQuestions + `, "type": "pentest", "message": "m"}`,
+			args: `{"questions": ` + doubleEncodedQuestions + `, "type": "collection", "message": "m"}`,
 			into: &SearchGuideAction{},
-			want: &SearchGuideAction{Questions: decodedQuestions, Type: GuideType(model.KnowledgeGuideTypePentest), Message: "m"},
+			want: &SearchGuideAction{Questions: decodedQuestions, Type: GuideType(model.KnowledgeGuideTypeCollection), Message: "m"},
 		},
 		{
 			name: "search_answer questions as a real array",
@@ -113,9 +113,9 @@ func TestArgs_AcceptsTheSerialisationSlipsModelsMake(t *testing.T) {
 		},
 		{
 			name: "search_answer questions double-encoded",
-			args: `{"questions": ` + doubleEncodedQuestions + `, "type": "vulnerability", "message": "m"}`,
+			args: `{"questions": ` + doubleEncodedQuestions + `, "type": "finding", "message": "m"}`,
 			into: &SearchAnswerAction{},
-			want: &SearchAnswerAction{Questions: decodedQuestions, Type: AnswerType(model.KnowledgeAnswerTypeVulnerability), Message: "m"},
+			want: &SearchAnswerAction{Questions: decodedQuestions, Type: AnswerType(model.KnowledgeAnswerTypeFinding), Message: "m"},
 		},
 		{
 			name: "search_code questions as a real array",
@@ -1085,8 +1085,8 @@ func TestArgs_AnswerType_KeepsTheDocumentFindable(t *testing.T) {
 		want    model.KnowledgeAnswerType
 		wantErr bool
 	}{
-		{name: "already canonical", arg: `"vulnerability"`, want: model.KnowledgeAnswerTypeVulnerability},
-		{name: "the model shouted it", arg: `"Vulnerability"`, want: model.KnowledgeAnswerTypeVulnerability},
+		{name: "already canonical", arg: `"finding"`, want: model.KnowledgeAnswerTypeFinding},
+		{name: "the model shouted it", arg: `"Finding"`, want: model.KnowledgeAnswerTypeFinding},
 		{name: "padded", arg: `" tool "`, want: model.KnowledgeAnswerTypeTool},
 		{name: "wrapped in an extra pair of quotes", arg: `"\"Tool\""`, want: model.KnowledgeAnswerTypeTool},
 		{name: "outside the enum", arg: `"sorcery"`, want: model.KnowledgeAnswerTypeOther},

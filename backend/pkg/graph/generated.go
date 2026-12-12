@@ -5,11 +5,11 @@ package graph
 import (
 	"bytes"
 	"context"
+	"crawlagi/pkg/graph/model"
 	"embed"
 	"errors"
 	"fmt"
 	"io"
-	"crawlagi/pkg/graph/model"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -129,10 +129,10 @@ type ComplexityRoot struct {
 		Adviser      func(childComplexity int) int
 		Assistant    func(childComplexity int) int
 		Coder        func(childComplexity int) int
+		Crawler      func(childComplexity int) int
 		Enricher     func(childComplexity int) int
 		Generator    func(childComplexity int) int
 		Installer    func(childComplexity int) int
-		Crawler    func(childComplexity int) int
 		PrimaryAgent func(childComplexity int) int
 		Refiner      func(childComplexity int) int
 		Reflector    func(childComplexity int) int
@@ -145,11 +145,11 @@ type ComplexityRoot struct {
 		Adviser       func(childComplexity int) int
 		Assistant     func(childComplexity int) int
 		Coder         func(childComplexity int) int
+		Crawler       func(childComplexity int) int
 		Enricher      func(childComplexity int) int
 		Generator     func(childComplexity int) int
 		Installer     func(childComplexity int) int
 		Memorist      func(childComplexity int) int
-		Crawler     func(childComplexity int) int
 		PrimaryAgent  func(childComplexity int) int
 		Refiner       func(childComplexity int) int
 		Reflector     func(childComplexity int) int
@@ -433,10 +433,10 @@ type ComplexityRoot struct {
 		Adviser      func(childComplexity int) int
 		Assistant    func(childComplexity int) int
 		Coder        func(childComplexity int) int
+		Crawler      func(childComplexity int) int
 		Enricher     func(childComplexity int) int
 		Generator    func(childComplexity int) int
 		Installer    func(childComplexity int) int
-		Crawler    func(childComplexity int) int
 		PrimaryAgent func(childComplexity int) int
 		Refiner      func(childComplexity int) int
 		Reflector    func(childComplexity int) int
@@ -1294,6 +1294,13 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.AgentsConfig.Coder(childComplexity), true
 
+	case "AgentsConfig.crawler":
+		if e.complexity.AgentsConfig.Crawler == nil {
+			break
+		}
+
+		return e.complexity.AgentsConfig.Crawler(childComplexity), true
+
 	case "AgentsConfig.enricher":
 		if e.complexity.AgentsConfig.Enricher == nil {
 			break
@@ -1314,13 +1321,6 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.AgentsConfig.Installer(childComplexity), true
-
-	case "AgentsConfig.crawler":
-		if e.complexity.AgentsConfig.Crawler == nil {
-			break
-		}
-
-		return e.complexity.AgentsConfig.Crawler(childComplexity), true
 
 	case "AgentsConfig.primaryAgent":
 		if e.complexity.AgentsConfig.PrimaryAgent == nil {
@@ -1385,6 +1385,13 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.AgentsPrompts.Coder(childComplexity), true
 
+	case "AgentsPrompts.crawler":
+		if e.complexity.AgentsPrompts.Crawler == nil {
+			break
+		}
+
+		return e.complexity.AgentsPrompts.Crawler(childComplexity), true
+
 	case "AgentsPrompts.enricher":
 		if e.complexity.AgentsPrompts.Enricher == nil {
 			break
@@ -1412,13 +1419,6 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.AgentsPrompts.Memorist(childComplexity), true
-
-	case "AgentsPrompts.crawler":
-		if e.complexity.AgentsPrompts.Crawler == nil {
-			break
-		}
-
-		return e.complexity.AgentsPrompts.Crawler(childComplexity), true
 
 	case "AgentsPrompts.primaryAgent":
 		if e.complexity.AgentsPrompts.PrimaryAgent == nil {
@@ -2931,6 +2931,13 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.ProviderTestResult.Coder(childComplexity), true
 
+	case "ProviderTestResult.crawler":
+		if e.complexity.ProviderTestResult.Crawler == nil {
+			break
+		}
+
+		return e.complexity.ProviderTestResult.Crawler(childComplexity), true
+
 	case "ProviderTestResult.enricher":
 		if e.complexity.ProviderTestResult.Enricher == nil {
 			break
@@ -2951,13 +2958,6 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.ProviderTestResult.Installer(childComplexity), true
-
-	case "ProviderTestResult.crawler":
-		if e.complexity.ProviderTestResult.Crawler == nil {
-			break
-		}
-
-		return e.complexity.ProviderTestResult.Crawler(childComplexity), true
 
 	case "ProviderTestResult.primaryAgent":
 		if e.complexity.ProviderTestResult.PrimaryAgent == nil {

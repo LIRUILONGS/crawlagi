@@ -6,10 +6,6 @@ package graph
 
 import (
 	"context"
-	"database/sql"
-	"encoding/json"
-	"errors"
-	"fmt"
 	"crawlagi/pkg/controller"
 	"crawlagi/pkg/database"
 	"crawlagi/pkg/database/converter"
@@ -24,6 +20,10 @@ import (
 	"crawlagi/pkg/templates"
 	"crawlagi/pkg/templates/validator"
 	"crawlagi/pkg/version"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"

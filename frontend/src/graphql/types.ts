@@ -95,10 +95,10 @@ export type CreateKnowledgeDocumentInput = {
 
 export enum KnowledgeAnswerType {
     Code = 'code',
+    Finding = 'finding',
     Guide = 'guide',
     Other = 'other',
     Tool = 'tool',
-    Vulnerability = 'vulnerability',
 }
 
 export enum KnowledgeDocType {
@@ -117,11 +117,11 @@ export type KnowledgeFilter = {
 };
 
 export enum KnowledgeGuideType {
+    Collection = 'collection',
     Configure = 'configure',
     Development = 'development',
     Install = 'install',
     Other = 'other',
-    Pentest = 'pentest',
     Use = 'use',
 }
 
