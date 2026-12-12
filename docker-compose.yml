@@ -25,7 +25,7 @@ services:
   crawlagi:
     image: ${CRAWLAGI_IMAGE:-crawlagi/crawlagi:latest}
     restart: unless-stopped
-    container_name: crawlagi
+    container_name: ${CRAWLAGI_CONTAINER_NAME:-crawlagi}
     hostname: crawlagi
     expose:
       - 8443/tcp
@@ -238,7 +238,7 @@ services:
   pgvector:
     image: ${PGVECTOR_IMAGE:-vxcontrol/pgvector:latest}
     restart: unless-stopped
-    container_name: pgvector
+    container_name: ${PGVECTOR_CONTAINER_NAME:-pgvector}
     hostname: pgvector
     expose:
       - 5432/tcp
@@ -269,7 +269,7 @@ services:
     depends_on:
       pgvector:
         condition: service_healthy
-    container_name: pgexporter
+    container_name: ${PGEXPORTER_CONTAINER_NAME:-pgexporter}
     hostname: pgexporter
     expose:
       - 9187/tcp
@@ -287,7 +287,7 @@ services:
   scraper:
     image: ${SCRAPER_IMAGE:-vxcontrol/scraper:latest}
     restart: unless-stopped
-    container_name: scraper
+    container_name: ${SCRAPER_CONTAINER_NAME:-scraper}
     hostname: scraper
     expose:
       - 443/tcp
