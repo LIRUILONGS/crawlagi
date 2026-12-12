@@ -10,8 +10,8 @@ import (
 	"strings"
 	"sync"
 
-	"pentagi/cmd/installer/wizard/logger"
-	"pentagi/cmd/installer/wizard/terminal/vt"
+	"crawlagi/cmd/installer/wizard/logger"
+	"crawlagi/cmd/installer/wizard/terminal/vt"
 
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"

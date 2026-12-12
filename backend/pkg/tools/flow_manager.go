@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"pentagi/pkg/database"
+	"crawlagi/pkg/database"
 )
 
 // ErrFlowStateGuard is a sentinel wrapped into flow_manager tool errors that stem

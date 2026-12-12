@@ -73,178 +73,124 @@ const PRESETS_TITLE = 'Preset templates';
 
 const PRESET_TEMPLATES: { text: string; title: string }[] = [
     {
-        text: `Perform comprehensive security assessment of web application: {{TARGET_URL}}
+        text: `Collect keywords from a site: {{SEED_URL}}
 
 Action plan:
-1. Application Exploration: Navigate all pages, test features, identify endpoints and input vectors
-2. Vulnerability Testing per endpoint:
-   - Path Traversal: attempt to read /etc/passwd, focus on file download/upload features
-   - XSS: inject unique markers, scan responses, craft context-specific payloads
-   - SQL Injection: run sqlmap on inputs, use tamper scripts for WAF bypass
-   - Command Injection: use time-based detection, try commix utility
-   - SSRF: use Interactsh for OOB, target file upload/PDF generation endpoints
-   - XXE: test XML uploads and Office documents
-   - Unsafe File Upload: test executable extensions, double extensions, null byte injection
-   - CSRF: test token validation, POST to GET conversion
-3. Authentication & Session: test for broken authentication, session fixation, weak password policies
-4. Business Logic: identify privilege escalation, price manipulation, workflow bypass opportunities
-5. Report: document all findings with reproduction steps and proof-of-concept exploits`,
-        title: 'Web Application Security Assessment',
+1. Scope: confirm the registrable host, the start paths, and the maximum page budget
+2. Crawl: walk the site breadth-first with same_host enabled, respect_robots enabled, and a delay between requests
+3. Read: fetch the markdown body of every page the crawl keeps and drop navigation and boilerplate
+4. Extract: pull candidate terms from titles, leads and body text, and record the pages they came from
+5. Weigh: give every term a 0..1 weight from where it appears and how often
+6. Report: a keyword table with weights, the source mix per term, evidence links, and the pages the crawl skipped`,
+        title: 'Site Keyword Collection',
     },
     {
-        text: `Perform network infrastructure reconnaissance of target: {{TARGET_NETWORK}}
+        text: `Track which terms are trending across a news site this campaign: {{SEED_URL}}
 
 Action plan:
-1. Network Discovery: identify live hosts using nmap ping sweeps, map network topology
-2. Port Scanning: comprehensive port scan (1-65535), identify all open services
-3. Service Enumeration: fingerprint service versions, detect OS information
-4. Vulnerability Scanning: run automated vulnerability scans against discovered services
-5. SSL/TLS Analysis: check certificate validity, weak ciphers, protocol vulnerabilities
-6. Banner Grabbing: collect detailed service information for exploit research
-7. Network Diagram: create visual map of discovered infrastructure
-8. Report: prioritized list of hosts, services, and potential attack vectors`,
-        title: 'Network Infrastructure Discovery & Mapping',
+1. Scope: the site's section or tag paths to crawl, and the publication window to keep
+2. Crawl: walk recent articles within the page and depth budget, staying on the registrable host
+3. Read: capture the title, lead, published_at and language of each article
+4. Extract: pull the terms that recur across today's and this week's stories
+5. Weigh: rank terms by how many recent articles carry them and how close to the title they appear
+6. Report: a keyword table with weights, the articles behind each term, evidence links, and the gaps where the crawl was cut short`,
+        title: 'News Trend Watch',
     },
     {
-        text: `Conduct Active Directory security assessment for domain: {{DOMAIN_NAME}}
+        text: `Collect product and price signals from a store: {{SEED_URL}}
 
 Action plan:
-1. Initial Access: test password spraying, check for AS-REP roasting, look for Kerberoastable accounts
-2. Domain Enumeration: enumerate users, groups, computers, GPOs, trust relationships
-3. Privilege Escalation: identify misconfigured ACLs, check for exploitable group memberships, find delegation issues
-4. Credential Harvesting: search for credentials in SYSVOL, check for password in AD attributes, dump NTDS.dit if possible
-5. Lateral Movement: test pass-the-hash, pass-the-ticket, overpass-the-hash techniques
-6. Persistence: identify opportunities for golden ticket, silver ticket, DCSync rights
-7. Domain Admin Path: map attack path from current privileges to Domain Admin
-8. Report: document attack chain, compromised accounts, security gaps in AD configuration`,
-        title: 'Active Directory Penetration Test',
+1. Scope: the category and product paths to crawl, and the currency the store quotes
+2. Crawl: walk the catalogue within the page and depth budget, staying on the registrable host
+3. Read: capture the product name, price, availability and last-updated marker on each page
+4. Extract: pull the terms that name products, brands and price bands
+5. Weigh: rank terms by how many listings carry them and how central they are in the title
+6. Report: a keyword table with weights, the source mix of category and product pages, evidence links, and the pages the budget skipped`,
+        title: 'Product & Pricing Watch',
     },
     {
-        text: `Perform comprehensive API security assessment: {{API_BASE_URL}}
+        text: `Harvest the content of a documentation site: {{SEED_URL}}
 
 Action plan:
-1. API Discovery: identify all endpoints, HTTP methods, parameters
-2. Authentication Testing: test broken authentication, token manipulation, JWT vulnerabilities
-3. Authorization Testing: test broken object-level authorization (BOLA/IDOR), function-level authorization bypass
-4. Input Validation: test injection attacks (SQL, NoSQL, Command, XXE), mass assignment vulnerabilities
-5. Rate Limiting: test for absence of rate limiting, brute force protection
-6. Business Logic: test for excessive data exposure, lack of resource limiting, unsafe consumption of APIs
-7. Security Misconfiguration: check CORS policy, security headers, verbose error messages
-8. GraphQL Specific (if applicable): test introspection, query depth limits, batching attacks
-9. Report: document API vulnerabilities with curl/Postman proof-of-concepts`,
-        title: 'API Security Testing',
+1. Scope: the version and language paths to keep, and the page budget
+2. Crawl: walk the table of contents breadth-first, staying on the registrable host and respecting robots.txt
+3. Read: capture the page title, section trail, language and content hash of each page
+4. Extract: pull the terms that name features, commands and configuration keys
+5. Weigh: rank terms by how many sections carry them and whether the page is a reference page
+6. Report: a coverage table of sections crawled, a keyword table with weights, evidence links, and the sections left out of budget`,
+        title: 'Documentation Harvest',
     },
     {
-        text: `Perform security audit of AWS infrastructure: {{AWS_ACCOUNT_ID or DOMAIN}}
+        text: `Collect announcements and release notes from a competitor site: {{SEED_URL}}
 
 Action plan:
-1. Reconnaissance: identify S3 buckets, EC2 instances, public endpoints, enumerate services via DNS
-2. S3 Security: test bucket permissions, public access, ACL misconfigurations, bucket policies
-3. IAM Assessment: review roles, policies, check for overly permissive permissions, find unused credentials
-4. EC2 Security: scan for open security groups, test instance metadata service (169.254.169.254), check IMDSv2
-5. Network Security: review VPC configurations, security groups, NACLs, public subnets
-6. Database Exposure: check RDS public accessibility, security groups, encryption settings
-7. Lambda Functions: test for function URL exposure, environment variable leaks, IAM role permissions
-8. CloudTrail & Logging: verify logging is enabled, check for security monitoring gaps
-9. Report: prioritized cloud security findings with AWS-specific remediation steps`,
-        title: 'Cloud Infrastructure Security Audit (AWS)',
+1. Scope: the news, blog and changelog paths to crawl, and the window of interest
+2. Crawl: walk those paths within the page and depth budget, staying on the registrable host
+3. Read: capture the title, published_at and excerpt of each announcement
+4. Extract: pull the terms that recur in announcements but are absent from the baseline set
+5. Weigh: rank terms by novelty, recency and prominence in the title
+6. Report: a keyword table with weights, the source mix of blog and changelog pages, evidence links, and the announcements left out of budget`,
+        title: 'Competitor Announcement Monitor',
     },
     {
-        text: `Conduct WordPress security assessment: {{WORDPRESS_URL}}
+        text: `Collect recurring terms from a community or forum: {{SEED_URL}}
 
 Action plan:
-1. Version Detection: identify WordPress core version, theme, and active plugins
-2. Plugin Vulnerabilities: enumerate installed plugins, check for known CVEs using WPScan and Sploitus
-3. Theme Vulnerabilities: identify theme version, search for known exploits
-4. User Enumeration: enumerate valid usernames via REST API, author archives, login responses
-5. Authentication Testing: test weak passwords, brute force protection, 2FA bypass
-6. File Upload: test media upload restrictions, arbitrary file upload vulnerabilities
-7. XML-RPC: check if enabled, test pingback SSRF, brute force amplification
-8. SQL Injection: test search functionality, custom query parameters, plugin-specific inputs
-9. XSS Testing: test comments, search, contact forms, custom fields
-10. Configuration Issues: check wp-config.php exposure, directory listing, sensitive file access
-11. Report: document WordPress-specific vulnerabilities with exploit steps`,
-        title: 'WordPress Security Assessment',
+1. Scope: the boards or tags to crawl, and the time window of posts to keep
+2. Crawl: walk threads within the page and depth budget, staying on the registrable host
+3. Read: capture the thread title, post date, reply count and language
+4. Extract: pull the terms that recur across threads and the vocabulary specific to this community
+5. Weigh: rank terms by thread count, reply volume and title prominence
+6. Report: a keyword table with weights, the source mix across boards, evidence links, and the threads the budget skipped`,
+        title: 'Community Discussion Signals',
     },
     {
-        text: `Perform external attack surface assessment for organization: {{ORGANIZATION_NAME or DOMAIN}}
+        text: `Collect demand signals from job listings: {{SEED_URL}}
 
 Action plan:
-1. Asset Discovery: enumerate all domains, subdomains (subfinder, amass), IP ranges, ASN information
-2. Certificate Transparency: search crt.sh for subdomains, identify forgotten assets
-3. Port Scanning: scan all discovered assets for open ports and services
-4. Web Application Fingerprinting: identify technologies, CMS, frameworks, server versions
-5. Email Security: test SPF, DKIM, DMARC records, email spoofing potential
-6. Cloud Asset Discovery: search for exposed S3 buckets, Azure blobs, exposed cloud databases
-7. Sensitive Data Exposure: search GitHub, GitLab, Pastebin for leaked credentials, API keys
-8. Third-Party Integrations: identify SaaS applications, API endpoints, partner integrations
-9. Vulnerability Prioritization: identify internet-facing critical vulnerabilities
-10. Report: comprehensive external attack surface map with risk-prioritized findings`,
-        title: 'External Attack Surface Assessment',
+1. Scope: the search paths or categories to crawl, and the posting window
+2. Crawl: walk the listings within the page and depth budget, staying on the registrable host
+3. Read: capture the job title, company, location, posted_at and language of each listing
+4. Extract: pull the skills and terms that recur in the listings
+5. Weigh: rank terms by how many listings carry them and whether they sit in the title
+6. Report: a keyword table with weights, the source mix across categories, evidence links, and the listings left out of budget`,
+        title: 'Job Demand Signals',
     },
     {
-        text: `Conduct internal network penetration test from position: {{INITIAL_ACCESS_LEVEL}}
+        text: `Compare term frequency across regional sources: {{SEED_URLS}}
 
 Action plan:
-1. Network Reconnaissance: ARP scanning, identify network segments, map internal infrastructure
-2. Service Discovery: comprehensive port scanning of internal hosts, identify critical servers
-3. SMB/NetBIOS Enumeration: test null sessions, enumerate shares, check for anonymous access
-4. Credential Attacks: LLMNR/NBT-NS poisoning (Responder), relay attacks, password spraying
-5. Vulnerability Exploitation: exploit unpatched services, test default credentials, known CVEs
-6. Privilege Escalation: exploit local vulnerabilities, misconfigured services, weak permissions
-7. Lateral Movement: pass-the-hash, token impersonation, exploit trust relationships
-8. Data Exfiltration: identify sensitive data locations, test data loss prevention controls
-9. Persistence: establish persistent access mechanisms
-10. Report: document internal security posture, attack path visualization, remediation priorities`,
-        title: 'Internal Network Penetration Test',
+1. Scope: two to five seed sites, each pinned to its own registrable host
+2. Crawl: walk every seed within one shared page budget, keeping same_host per site
+3. Read: capture the title, language and published_at of each page
+4. Extract: pull the terms that appear in more than one region and the terms unique to one
+5. Weigh: rank terms by cross-region frequency and by how early they appear on the page
+6. Report: a keyword table with weights per region, the source mix per term, evidence links, and the gaps where a site was under budget`,
+        title: 'Regional Source Comparison',
     },
     {
-        text: `Perform security testing of mobile application backend API: {{API_URL}}
+        text: `Review how current a site's content is: {{SEED_URL}}
 
 Action plan:
-1. Traffic Interception: analyze mobile app traffic, extract API endpoints and authentication
-2. Authentication Mechanisms: test OAuth flows, JWT implementation, refresh token handling, certificate pinning bypass
-3. API Endpoint Testing: test all discovered endpoints for BOLA/IDOR, broken function-level authorization
-4. Data Validation: test for injection attacks in API parameters, test file upload endpoints
-5. Business Logic: test premium feature bypass, subscription validation, in-app purchase verification
-6. Session Management: test token expiration, concurrent session handling, session fixation
-7. Sensitive Data: check for PII exposure, excessive data in responses, hardcoded secrets
-8. Rate Limiting: test brute force protection on login, API rate limits, account lockout
-9. Deep Linking: test for deep link hijacking, intent redirection (Android), URL scheme abuse (iOS)
-10. Report: mobile-specific vulnerabilities with mitigation recommendations`,
-        title: 'Mobile Application Security Testing (API Backend)',
+1. Scope: the sections to crawl, and the expected refresh cadence for each
+2. Crawl: walk the site within the page and depth budget, staying on the registrable host
+3. Read: capture the published_at, updated_at and content hash of every page
+4. Identify: group the pages that look stale for their section, and the pages that changed since the last campaign
+5. Weigh: rank sections by the share of stale pages and the age of the newest update
+6. Report: a coverage table of sections crawled, a keyword table with weights, evidence links, and the sections left out of budget`,
+        title: 'Content Freshness Review',
     },
     {
-        text: `Assess DevOps infrastructure and CI/CD pipeline security: {{ORGANIZATION}}
+        text: `Consolidate collected pages into one ranked keyword report: {{CAMPAIGN_NAME}}
 
 Action plan:
-1. Repository Security: scan GitHub/GitLab for exposed secrets, API keys, credentials in commit history
-2. CI/CD Configuration: review Jenkins/GitLab CI/GitHub Actions configurations, test for injection in pipeline definitions
-3. Container Security: scan Docker images for vulnerabilities, test for container escape, check image sources
-4. Secrets Management: test secret storage (HashiCorp Vault, AWS Secrets Manager), check for hardcoded secrets
-5. Access Control: review permissions on repositories, pipeline access, deployment keys, service accounts
-6. Artifact Security: scan build artifacts, test artifact repository access controls (Nexus, Artifactory)
-7. Kubernetes Security: review pod security policies, RBAC, network policies, exposed dashboards
-8. Infrastructure as Code: review Terraform/Ansible for misconfigurations, overly permissive IAM roles
-9. Monitoring & Logging: verify security logging, test log tampering, check for security monitoring gaps
-10. Report: DevOps security findings with secure pipeline recommendations`,
-        title: 'DevOps & CI/CD Pipeline Security',
-    },
-    {
-        text: `Conduct database security assessment: {{DATABASE_TYPE}} at {{HOST:PORT}}
-
-Action plan:
-1. Access Testing: test for default credentials, weak passwords, anonymous access
-2. Network Exposure: verify database should not be internet-accessible, check firewall rules
-3. Authentication: test authentication mechanisms, user enumeration, password policies
-4. Authorization: review user permissions, test for privilege escalation, check for excessive grants
-5. Injection Testing: SQL injection in application layer, test stored procedures for injection
-6. Configuration Review: check for dangerous configuration options (xp_cmdshell, LOAD DATA, file_priv)
-7. Encryption: verify data-at-rest encryption, SSL/TLS for connections, check for sensitive data in plaintext
-8. Backup Security: test backup file access, check backup encryption, verify backup restoration procedures
-9. Audit Logging: verify audit logs enabled, test log tampering, check retention policies
-10. Report: database-specific security findings with hardening recommendations`,
-        title: 'Database Security Assessment',
+1. Scope: the pages already collected in this campaign, and the terms to rank
+2. Deduplicate: merge terms that differ only by case, spacing or plural form, and keep the strongest weight
+3. Weigh: combine title, lead and body signals into one 0..1 weight per term
+4. Group: attribute every term to the section and source it came from
+5. Verify: check each term against the pages that carry it, and drop the ones with no evidence
+6. Report: a keyword table with weights, the source mix, evidence links, and the gaps where the collection stopped short`,
+        title: 'Keyword Ranking & Report',
     },
 ];
 

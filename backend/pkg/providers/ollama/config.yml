@@ -71,7 +71,7 @@ installer:
   n: 1
   max_tokens: 16384
 
-pentester:
+crawler:
   temperature: 1.0
   top_p: 0.95
   n: 1

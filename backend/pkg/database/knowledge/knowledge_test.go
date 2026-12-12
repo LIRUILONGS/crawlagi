@@ -6,10 +6,10 @@ import (
 	"errors"
 	"testing"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/graph/model"
-	"pentagi/pkg/graph/subscriptions"
-	"pentagi/pkg/providers/embeddings"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/graph/model"
+	"crawlagi/pkg/graph/subscriptions"
+	"crawlagi/pkg/providers/embeddings"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

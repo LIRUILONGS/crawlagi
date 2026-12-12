@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/graph/subscriptions"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/graph/subscriptions"
 
 	"github.com/sirupsen/logrus"
 )

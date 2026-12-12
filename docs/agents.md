@@ -1,0 +1,128 @@
+# Agent roles
+
+Every agent is a `MsgchainType` in `backend/pkg/database/models.go`, mirrored as `AgentType` in the GraphQL schema and as a `pconfig.ProviderOptionsType`. A role exists when it has a message-chain type, a prompt pair, and a model configuration; adding one touches all four, plus a migration when the enum changes.
+
+Each specialist terminates by calling a **barrier tool**. The barrier payload *is* the contract: the executor validates the arguments against the tool schema before the caller ever sees them. The caller's prompt describes what to expect back, and the schema is the only thing that can actually be said.
+
+## The team
+
+| Role | Job | Barrier that ends its run |
+|---|---|---|
+| `primary_agent` | Commands one campaign. Splits the goal, delegates, keeps the operator's log. | `done` |
+| `generator` | Turns the campaign goal into tasks and subtasks. | `subtask_list` |
+| `refiner` | Re-plans the remaining subtasks after each completion. | `subtask_patch` |
+| `reflector` | Reviews a failed or drifting subtask and proposes the correction. | `done` |
+| `enricher` | Adds missing context — site structure, publication cadence, language. | `enricher_result` |
+| `crawler` | Executes collection: walks sites, reads pages, extracts keywords with hot weights. | `collect_result` |
+| `searcher` | Finds sources and candidate keywords across the search backends. | `search_result` |
+| `coder` | Writes and runs parsing, cleaning, merging and frequency scripts. | `code_result` |
+| `installer` | Installs missing tooling into the sandbox and verifies it. | `maintenance_result` |
+| `memorist` | Recalls what earlier subtasks already learned. | `memorist_result` |
+| `adviser` | Senior reviewer for a stuck subtask. Advice only, no tools; returns text through the `advice` agent tool. | — |
+| `reporter` | Writes the campaign report. | `report_result` |
+| `summarizer` | Compresses a long chain on demand. | — (internal) |
+| `tool_call_fixer` | Repairs malformed tool calls. | — (internal) |
+| `assistant` | Interactive chat attached to a campaign. | — (chat) |
+
+## Delegation graph
+
+```
+primary_agent
+├── generator ──► subtask_list
+├── refiner   ──► subtask_patch
+├── crawler   ──► collect_result
+├── searcher  ──► search_result
+├── coder     ──► code_result
+├── installer ──► maintenance_result
+├── memorist  ──► memorist_result
+├── enricher  ──► enricher_result
+├── adviser   (text)
+├── reflector
+└── reporter  ──► report_result
+```
+
+`crawler` is the only role with the `crawl` tool, and `crawl` is the only tool that advances a frontier. Every other role reads what the crawler already brought back.
+
+## Exit schemas
+
+The structs live in `backend/pkg/tools/args.go` and the JSON tags there are the schema a model must satisfy. What follows is the shape, not a second source of truth.
+
+### The common envelope
+
+Every barrier carries two fields, and they are the two-channel policy made concrete:
+
+- `result` — English. The technical payload returned to the calling agent.
+- `message` — the campaign language (`{{.Lang}}`). A one- or two-sentence running commentary for the operator's log.
+
+Every barrier except `collect_result` therefore carries *only* these two, and a role that needs structure inside `result` writes it there (a table, labelled sections, one finding per line). This is deliberate: the schema stays small, and the prompt decides the layout the report reader will see.
+
+### `collect_result` — the crawler
+
+```json
+{
+  "result": "…English report of what this batch establishes, with artefact paths…",
+  "message": "……（战役语言，一两句话）",
+  "url": "https://target.example/news/2026/12/ai-chips",
+  "title": "AI chip shipments double",
+  "status_code": 200,
+  "published_at": "2026-12-11T08:00:00Z",
+  "language": "en",
+  "keywords": ["ai chip", "semiconductor", "shipment"],
+  "hot_signals": [
+    { "term": "ai chip", "weight": 0.82, "source": "title+lead" }
+  ],
+  "excerpt": "……两句决定性的内容……",
+  "content_hash": "sha256:…",
+  "pages_collected": 14,
+  "pages_skipped": 6,
+  "evidence": ["screenshots/flow-1/subtask-3/page-14.png"],
+  "summary": "…English paragraph: what this batch establishes and what remains unknown…"
+}
+```
+
+`keywords` is free-form and lowercase. `hot_signals[].weight` is 0..1 and must be justified by placement (title, lead, heading, body count) and freshness — the schema says so in `args.go` and the prompt repeats it. `content_hash` is how a later subtask detects the same article served under another URL. `pages_collected` and `pages_skipped` are honest counts, including zero.
+
+### `done` and `report_result`
+
+Both are `TaskResult`: `success` (bool, nullable so an omitted value is distinguishable from `false`), `result`, `message`. `success` decides whether the task is recorded as `finished` or `failed`; a model that omits it is asked again rather than having a failure assumed.
+
+### The rest
+
+| Barrier | Payload |
+|---|---|
+| `search_result` | `result` (Queries / Sources with url, title, snippet, kind / Candidate keywords with the independent sources that back each one / Coverage and gaps), `message` |
+| `code_result` | `result` (interpreter and version, the script, its output, artefact paths), `message` |
+| `maintenance_result` | `result` (action, exact command, output, verification verdict), `message` |
+| `memorist_result` | `result` (Answer, then Evidence with subtask id, url, content hash), `message` |
+| `enricher_result` | `result` (findings, then a `Summary:` paragraph), `message` |
+| `subtask_list` | the structured subtask list (`title`, `description`, ids) |
+| `subtask_patch` | the structured patch (`add`/`remove`/`modify`/`reorder` operations) |
+
+## Prompt files
+
+Each role owns a prompt pair in `backend/pkg/templates/prompts/`:
+
+| Role | System | Human |
+|---|---|---|
+| primary_agent | `primary_agent.tmpl` | — |
+| generator | `generator.tmpl` | `subtasks_generator.tmpl` |
+| refiner | `refiner.tmpl` | `subtasks_refiner.tmpl` |
+| crawler | `crawler.tmpl` | `question_crawler.tmpl` |
+| searcher | `searcher.tmpl` | `question_searcher.tmpl` |
+| coder | `coder.tmpl` | `question_coder.tmpl` |
+| installer | `installer.tmpl` | `question_installer.tmpl` |
+| memorist | `memorist.tmpl` | `question_memorist.tmpl` |
+| adviser | `adviser.tmpl` | `question_adviser.tmpl` |
+| reflector | `reflector.tmpl` | `question_reflector.tmpl` |
+| enricher | `enricher.tmpl` | `question_enricher.tmpl` |
+| reporter | `reporter.tmpl` | `task_reporter.tmpl` |
+| assistant | `assistant.tmpl` | — |
+| summarizer | `summarizer.tmpl` | — |
+
+Shared fragments: `execution_logs.tmpl`, `full_execution_context.tmpl`, `short_execution_context.tmpl`, `flow_descriptor.tmpl`, `task_descriptor.tmpl`, `task_assignment_wrapper.tmpl`, `language_chooser.tmpl`, `image_chooser.tmpl`, `tool_call_id_collector.tmpl`, `tool_call_id_detector.tmpl`, `input_toolcall_fixer.tmpl`, `toolcall_fixer.tmpl`, `question_execution_monitor.tmpl`, `question_task_planner.tmpl`.
+
+A template may only use the placeholders declared for its `PromptType` in `backend/pkg/templates/templates.go`; a guard test fails the build when a template and its declaration disagree, and another renders every prompt with dummy data.
+
+## Language policy
+
+Two channels. The *campaign log* — every `message` field, and the `result`/`message` of the closing call — is written in the campaign language the operator chose. The *technical channel* — every `question` field between agents, every tool result — is English. Translation happens once, in the closing entry, and technical identifiers are never translated.

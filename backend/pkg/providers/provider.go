@@ -9,20 +9,20 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"pentagi/pkg/cast"
-	"pentagi/pkg/config"
-	"pentagi/pkg/csum"
-	"pentagi/pkg/database"
-	"pentagi/pkg/docker"
-	"pentagi/pkg/flowfiles"
-	"pentagi/pkg/graphiti"
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/observability/langfuse"
-	"pentagi/pkg/providers/embeddings"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/templates"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/cast"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/csum"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/docker"
+	"crawlagi/pkg/flowfiles"
+	"crawlagi/pkg/graphiti"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/observability/langfuse"
+	"crawlagi/pkg/providers/embeddings"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/templates"
+	"crawlagi/pkg/tools"
 
 	lru "github.com/hashicorp/golang-lru/v2"
 	"github.com/sirupsen/logrus"
@@ -115,7 +115,7 @@ type FlowProviderHandlers interface {
 	GetCoderHandler(ctx context.Context, taskID, subtaskID *int64) (tools.ExecutorHandler, error)
 	GetInstallerHandler(ctx context.Context, taskID, subtaskID *int64) (tools.ExecutorHandler, error)
 	GetMemoristHandler(ctx context.Context, taskID, subtaskID *int64) (tools.ExecutorHandler, error)
-	GetPentesterHandler(ctx context.Context, taskID, subtaskID *int64) (tools.ExecutorHandler, error)
+	GetCrawlerHandler(ctx context.Context, taskID, subtaskID *int64) (tools.ExecutorHandler, error)
 	GetSubtaskSearcherHandler(ctx context.Context, taskID, subtaskID *int64) (tools.ExecutorHandler, error)
 	GetTaskSearcherHandler(ctx context.Context, taskID int64) (tools.ExecutorHandler, error)
 	GetSummarizeResultHandler(taskID, subtaskID *int64) tools.SummarizeHandler
@@ -672,7 +672,7 @@ func (fp *flowProvider) PrepareAgentChain(ctx context.Context, taskID, subtaskID
 	systemAgentTmpl, err := fp.prompter.RenderTemplate(templates.PromptTypePrimaryAgent, map[string]any{
 		"FinalyToolName":          tools.FinalyToolName,
 		"SearchToolName":          tools.SearchToolName,
-		"PentesterToolName":       tools.PentesterToolName,
+		"CrawlerToolName":       tools.CrawlerToolName,
 		"CoderToolName":           tools.CoderToolName,
 		"AdviceToolName":          tools.AdviceToolName,
 		"MemoristToolName":        tools.MemoristToolName,
@@ -757,10 +757,10 @@ func (fp *flowProvider) PerformAgentChain(ctx context.Context, taskID, subtaskID
 		return PerformResultError, fmt.Errorf("failed to get memorist handler: %w", err)
 	}
 
-	pentester, err := fp.GetPentesterHandler(ctx, &taskID, &subtaskID)
+	crawler, err := fp.GetCrawlerHandler(ctx, &taskID, &subtaskID)
 	if err != nil {
-		logger.WithError(err).Error("failed to get pentester handler")
-		return PerformResultError, fmt.Errorf("failed to get pentester handler: %w", err)
+		logger.WithError(err).Error("failed to get crawler handler")
+		return PerformResultError, fmt.Errorf("failed to get crawler handler: %w", err)
 	}
 
 	searcher, err := fp.GetSubtaskSearcherHandler(ctx, &taskID, &subtaskID)
@@ -800,7 +800,7 @@ func (fp *flowProvider) PerformAgentChain(ctx context.Context, taskID, subtaskID
 		Coder:     coder,
 		Installer: installer,
 		Memorist:  memorist,
-		Pentester: pentester,
+		Crawler: crawler,
 		Searcher:  searcher,
 		Barrier: func(ctx context.Context, name string, args json.RawMessage) (string, error) {
 			loggerFunc := logger.WithContext(ctx).WithFields(logrus.Fields{

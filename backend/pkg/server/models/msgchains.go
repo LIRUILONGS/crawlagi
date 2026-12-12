@@ -20,7 +20,7 @@ const (
 	MsgchainTypeMemorist      MsgchainType = "memorist"
 	MsgchainTypeSearcher      MsgchainType = "searcher"
 	MsgchainTypeInstaller     MsgchainType = "installer"
-	MsgchainTypePentester     MsgchainType = "pentester"
+	MsgchainTypeCrawler     MsgchainType = "crawler"
 	MsgchainTypeSummarizer    MsgchainType = "summarizer"
 	MsgchainTypeToolCallFixer MsgchainType = "tool_call_fixer"
 	MsgchainTypeAssistant     MsgchainType = "assistant"
@@ -50,7 +50,7 @@ func (ml MsgchainType) Valid() error {
 		MsgchainTypeReflector, MsgchainTypeEnricher,
 		MsgchainTypeAdviser, MsgchainTypeCoder,
 		MsgchainTypeMemorist, MsgchainTypeSearcher,
-		MsgchainTypeInstaller, MsgchainTypePentester,
+		MsgchainTypeInstaller, MsgchainTypeCrawler,
 		MsgchainTypeSummarizer, MsgchainTypeToolCallFixer,
 		MsgchainTypeAssistant:
 		return nil

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"pentagi/pkg/database"
+	"crawlagi/pkg/database"
 )
 
 func TestContext_GetAgentContext_FindsNoAgentWhereNoneWasPut(t *testing.T) {
@@ -38,7 +38,7 @@ func TestContext_PutAgentContext_MakesThePreviousCurrentAgentTheParent(t *testin
 	base := t.Context()
 	first := PutAgentContext(base, database.MsgchainTypePrimaryAgent)
 	second := PutAgentContext(first, database.MsgchainTypeSearcher)
-	third := PutAgentContext(second, database.MsgchainTypePentester)
+	third := PutAgentContext(second, database.MsgchainTypeCrawler)
 
 	tests := []struct {
 		name        string
@@ -67,7 +67,7 @@ func TestContext_PutAgentContext_MakesThePreviousCurrentAgentTheParent(t *testin
 			ctx:         third,
 			wantOK:      true,
 			wantParent:  database.MsgchainTypeSearcher,
-			wantCurrent: database.MsgchainTypePentester,
+			wantCurrent: database.MsgchainTypeCrawler,
 		},
 	}
 

@@ -14,18 +14,18 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/csum"
-	"pentagi/pkg/database"
-	"pentagi/pkg/graphiti"
-	"pentagi/pkg/providers/anthropic"
-	"pentagi/pkg/providers/bedrock"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/providers/tester/mock"
-	"pentagi/pkg/schema"
-	"pentagi/pkg/templates"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/csum"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/graphiti"
+	"crawlagi/pkg/providers/anthropic"
+	"crawlagi/pkg/providers/bedrock"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/providers/tester/mock"
+	"crawlagi/pkg/schema"
+	"crawlagi/pkg/templates"
+	"crawlagi/pkg/tools"
 
 	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
@@ -679,7 +679,7 @@ func TestPerformer_ExecToolCall_AnswersARepeatWithWhatTheToolSaidUntilItAborts(t
 	result := performerToolCallResult()
 	call := func() (string, error) {
 		return fp.execToolCall(
-			context.Background(), pconfig.OptionsTypePentester, 1, 0, result,
+			context.Background(), pconfig.OptionsTypeCrawler, 1, 0, result,
 			&executionMonitor{}, detector, executor, nil, nil, nil,
 		)
 	}
@@ -718,7 +718,7 @@ func TestPerformer_ExecToolCall_ReturnsAnErrorNoCorrectionCanFixAtOnce(t *testin
 			executor := &performerExecutor{err: tt.err}
 
 			_, err := fp.execToolCall(
-				context.Background(), pconfig.OptionsTypePentester, 1, 0, performerToolCallResult(),
+				context.Background(), pconfig.OptionsTypeCrawler, 1, 0, performerToolCallResult(),
 				&executionMonitor{}, &repeatingDetector{}, executor, nil, nil, nil,
 			)
 
@@ -861,7 +861,7 @@ func TestPerformer_PerformAgentChain_CompactsAChainItsToolSchemasPushOutOfTheWin
 			executor := performerSchemaExecutor{schemas: windowCompactionTools(tt.description)}
 
 			err := fp.performAgentChain(
-				context.Background(), pconfig.OptionsTypePentester, 42, nil, nil, chain, executor,
+				context.Background(), pconfig.OptionsTypeCrawler, 42, nil, nil, chain, executor,
 				csum.NewSummarizer(csum.SummarizerConfig{}),
 			)
 			require.ErrorIs(t, err, performerLocalRefusal)
@@ -976,7 +976,7 @@ func TestPerformer_PerformAgentChain_WritesAMissingScopeToGraphitiAsADash(t *tes
 			agent: pconfig.OptionsTypeAssistant,
 			want: []performerGraphitiEpisode{{
 				name:    "agent_response",
-				source:  "PentAGI assistant agent execution in flow 42",
+				source:  "CrawlAGI assistant agent execution in flow 42",
 				content: "Agent: assistant\nResponse: hello\nContext: Task -, Subtask -\n\n",
 			}},
 		},
@@ -987,12 +987,12 @@ func TestPerformer_PerformAgentChain_WritesAMissingScopeToGraphitiAsADash(t *tes
 			want: []performerGraphitiEpisode{
 				{
 					name:    "agent_response",
-					source:  "PentAGI searcher agent execution in flow 42",
+					source:  "CrawlAGI searcher agent execution in flow 42",
 					content: "Agent: searcher\nResponse: hello\nContext: Task -, Subtask -\n\n",
 				},
 				{
 					name:   "tool_execution_search_result",
-					source: "PentAGI tool execution in flow 42",
+					source: "CrawlAGI tool execution in flow 42",
 					content: "Tool: search_result\n" +
 						"Description: Send the complex search result as a answer for the user question to the user\n" +
 						"Barrier Function: true\nArguments: {}\nInvoked by: searcher Agent\nStatus: success\nResult: ok\n" +
@@ -1008,12 +1008,12 @@ func TestPerformer_PerformAgentChain_WritesAMissingScopeToGraphitiAsADash(t *tes
 			want: []performerGraphitiEpisode{
 				{
 					name:    "agent_response",
-					source:  "PentAGI generator agent execution in flow 42, task 7",
+					source:  "CrawlAGI generator agent execution in flow 42, task 7",
 					content: "Agent: generator\nResponse: hello\nContext: Task 7, Subtask -\n\n",
 				},
 				{
 					name:   "tool_execution_subtask_list",
-					source: "PentAGI tool execution in flow 42, task 7",
+					source: "CrawlAGI tool execution in flow 42, task 7",
 					content: "Tool: subtask_list\nDescription: Send new generated subtask list to the user\n" +
 						"Barrier Function: true\nArguments: {}\nInvoked by: generator Agent\nStatus: success\nResult: ok\n" +
 						"Context: Task 7, Subtask -\n\n",
@@ -1022,21 +1022,21 @@ func TestPerformer_PerformAgentChain_WritesAMissingScopeToGraphitiAsADash(t *tes
 		},
 		{
 			name:      "an agent working on a subtask names both",
-			agent:     pconfig.OptionsTypePentester,
+			agent:     pconfig.OptionsTypeCrawler,
 			taskID:    &taskID,
 			subtaskID: &subtaskID,
-			barrier:   "hack_result",
+			barrier:   "collect_result",
 			want: []performerGraphitiEpisode{
 				{
 					name:    "agent_response",
-					source:  "PentAGI pentester agent execution in flow 42, task 7, subtask 11",
-					content: "Agent: pentester\nResponse: hello\nContext: Task 7, Subtask 11\n\n",
+					source:  "CrawlAGI crawler agent execution in flow 42, task 7, subtask 11",
+					content: "Agent: crawler\nResponse: hello\nContext: Task 7, Subtask 11\n\n",
 				},
 				{
-					name:   "tool_execution_hack_result",
-					source: "PentAGI tool execution in flow 42, task 7, subtask 11",
-					content: "Tool: hack_result\nDescription: Send the penetration test result to the user with detailed report\n" +
-						"Barrier Function: true\nArguments: {}\nInvoked by: pentester Agent\nStatus: success\nResult: ok\n" +
+					name:   "tool_execution_collect_result",
+					source: "CrawlAGI tool execution in flow 42, task 7, subtask 11",
+					content: "Tool: collect_result\nDescription: Send the penetration test result to the user with detailed report\n" +
+						"Barrier Function: true\nArguments: {}\nInvoked by: crawler Agent\nStatus: success\nResult: ok\n" +
 						"Context: Task 7, Subtask 11\n\n",
 				},
 			},

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"sync"
 
-	"pentagi/cmd/installer/wizard/locale"
-	"pentagi/cmd/installer/wizard/logger"
+	"crawlagi/cmd/installer/wizard/locale"
+	"crawlagi/cmd/installer/wizard/logger"
 
 	"github.com/charmbracelet/glamour"
 	glamourstyles "github.com/charmbracelet/glamour/styles"
@@ -379,7 +379,7 @@ func (s *Styles) RenderMenuItem(text string, selected bool, disabled bool, highl
 	return s.ListItem.Render("  " + text)
 }
 
-// RenderASCIILogo returns the PentAGI ASCII art logo
+// RenderASCIILogo returns the CrawlAGI ASCII art logo
 func (s *Styles) RenderASCIILogo(width int) string {
 	logo := `
  ██████╗ ███████╗███╗   ██╗████████╗ █████╗  ██████╗ ██╗

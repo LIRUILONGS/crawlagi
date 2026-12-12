@@ -10,10 +10,10 @@ import (
 	"strconv"
 	"strings"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/graph/model"
-	"pentagi/pkg/graph/subscriptions"
-	"pentagi/pkg/providers/embeddings"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/graph/model"
+	"crawlagi/pkg/graph/subscriptions"
+	"crawlagi/pkg/providers/embeddings"
 
 	"github.com/google/uuid"
 	"github.com/sqlc-dev/pqtype"

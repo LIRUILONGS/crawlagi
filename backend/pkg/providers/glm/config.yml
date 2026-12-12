@@ -216,7 +216,7 @@ installer:
     output: 0.50
     cache_read: 0.03
 
-pentester:
+crawler:
   model: "glm-5.3"
   temperature: 1.0
   top_p: 0.95

@@ -18,7 +18,7 @@ vi.mock('@apollo/client/react', () => ({
             flowStatsByFlow: { totalAssistantsCount: 3, totalSubtasksCount: 2, totalTasksCount: 42 },
             toolcallsStatsByFlow: { totalCount: 7, totalDurationSeconds: 60 },
             toolcallsStatsByFunctionForFlow: [],
-            usageStatsByAgentTypeForFlow: [{ agentType: 'pentester', stats }],
+            usageStatsByAgentTypeForFlow: [{ agentType: 'crawler', stats }],
             usageStatsByFlow: stats,
             usageStatsByModelAgentsForFlow: [],
         },
@@ -38,7 +38,7 @@ describe('FlowDashboardOverview', () => {
 
         expect(placeholders()).toBe(0);
         expect(screen.getByText('42')).toBeInTheDocument();
-        expect(screen.getByText('pentester')).toBeInTheDocument();
+        expect(screen.getByText('crawler')).toBeInTheDocument();
     });
 
     it('keeps them on screen when a refetch fails', () => {

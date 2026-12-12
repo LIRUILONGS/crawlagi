@@ -15,11 +15,11 @@ import (
 	"strconv"
 	"testing"
 
-	"pentagi/pkg/controller"
-	"pentagi/pkg/database"
-	"pentagi/pkg/database/knowledge"
-	"pentagi/pkg/graph"
-	"pentagi/pkg/version"
+	"crawlagi/pkg/controller"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/database/knowledge"
+	"crawlagi/pkg/graph"
+	"crawlagi/pkg/version"
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/gin-gonic/gin"

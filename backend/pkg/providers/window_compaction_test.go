@@ -6,9 +6,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/providers/tester/mock"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/providers/tester/mock"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/vxcontrol/langchaingo/llms"

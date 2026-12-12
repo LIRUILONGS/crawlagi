@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"pentagi/pkg/database/knowledge/limits"
-	"pentagi/pkg/graph/model"
+	"crawlagi/pkg/database/knowledge/limits"
+	"crawlagi/pkg/graph/model"
 )
 
 // FileOp is a type alias (not a distinct type) for String: it shares the
@@ -186,20 +186,20 @@ type Done struct {
 type TerminalAction struct {
 	Input   string `json:"input" jsonschema:"required" jsonschema_description:"Command to be run in the docker container terminal according to the command-execution rules"`
 	Cwd     string `json:"cwd" jsonschema:"required" jsonschema_description:"Custom current working directory to execute the command in, or the default directory if not specified"`
-	Detach  Bool   `json:"detach" jsonschema:"required,type=boolean" jsonschema_description:"Set to true for INTERACTIVE or LONG-RUNNING commands: shells (msfconsole, bash, python), listeners (nc -lvnp, socat TCP-LISTEN), servers (python -m http.server, php -S), monitors (tcpdump, tail -f). These commands expect user input or run indefinitely. When true: command runs in background, you get immediate confirmation, no stdout/stderr captured. When false: command must complete within timeout and return output. For quick batch commands (nmap, curl, ls) use false"`
+	Detach  Bool   `json:"detach" jsonschema:"required,type=boolean" jsonschema_description:"Set to true for INTERACTIVE or LONG-RUNNING commands: REPLs (python, node), servers (python -m http.server), monitors (tail -f), long downloads or archives. When true: the command runs in the background, you get immediate confirmation, and no stdout/stderr is captured. When false: the command must complete within timeout and return output. For quick batch commands (curl, jq, ls, rg) use false"`
 	Timeout Int64  `json:"timeout" jsonschema:"required,type=integer" jsonschema_description:"Execution time limit in seconds. Use 0 value to apply the configured server default timeout. Explicit positive values are accepted up to 10800 seconds (3 hours); any value outside the 1–10800 range or non-positive is replaced by the server default. For batch commands that may run long, use the 'timeout' shell utility INSIDE your command to ensure clean completion with full output: 'timeout 55 nmap -sV target' (set 5-10 seconds less than this parameter). For interactive/long-running commands, use detach=true instead of relying solely on timeout"`
 	Message string `json:"message" jsonschema:"required,title=Terminal command message" jsonschema_description:"Engagement-log entry — a 1-2 short sentence running commentary explaining what you intend to achieve by running this command. Written in the engagement language declared by your system prompt."`
 }
 
 type AskAdvice struct {
-	Question string `json:"question" jsonschema:"required" jsonschema_description:"Technical-channel payload — detailed question for the senior mentor describing the issue and what you need to figure out. Always written in English; never translated."`
+	Question string `json:"question" jsonschema:"required" jsonschema_description:"Technical-channel payload: the hard decision you want the mentor to judge, with the context and the options you are weighing. Always written in English; never translated."`
 	Code     string `json:"code" jsonschema_description:"Technical-channel excerpt — optional code snippet relevant to the question. Preserve verbatim; do not translate code or comments."`
 	Output   string `json:"output" jsonschema_description:"Technical-channel excerpt — optional stdout/stderr excerpt relevant to the question. Preserve verbatim."`
 	Message  string `json:"message" jsonschema:"required,title=Ask advice message" jsonschema_description:"Engagement-log entry — a 1-2 short sentence running commentary explaining what you are asking the mentor and why. Written in the engagement language declared by your system prompt."`
 }
 
 type ComplexSearch struct {
-	Question string `json:"question" jsonschema:"required" jsonschema_description:"Technical-channel payload — research question for the researcher specialist with full context, target content type, and required structure. Always written in English; never translated."`
+	Question string `json:"question" jsonschema:"required" jsonschema_description:"Technical-channel payload: the collection task for the crawler specialist - which seed URLs or sections to cover, the question to answer, and the budget it may spend. Always written in English; never translated."`
 	Message  string `json:"message" jsonschema:"required,title=Search query message" jsonschema_description:"Engagement-log entry — a 1-2 short sentence running commentary summarizing the research question. Written in the engagement language declared by your system prompt."`
 }
 
@@ -316,7 +316,7 @@ type StoreCodeAction struct {
 }
 
 type MaintenanceAction struct {
-	Question string `json:"question" jsonschema:"required" jsonschema_description:"Technical-channel payload — task description for the DevOps team member to maintain the local environment and tools inside the docker container. Always written in English; never translated."`
+	Question string `json:"question" jsonschema:"required" jsonschema_description:"Technical-channel payload: the collection task for the crawler specialist - which seed URLs or sections to cover, the question to answer, and the budget it may spend. Always written in English; never translated."`
 	Message  string `json:"message" jsonschema:"required,title=Maintenance task message" jsonschema_description:"Engagement-log entry — a 1-2 short sentence running commentary summarizing the maintenance task. Written in the engagement language declared by your system prompt."`
 }
 
@@ -326,7 +326,7 @@ type MaintenanceResult struct {
 }
 
 type CoderAction struct {
-	Question string `json:"question" jsonschema:"required" jsonschema_description:"Technical-channel payload — task description for the developer team member to write code, with detailed explanation of the goal and how to achieve it when not obvious. Always written in English; never translated."`
+	Question string `json:"question" jsonschema:"required" jsonschema_description:"Technical-channel payload: the data-processing task for the coder specialist - what to parse, clean, merge or compute, on which inputs, and the shape of the output you need. Always written in English; never translated."`
 	Message  string `json:"message" jsonschema:"required,title=Coder action message" jsonschema_description:"Engagement-log entry — a 1-2 short sentence running commentary summarizing the question and the task. Written in the engagement language declared by your system prompt."`
 }
 
@@ -335,14 +335,45 @@ type CodeResult struct {
 	Message string `json:"message" jsonschema:"required,title=Code result message" jsonschema_description:"Engagement-log entry — a 1-2 short sentence running commentary with the result and the path to reach the goal. Written in the engagement language declared by your system prompt."`
 }
 
-type PentesterAction struct {
-	Question string `json:"question" jsonschema:"required" jsonschema_description:"Technical-channel payload — task description for the pentester team member to perform a penetration test on the local environment and find vulnerabilities and weaknesses in the remote target. Always written in English; never translated."`
-	Message  string `json:"message" jsonschema:"required,title=Pentester action message" jsonschema_description:"Engagement-log entry — a 1-2 short sentence running commentary summarizing the question and the task. Written in the engagement language declared by your system prompt."`
+type CrawlerAction struct {
+	Question string `json:"question" jsonschema:"required" jsonschema_description:"Technical-channel payload: the collection task for the crawler specialist - which seed URLs or sections to cover, the question to answer, and the budget it may spend. Always written in English; never translated."`
+	Message  string `json:"message" jsonschema:"required,title=Crawler action message" jsonschema_description:"Engagement-log entry — a 1-2 short sentence running commentary summarizing the question and the task. Written in the engagement language declared by your system prompt."`
 }
 
-type HackResult struct {
-	Result  string `json:"result" jsonschema:"required,title=Hack result description" jsonschema_description:"Technical-channel payload — fully detailed penetration-test report (or error explanation) returned to the calling agent, with usage instructions for the result. Always written in English; never translated."`
-	Message string `json:"message" jsonschema:"required,title=Hack result message" jsonschema_description:"Engagement-log entry — a 1-2 short sentence running commentary with the result and the path to reach the goal. Written in the engagement language declared by your system prompt."`
+type CrawlAction struct {
+	SeedURLs     []string `json:"seed_urls" jsonschema:"required,title=seed urls" jsonschema_description:"Absolute URLs to start from. One per site or section; the crawler discovers the rest."`
+	MaxDepth     int      `json:"max_depth,omitempty" jsonschema:"title=max depth" jsonschema_description:"How many link hops to follow from a seed. Default 2, ceiling 5."`
+	MaxPages     int      `json:"max_pages,omitempty" jsonschema:"title=max pages" jsonschema_description:"Hard page budget for this call. Default 25, ceiling 200. The call stops when the budget is spent and reports truncated=true."`
+	AllowOffHost bool     `json:"allow_off_host,omitempty" jsonschema:"title=allow off host" jsonschema_description:"Leave false to stay on the seed's registrable domain. Set true only to follow a documented cross-domain path such as a CDN or a partner site."`
+	IgnoreRobots bool     `json:"ignore_robots,omitempty" jsonschema:"title=ignore robots" jsonschema_description:"Leave false. The crawler refuses paths disallowed by robots.txt unless this is set, which the operator must have authorised."`
+	AllowPaths   []string `json:"allow_paths,omitempty" jsonschema:"title=allow path regexes" jsonschema_description:"Only follow paths matching one of these regular expressions."`
+	DenyPaths    []string `json:"deny_paths,omitempty" jsonschema:"title=deny path regexes" jsonschema_description:"Never follow paths matching any of these regular expressions, e.g. logout, print, calendar."`
+	DelayMS      int      `json:"delay_ms,omitempty" jsonschema:"title=delay between requests" jsonschema_description:"Milliseconds to wait between two requests to the same host. Default 1000, minimum 500."`
+	LinksOnly    bool     `json:"links_only,omitempty" jsonschema:"title=links only" jsonschema_description:"Set true to discover URLs without fetching page content. Leave false to collect content."`
+}
+
+type HotSignal struct {
+	Term   string  `json:"term" jsonschema:"required,title=keyword" jsonschema_description:"Lowercase keyword or phrase as it appears on the page, in the page language."`
+	Weight float64 `json:"weight" jsonschema:"required,title=hot weight,minimum=0,maximum=1" jsonschema_description:"How strongly this page signals that the term is trending, from 0 to 1. Judge it from where the term appears (title, lead, repeated in body) and how fresh the page is: 0.2 for a passing mention, 0.5 for a section heading, 0.8 or more for the title or the lead of a fresh page. Never invent a number."`
+	Source string  `json:"source" jsonschema:"required,title=evidence location" jsonschema_description:"Where on the page the signal was seen, e.g. 'title', 'meta description', 'lead paragraph', 'body x4'. English only."`
+}
+
+type CollectResult struct {
+	Result         string      `json:"result" jsonschema:"required,title=collection report" jsonschema_description:"Technical-channel payload: what was collected and what it establishes, with artefact paths. Always written in English; never translated."`
+	Message        string      `json:"message" jsonschema:"required,title=collection message" jsonschema_description:"Engagement-log entry: a 1-2 sentence running commentary on what this batch found. Written in the engagement language declared by your system prompt."`
+	URL            string      `json:"url,omitempty" jsonschema:"title=page url" jsonschema_description:"Canonical URL the collected content came from."`
+	Title          string      `json:"title,omitempty" jsonschema:"title=page title" jsonschema_description:"Page title as published, in the page language."`
+	StatusCode     int         `json:"status_code,omitempty" jsonschema:"title=http status" jsonschema_description:"Final HTTP status code."`
+	PublishedAt    string      `json:"published_at,omitempty" jsonschema:"title=published at" jsonschema_description:"Publication timestamp in RFC3339 when the page states one, otherwise empty."`
+	Language       string      `json:"language,omitempty" jsonschema:"title=page language" jsonschema_description:"BCP-47 language tag of the page content."`
+	Keywords       []string    `json:"keywords,omitempty" jsonschema:"title=keywords" jsonschema_description:"Keywords and phrases the collected pages actually contain, lowercase, deduplicated, most specific first."`
+	HotSignals     []HotSignal `json:"hot_signals,omitempty" jsonschema:"title=hot signals" jsonschema_description:"Per-keyword heat judgements for this batch."`
+	Excerpt        string      `json:"excerpt,omitempty" jsonschema:"title=excerpt" jsonschema_description:"Two or three sentences of the decisive content, quoted or closely paraphrased, in the page language."`
+	ContentHash    string      `json:"content_hash,omitempty" jsonschema:"title=content hash" jsonschema_description:"sha256:<hex> of the primary page markdown, so a later subtask can detect a repeated page."`
+	PagesCollected int         `json:"pages_collected" jsonschema:"title=pages collected" jsonschema_description:"How many pages this subtask actually fetched and kept."`
+	PagesSkipped   int         `json:"pages_skipped" jsonschema:"title=pages skipped" jsonschema_description:"How many candidate URLs were skipped and why (robots, off-host, binary, duplicate, budget)."`
+	Evidence       []string    `json:"evidence,omitempty" jsonschema:"title=evidence" jsonschema_description:"Paths of screenshots or saved artefacts that back the claims, relative to the workspace."`
+	Summary        string      `json:"summary" jsonschema:"required,title=summary" jsonschema_description:"One paragraph in English stating what this batch establishes about the target and what remains unknown."`
 }
 
 // FlowStatusDetail controls the level of detail returned by get_flow_status.
@@ -395,6 +426,23 @@ type PatchFlowSubtasksAction struct {
 // field leaves the zero value and returns no error, which would record finished
 // work as failed. The message names the field so the tool-call fixer can ask
 // for it again.
+// Validate refuses a collect_result that cannot be handed back to the caller. The
+// schema already marks these three required, but a model that emits nulls still
+// produces an empty crawler result, and the calling agent has no way to tell.
+func (cr CollectResult) Validate() error {
+	if strings.TrimSpace(cr.Result) == "" {
+		return fmt.Errorf("result is required: state what was collected in English")
+	}
+	if strings.TrimSpace(cr.Message) == "" {
+		return fmt.Errorf("message is required: summarise the collection in the campaign language")
+	}
+	if strings.TrimSpace(cr.Summary) == "" {
+		return fmt.Errorf("summary is required: state what the batch establishes and what remains unknown")
+	}
+
+	return nil
+}
+
 func (tr TaskResult) Validate() error {
 	if tr.Success == nil {
 		return fmt.Errorf("success is required: state explicitly whether the objective was reached")

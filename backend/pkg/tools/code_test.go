@@ -10,9 +10,9 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/database/knowledge/limits"
-	"pentagi/pkg/graph/model"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/database/knowledge/limits"
+	"crawlagi/pkg/graph/model"
 
 	"github.com/vxcontrol/cloud/anonymizer"
 	"github.com/vxcontrol/langchaingo/schema"

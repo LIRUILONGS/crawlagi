@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"pentagi/pkg/server/response"
+	"crawlagi/pkg/server/response"
 
 	"github.com/gin-gonic/gin"
 )

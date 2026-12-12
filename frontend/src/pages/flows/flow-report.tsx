@@ -95,12 +95,12 @@ function FlowReport() {
                     <Logo className="animate-logo-spin mb-8 size-16 text-white" />
                     <div className="flex flex-col gap-4 text-center">
                         <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
-                            {state === 'loading' ? 'Loading Report...' : 'Generating PDF...'}
+                            {state === 'loading' ? 'Loading Campaign Report...' : 'Generating PDF...'}
                         </h1>
                         <div className="mx-auto size-8 animate-spin rounded-full border-b-2 border-blue-600" />
                         <p className="max-w-md text-gray-600 dark:text-gray-400">
                             {state === 'loading'
-                                ? 'Please wait while we prepare your penetration testing report.'
+                                ? 'Please wait while we prepare your collection report.'
                                 : 'Creating your PDF document. This may take a few moments.'}
                         </p>
                     </div>
@@ -115,7 +115,9 @@ function FlowReport() {
                 <div className="flex min-h-screen flex-col items-center justify-center p-8">
                     <Logo className="mb-8 size-16" />
                     <div className="flex flex-col gap-4 text-center">
-                        <h1 className="text-2xl font-semibold text-red-600 dark:text-red-400">Error Loading Report</h1>
+                        <h1 className="text-2xl font-semibold text-red-600 dark:text-red-400">
+                            Error Loading Campaign Report
+                        </h1>
                         <p className="max-w-md text-gray-600 dark:text-gray-400">
                             {errorMessage || 'An unexpected error occurred while loading the report.'}
                         </p>

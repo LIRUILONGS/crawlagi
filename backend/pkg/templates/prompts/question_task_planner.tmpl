@@ -16,8 +16,8 @@ The plan should:
 
 Important context for planning:
 - Terminal commands execute independently (no persistent state between calls)
-- msfconsole processes are isolated - plan all MSF operations in single commands or via RPC daemon
-- Check port availability before launching any listeners/daemons
+- Crawl calls are independent - plan each seed batch in a single `crawl` call with explicit `max_pages`/`max_depth`
+- Respect `delay_ms` per host and the page budget before widening a seed list
 - Minimize output with -q flags to reduce token usage
 
 Please format your response as a numbered checklist like this:

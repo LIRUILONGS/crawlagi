@@ -1,16 +1,16 @@
 package graph
 
 import (
-	"pentagi/pkg/config"
-	"pentagi/pkg/controller"
-	"pentagi/pkg/database"
-	"pentagi/pkg/database/knowledge"
-	"pentagi/pkg/graph/subscriptions"
-	"pentagi/pkg/providers"
-	"pentagi/pkg/server/auth"
-	"pentagi/pkg/server/update"
-	"pentagi/pkg/templates"
-	"pentagi/pkg/timezone"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/controller"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/database/knowledge"
+	"crawlagi/pkg/graph/subscriptions"
+	"crawlagi/pkg/providers"
+	"crawlagi/pkg/server/auth"
+	"crawlagi/pkg/server/update"
+	"crawlagi/pkg/templates"
+	"crawlagi/pkg/timezone"
 
 	"github.com/sirupsen/logrus"
 	"github.com/vxcontrol/cloud/anonymizer"

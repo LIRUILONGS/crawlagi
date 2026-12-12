@@ -6,18 +6,18 @@ import (
 	"slices"
 	"testing"
 
-	"pentagi/cmd/installer/checker"
-	"pentagi/cmd/installer/files"
-	"pentagi/cmd/installer/state"
-	"pentagi/cmd/installer/wizard/controller"
-	"pentagi/cmd/installer/wizard/styles"
-	"pentagi/cmd/installer/wizard/window"
+	"crawlagi/cmd/installer/checker"
+	"crawlagi/cmd/installer/files"
+	"crawlagi/cmd/installer/state"
+	"crawlagi/cmd/installer/wizard/controller"
+	"crawlagi/cmd/installer/wizard/styles"
+	"crawlagi/cmd/installer/wizard/window"
 )
 
 func TestMainMenu_LoadItems_HighlightsMaintenanceWhileAnUpdateWaits(t *testing.T) {
 	upToDate := checker.CheckResult{
 		WorkerImageExists: true, WorkerIsUpToDate: true,
-		PentagiInstalled: true, PentagiIsUpToDate: true,
+		CrawlagiInstalled: true, CrawlagiIsUpToDate: true,
 		InstallerIsUpToDate: true, UpdateServerAccessible: true,
 	}
 
@@ -28,7 +28,7 @@ func TestMainMenu_LoadItems_HighlightsMaintenanceWhileAnUpdateWaits(t *testing.T
 	}{
 		{"everything is up to date", func(*checker.CheckResult) {}, false},
 		{"a newer worker image", func(c *checker.CheckResult) { c.WorkerIsUpToDate = false }, true},
-		{"a newer stack", func(c *checker.CheckResult) { c.PentagiIsUpToDate = false }, true},
+		{"a newer stack", func(c *checker.CheckResult) { c.CrawlagiIsUpToDate = false }, true},
 		{"a newer installer", func(c *checker.CheckResult) { c.InstallerIsUpToDate = false }, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

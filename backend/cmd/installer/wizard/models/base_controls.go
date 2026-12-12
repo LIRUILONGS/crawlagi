@@ -1,9 +1,9 @@
 package models
 
 import (
-	"pentagi/cmd/installer/loader"
-	"pentagi/cmd/installer/wizard/styles"
-	"pentagi/cmd/installer/wizard/window"
+	"crawlagi/cmd/installer/loader"
+	"crawlagi/cmd/installer/wizard/styles"
+	"crawlagi/cmd/installer/wizard/window"
 
 	"github.com/charmbracelet/bubbles/textinput"
 )

@@ -110,8 +110,8 @@ describe('mock-llm rule matching', () => {
     const rule = RULES.find((entry) => entry.label === 'subagent-terminal-report');
 
     it('answers only a request carrying both markers', () => {
-        expect(rule?.match.test('{"tools":["hack_result"],"text":"E2E_TERMINAL_OK"}')).toBe(true);
-        expect(rule?.match.test('{"tools":["hack_result"]}')).toBe(false);
+        expect(rule?.match.test('{"tools":["collect_result"],"text":"E2E_TERMINAL_OK"}')).toBe(true);
+        expect(rule?.match.test('{"tools":["collect_result"]}')).toBe(false);
         expect(rule?.match.test('{"text":"E2E_TERMINAL_OK"}')).toBe(false);
     });
 

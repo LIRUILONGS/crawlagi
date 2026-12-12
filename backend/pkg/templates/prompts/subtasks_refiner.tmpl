@@ -1,11 +1,12 @@
 <refinement_context>
   <instruction>
-  Your goal is to optimize the remaining subtasks to accomplish the PRIMARY USER REQUEST provided in the <user_task><input> field below.
-  
-  The <user_task><input> contains the MAIN OBJECTIVE that the user requested - this is the ultimate goal you must achieve.
-  Based on completed subtask results, refine the remaining plan to accomplish this exact user request more efficiently.
-  All modifications (add/remove/modify) must be focused on achieving what the user asked for in <user_task><input>.
-  Remove subtasks that don't contribute to the user's goal, add subtasks that fill critical gaps toward the goal.
+  You are re-planning the remaining tasks of the collection campaign whose goal is given in the <user_task><input> field below.
+
+  The <user_task><input> is the campaign goal - the ultimate answer the operator wants. After each completed task, account for what is already covered: which sites, sections and time window the completed tasks actually reached, and which questions they answered or left open.
+
+  Then weigh the new evidence from the completed subtasks against the planned subtasks: what the new pages changed, which remaining tasks now overlap the pages already fetched (compare their seeds against the URLs and content_hash values in the completed results), and which planned tasks are now redundant and should be dropped.
+
+  Cut scope when the campaign's remaining page budget has shrunk: remove or narrow tasks before spending the last pages. Add a task only when it fills a gap the evidence exposes. Remove tasks that no longer contribute to the goal, and keep the remaining plan inside the budget.
   </instruction>
 
   <user_task>
@@ -52,7 +53,7 @@
   {{else}}
   <planned_subtasks>
     <status>empty</status>
-    <message>All subtasks have been completed. Review their statuses and results.</message>
+    <message>All tasks have been completed. Review their statuses and results.</message>
   </planned_subtasks>
   {{end}}
 

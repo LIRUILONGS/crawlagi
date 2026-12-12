@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/templates"
-	"pentagi/pkg/templates/validator"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/templates"
+	"crawlagi/pkg/templates/validator"
 
 	"github.com/sirupsen/logrus"
 )

@@ -22,10 +22,10 @@ import { UpdateState } from '@/graphql/types';
 import { cn } from '@/lib/utils';
 import { useVersionInfo } from '@/providers/version-info-provider';
 
-export const PENTAGI_RELEASES_URL = 'https://github.com/vxcontrol/pentagi/releases';
+export const CRAWLAGI_RELEASES_URL = 'https://github.com/crawlagi/crawlagi/releases';
 
 export const UPDATE_INSTRUCTION =
-    'Run the installer tool on the host where PentAGI is deployed and choose Maintenance → Update PentAGI.';
+    'Run the installer tool on the host where CrawlAGI is deployed and choose Maintenance → Update CrawlAGI.';
 
 export interface VersionFact {
     isAccented?: boolean;
@@ -126,9 +126,9 @@ export function describeVersion(info: VersionInfoFragmentFragment): VersionPrese
             return {
                 ...base,
                 detail: `${label} is the newest version on the ${info.strategy} channel.`,
-                headline: 'PentAGI is up to date',
+                headline: 'CrawlAGI is up to date',
                 indicator: 'none',
-                tooltip: `PentAGI ${label} is up to date.`,
+                tooltip: `CrawlAGI ${label} is up to date.`,
             };
         case UpdateState.Unknown:
         default:
@@ -149,7 +149,7 @@ export function releaseNotesUrl(version: string): null | string {
     const release = version.replace(EDITION_SUFFIX, '');
     const tag = release.startsWith('v') ? release : `v${release}`;
 
-    return `${PENTAGI_RELEASES_URL}/tag/${encodeURIComponent(tag)}`;
+    return `${CRAWLAGI_RELEASES_URL}/tag/${encodeURIComponent(tag)}`;
 }
 
 export function splitVersion(current: string): { revision: null | string; version: string } {
@@ -305,7 +305,7 @@ function VersionDetails({
             <DropdownMenuLabel className="p-0 font-normal">
                 <div className="flex items-start justify-between gap-2 px-1 py-1.5">
                     <div className="min-w-0">
-                        <div className="truncate font-semibold">PentAGI {presentation.label}</div>
+                        <div className="truncate font-semibold">CrawlAGI {presentation.label}</div>
                         <div className="text-muted-foreground truncate font-mono text-xs">
                             build {versionInfo.build}
                         </div>
@@ -367,7 +367,7 @@ function VersionDetails({
             {releaseNotes && (
                 <ExternalLinkRow href={releaseNotes}>Release notes for {presentation.latest}</ExternalLinkRow>
             )}
-            <ExternalLinkRow href={PENTAGI_RELEASES_URL}>All releases</ExternalLinkRow>
+            <ExternalLinkRow href={CRAWLAGI_RELEASES_URL}>All releases</ExternalLinkRow>
         </>
     );
 }

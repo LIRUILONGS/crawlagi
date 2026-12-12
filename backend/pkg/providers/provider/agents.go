@@ -9,10 +9,10 @@ import (
 	"strings"
 	"sync"
 
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/observability/langfuse"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/templates"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/observability/langfuse"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/templates"
 
 	"github.com/google/uuid"
 	"github.com/vxcontrol/langchaingo/llms"

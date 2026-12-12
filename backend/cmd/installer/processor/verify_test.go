@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"pentagi/cmd/installer/checker"
+	"crawlagi/cmd/installer/checker"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -33,14 +33,14 @@ func TestVerify_CaptureStackTargets_RecordsWhatEachComponentShouldBecome(t *test
 		}, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			tc.component.Component, tc.component.OS, tc.component.Arch = "pentagi", "linux", "amd64"
+			tc.component.Component, tc.component.OS, tc.component.Arch = "crawlagi", "linux", "amd64"
 			before := &checker.CheckResult{StackUpdates: []checker.StackUpdate{
 				{Stack: "langfuse", Components: []checker.ComponentUpdate{{Component: "langfuse-web"}}},
-				{Stack: "pentagi", HasUpdate: true, Components: []checker.ComponentUpdate{tc.component}},
+				{Stack: "crawlagi", HasUpdate: true, Components: []checker.ComponentUpdate{tc.component}},
 			}}
 
-			assert.Equal(t, []componentTarget{{name: "pentagi/linux/amd64", digest: tc.want}},
-				captureStackTargets(before, "pentagi"))
+			assert.Equal(t, []componentTarget{{name: "crawlagi/linux/amd64", digest: tc.want}},
+				captureStackTargets(before, "crawlagi"))
 		})
 	}
 }
@@ -52,20 +52,20 @@ func TestVerify_StackHasNoUpdate_TrustsOnlyASuccessfulFreshAnswer(t *testing.T) 
 		want   bool
 	}{
 		{"the answer says nothing is pending",
-			&checker.CheckResult{StackUpdates: []checker.StackUpdate{{Stack: "pentagi", HasUpdate: false}}}, true},
+			&checker.CheckResult{StackUpdates: []checker.StackUpdate{{Stack: "crawlagi", HasUpdate: false}}}, true},
 		{"the answer still offers an update",
-			&checker.CheckResult{StackUpdates: []checker.StackUpdate{{Stack: "pentagi", HasUpdate: true}}}, false},
+			&checker.CheckResult{StackUpdates: []checker.StackUpdate{{Stack: "crawlagi", HasUpdate: true}}}, false},
 		// Silence about a stack is not evidence that something is pending for it.
 		{"the stack is not mentioned",
 			&checker.CheckResult{StackUpdates: []checker.StackUpdate{{Stack: "langfuse"}}}, true},
 		// Without a fresh answer a difference cannot be excused as the registry moving ahead.
 		{"the refreshed check failed", &checker.CheckResult{
 			UpdateFailure: &checker.UpdateCheckFailure{Reason: "unreachable"},
-			StackUpdates:  []checker.StackUpdate{{Stack: "pentagi", HasUpdate: false}},
+			StackUpdates:  []checker.StackUpdate{{Stack: "crawlagi", HasUpdate: false}},
 		}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.want, stackHasNoUpdate(tc.result, "pentagi"))
+			assert.Equal(t, tc.want, stackHasNoUpdate(tc.result, "crawlagi"))
 		})
 	}
 }
@@ -82,33 +82,33 @@ func TestVerify_VerifyStackUpdate_TellsAMatchANewerBuildAMismatchAndTheUnverifia
 		wantNot      string
 	}{
 		{name: "the registry moved ahead", installed: arrived,
-			targets: []componentTarget{{name: "pentagi/linux/amd64", digest: offered}},
-			want:    []string{"pentagi/linux/amd64: newer than the offered build"}},
+			targets: []componentTarget{{name: "crawlagi/linux/amd64", digest: offered}},
+			want:    []string{"crawlagi/linux/amd64: newer than the offered build"}},
 		{name: "the update did not take", stillOffered: true, installed: arrived,
-			targets: []componentTarget{{name: "pentagi/linux/amd64", digest: offered}},
-			want:    []string{"pentagi/linux/amd64: expected " + offered + ", got " + arrived}},
+			targets: []componentTarget{{name: "crawlagi/linux/amd64", digest: offered}},
+			want:    []string{"crawlagi/linux/amd64: expected " + offered + ", got " + arrived}},
 		{name: "a match and an unverifiable component", installed: offered,
 			targets: []componentTarget{
-				{name: "pentagi/linux/amd64", digest: offered},
+				{name: "crawlagi/linux/amd64", digest: offered},
 				{name: "scraper/linux/amd64", digest: ""},
 			},
 			want: []string{
-				"pentagi/linux/amd64: matches the published build",
+				"crawlagi/linux/amd64: matches the published build",
 				"scraper/linux/amd64: no published digest",
 			},
 			wantNot: "do not match"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			p := &processor{checker: &checker.CheckResult{
-				StackUpdates: []checker.StackUpdate{{Stack: "pentagi", HasUpdate: tc.stillOffered}},
+				StackUpdates: []checker.StackUpdate{{Stack: "crawlagi", HasUpdate: tc.stillOffered}},
 				InstalledComponents: []checker.InstalledComponent{
-					{Component: "pentagi", OS: "linux", Arch: "amd64", Digest: tc.installed},
+					{Component: "crawlagi", OS: "linux", Arch: "amd64", Digest: tc.installed},
 					{Component: "scraper", OS: "linux", Arch: "amd64", Digest: componentDigest("c")},
 				},
 			}}
 			state := testOperationState(t)
 
-			p.verifyStackUpdate(ProductStackPentagi, tc.targets, state)
+			p.verifyStackUpdate(ProductStackCrawlagi, tc.targets, state)
 
 			reported := state.output.String()
 			for _, want := range tc.want {
@@ -125,7 +125,7 @@ func TestVerify_VerifyStackUpdate_TellsAMatchANewerBuildAMismatchAndTheUnverifia
 func TestVerify_VerifiableUpdateStacks_LeaveOutOnlyTheInstaller(t *testing.T) {
 	require.False(t, verifiableUpdateStacks[ProductStackInstaller])
 	for _, stack := range []ProductStack{
-		ProductStackPentagi, ProductStackGraphiti, ProductStackLangfuse, ProductStackObservability, ProductStackWorker,
+		ProductStackCrawlagi, ProductStackGraphiti, ProductStackLangfuse, ProductStackObservability, ProductStackWorker,
 	} {
 		assert.True(t, verifiableUpdateStacks[stack], "stack %s replaces what is installed but is never verified", stack)
 	}

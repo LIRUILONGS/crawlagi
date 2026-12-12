@@ -23,11 +23,11 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/docker"
-	"pentagi/pkg/graph/model"
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/providers/embeddings"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/docker"
+	"crawlagi/pkg/graph/model"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/providers/embeddings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"

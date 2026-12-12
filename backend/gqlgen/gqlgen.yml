@@ -21,9 +21,9 @@ resolver:
 
 # Automatic type binding from existing Go packages
 autobind:
-#  - "pentagi/pkg/database"
-#  - "pentagi/pkg/graph/model"
-#  - "pentagi/pkg/providers"
+#  - "crawlagi/pkg/database"
+#  - "crawlagi/pkg/graph/model"
+#  - "crawlagi/pkg/providers"
 
 # GraphQL to Go type mappings
 models:
@@ -57,10 +57,10 @@ models:
 
   # Input types for avoiding types duplication
   ReasoningConfigInput:
-    model: pentagi/pkg/graph/model.ReasoningConfig
+    model: crawlagi/pkg/graph/model.ReasoningConfig
   ModelPriceInput:
-    model: pentagi/pkg/graph/model.ModelPrice
+    model: crawlagi/pkg/graph/model.ModelPrice
   AgentConfigInput:
-    model: pentagi/pkg/graph/model.AgentConfig
+    model: crawlagi/pkg/graph/model.AgentConfig
   AgentsConfigInput:
-    model: pentagi/pkg/graph/model.AgentsConfig
+    model: crawlagi/pkg/graph/model.AgentsConfig

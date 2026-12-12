@@ -97,13 +97,13 @@ type AgentsConfig struct {
 	Enricher     *AgentConfig `json:"enricher"`
 	Coder        *AgentConfig `json:"coder"`
 	Installer    *AgentConfig `json:"installer"`
-	Pentester    *AgentConfig `json:"pentester"`
+	Crawler    *AgentConfig `json:"crawler"`
 }
 
 type AgentsPrompts struct {
 	PrimaryAgent  *AgentPrompt  `json:"primaryAgent"`
 	Assistant     *AgentPrompt  `json:"assistant"`
-	Pentester     *AgentPrompts `json:"pentester"`
+	Crawler     *AgentPrompts `json:"crawler"`
 	Coder         *AgentPrompts `json:"coder"`
 	Installer     *AgentPrompts `json:"installer"`
 	Searcher      *AgentPrompts `json:"searcher"`
@@ -398,7 +398,7 @@ type ProviderTestResult struct {
 	Enricher     *AgentTestResult `json:"enricher"`
 	Coder        *AgentTestResult `json:"coder"`
 	Installer    *AgentTestResult `json:"installer"`
-	Pentester    *AgentTestResult `json:"pentester"`
+	Crawler    *AgentTestResult `json:"crawler"`
 }
 
 type ProviderUsageStats struct {
@@ -684,7 +684,7 @@ const (
 	AgentConfigTypeEnricher     AgentConfigType = "enricher"
 	AgentConfigTypeCoder        AgentConfigType = "coder"
 	AgentConfigTypeInstaller    AgentConfigType = "installer"
-	AgentConfigTypePentester    AgentConfigType = "pentester"
+	AgentConfigTypeCrawler    AgentConfigType = "crawler"
 )
 
 var AllAgentConfigType = []AgentConfigType{
@@ -700,12 +700,12 @@ var AllAgentConfigType = []AgentConfigType{
 	AgentConfigTypeEnricher,
 	AgentConfigTypeCoder,
 	AgentConfigTypeInstaller,
-	AgentConfigTypePentester,
+	AgentConfigTypeCrawler,
 }
 
 func (e AgentConfigType) IsValid() bool {
 	switch e {
-	case AgentConfigTypeSimple, AgentConfigTypeSimpleJSON, AgentConfigTypePrimaryAgent, AgentConfigTypeAssistant, AgentConfigTypeGenerator, AgentConfigTypeRefiner, AgentConfigTypeAdviser, AgentConfigTypeReflector, AgentConfigTypeSearcher, AgentConfigTypeEnricher, AgentConfigTypeCoder, AgentConfigTypeInstaller, AgentConfigTypePentester:
+	case AgentConfigTypeSimple, AgentConfigTypeSimpleJSON, AgentConfigTypePrimaryAgent, AgentConfigTypeAssistant, AgentConfigTypeGenerator, AgentConfigTypeRefiner, AgentConfigTypeAdviser, AgentConfigTypeReflector, AgentConfigTypeSearcher, AgentConfigTypeEnricher, AgentConfigTypeCoder, AgentConfigTypeInstaller, AgentConfigTypeCrawler:
 		return true
 	}
 	return false
@@ -746,7 +746,7 @@ const (
 	AgentTypeMemorist      AgentType = "memorist"
 	AgentTypeSearcher      AgentType = "searcher"
 	AgentTypeInstaller     AgentType = "installer"
-	AgentTypePentester     AgentType = "pentester"
+	AgentTypeCrawler     AgentType = "crawler"
 	AgentTypeSummarizer    AgentType = "summarizer"
 	AgentTypeToolCallFixer AgentType = "tool_call_fixer"
 	AgentTypeAssistant     AgentType = "assistant"
@@ -764,7 +764,7 @@ var AllAgentType = []AgentType{
 	AgentTypeMemorist,
 	AgentTypeSearcher,
 	AgentTypeInstaller,
-	AgentTypePentester,
+	AgentTypeCrawler,
 	AgentTypeSummarizer,
 	AgentTypeToolCallFixer,
 	AgentTypeAssistant,
@@ -772,7 +772,7 @@ var AllAgentType = []AgentType{
 
 func (e AgentType) IsValid() bool {
 	switch e {
-	case AgentTypePrimaryAgent, AgentTypeReporter, AgentTypeGenerator, AgentTypeRefiner, AgentTypeReflector, AgentTypeEnricher, AgentTypeAdviser, AgentTypeCoder, AgentTypeMemorist, AgentTypeSearcher, AgentTypeInstaller, AgentTypePentester, AgentTypeSummarizer, AgentTypeToolCallFixer, AgentTypeAssistant:
+	case AgentTypePrimaryAgent, AgentTypeReporter, AgentTypeGenerator, AgentTypeRefiner, AgentTypeReflector, AgentTypeEnricher, AgentTypeAdviser, AgentTypeCoder, AgentTypeMemorist, AgentTypeSearcher, AgentTypeInstaller, AgentTypeCrawler, AgentTypeSummarizer, AgentTypeToolCallFixer, AgentTypeAssistant:
 		return true
 	}
 	return false
@@ -1045,8 +1045,8 @@ type PromptType string
 const (
 	PromptTypePrimaryAgent             PromptType = "primary_agent"
 	PromptTypeAssistant                PromptType = "assistant"
-	PromptTypePentester                PromptType = "pentester"
-	PromptTypeQuestionPentester        PromptType = "question_pentester"
+	PromptTypeCrawler                PromptType = "crawler"
+	PromptTypeQuestionCrawler        PromptType = "question_crawler"
 	PromptTypeCoder                    PromptType = "coder"
 	PromptTypeQuestionCoder            PromptType = "question_coder"
 	PromptTypeInstaller                PromptType = "installer"
@@ -1087,8 +1087,8 @@ const (
 var AllPromptType = []PromptType{
 	PromptTypePrimaryAgent,
 	PromptTypeAssistant,
-	PromptTypePentester,
-	PromptTypeQuestionPentester,
+	PromptTypeCrawler,
+	PromptTypeQuestionCrawler,
 	PromptTypeCoder,
 	PromptTypeQuestionCoder,
 	PromptTypeInstaller,
@@ -1128,7 +1128,7 @@ var AllPromptType = []PromptType{
 
 func (e PromptType) IsValid() bool {
 	switch e {
-	case PromptTypePrimaryAgent, PromptTypeAssistant, PromptTypePentester, PromptTypeQuestionPentester, PromptTypeCoder, PromptTypeQuestionCoder, PromptTypeInstaller, PromptTypeQuestionInstaller, PromptTypeSearcher, PromptTypeQuestionSearcher, PromptTypeMemorist, PromptTypeQuestionMemorist, PromptTypeAdviser, PromptTypeQuestionAdviser, PromptTypeGenerator, PromptTypeSubtasksGenerator, PromptTypeRefiner, PromptTypeSubtasksRefiner, PromptTypeReporter, PromptTypeTaskReporter, PromptTypeReflector, PromptTypeQuestionReflector, PromptTypeEnricher, PromptTypeQuestionEnricher, PromptTypeToolcallFixer, PromptTypeInputToolcallFixer, PromptTypeSummarizer, PromptTypeImageChooser, PromptTypeLanguageChooser, PromptTypeFlowDescriptor, PromptTypeTaskDescriptor, PromptTypeExecutionLogs, PromptTypeFullExecutionContext, PromptTypeShortExecutionContext, PromptTypeToolCallIDCollector, PromptTypeToolCallIDDetector, PromptTypeQuestionExecutionMonitor, PromptTypeQuestionTaskPlanner, PromptTypeTaskAssignmentWrapper:
+	case PromptTypePrimaryAgent, PromptTypeAssistant, PromptTypeCrawler, PromptTypeQuestionCrawler, PromptTypeCoder, PromptTypeQuestionCoder, PromptTypeInstaller, PromptTypeQuestionInstaller, PromptTypeSearcher, PromptTypeQuestionSearcher, PromptTypeMemorist, PromptTypeQuestionMemorist, PromptTypeAdviser, PromptTypeQuestionAdviser, PromptTypeGenerator, PromptTypeSubtasksGenerator, PromptTypeRefiner, PromptTypeSubtasksRefiner, PromptTypeReporter, PromptTypeTaskReporter, PromptTypeReflector, PromptTypeQuestionReflector, PromptTypeEnricher, PromptTypeQuestionEnricher, PromptTypeToolcallFixer, PromptTypeInputToolcallFixer, PromptTypeSummarizer, PromptTypeImageChooser, PromptTypeLanguageChooser, PromptTypeFlowDescriptor, PromptTypeTaskDescriptor, PromptTypeExecutionLogs, PromptTypeFullExecutionContext, PromptTypeShortExecutionContext, PromptTypeToolCallIDCollector, PromptTypeToolCallIDDetector, PromptTypeQuestionExecutionMonitor, PromptTypeQuestionTaskPlanner, PromptTypeTaskAssignmentWrapper:
 		return true
 	}
 	return false

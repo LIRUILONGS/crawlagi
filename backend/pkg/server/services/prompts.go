@@ -5,12 +5,12 @@ import (
 	"net/http"
 	"slices"
 
-	"pentagi/pkg/server/logger"
-	"pentagi/pkg/server/models"
-	"pentagi/pkg/server/rdb"
-	"pentagi/pkg/server/response"
-	"pentagi/pkg/templates"
-	"pentagi/pkg/templates/validator"
+	"crawlagi/pkg/server/logger"
+	"crawlagi/pkg/server/models"
+	"crawlagi/pkg/server/rdb"
+	"crawlagi/pkg/server/response"
+	"crawlagi/pkg/templates"
+	"crawlagi/pkg/templates/validator"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jinzhu/gorm"

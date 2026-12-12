@@ -1,8 +1,8 @@
 package providers
 
 import (
-	"pentagi/pkg/database"
-	"pentagi/pkg/providers/pconfig"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/providers/pconfig"
 )
 
 var agentByChain = map[database.MsgchainType]pconfig.ProviderOptionsType{
@@ -13,7 +13,7 @@ var agentByChain = map[database.MsgchainType]pconfig.ProviderOptionsType{
 	database.MsgchainTypeGenerator:     pconfig.OptionsTypeGenerator,
 	database.MsgchainTypeInstaller:     pconfig.OptionsTypeInstaller,
 	database.MsgchainTypeMemorist:      pconfig.OptionsTypeSearcher,
-	database.MsgchainTypePentester:     pconfig.OptionsTypePentester,
+	database.MsgchainTypeCrawler:     pconfig.OptionsTypeCrawler,
 	database.MsgchainTypePrimaryAgent:  pconfig.OptionsTypePrimaryAgent,
 	database.MsgchainTypeRefiner:       pconfig.OptionsTypeRefiner,
 	database.MsgchainTypeReflector:     pconfig.OptionsTypeReflector,

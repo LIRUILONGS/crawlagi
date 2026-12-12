@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"pentagi/pkg/observability/langfuse/api"
-	"pentagi/pkg/observability/langfuse/api/client"
-	"pentagi/pkg/observability/langfuse/api/option"
+	"crawlagi/pkg/observability/langfuse/api"
+	"crawlagi/pkg/observability/langfuse/api/client"
+	"crawlagi/pkg/observability/langfuse/api/option"
 )
 
 const InstrumentationVersion = "2.0.0"

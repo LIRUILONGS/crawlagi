@@ -11,7 +11,7 @@ enum StatusType {
   failed
 }
 
-# LLM provider types supported by PentAGI
+# LLM provider types supported by CrawlAGI
 enum ProviderType {
   openai
   anthropic
@@ -67,8 +67,8 @@ type ModelReasoningInfo {
 enum PromptType {
   primary_agent
   assistant
-  pentester
-  question_pentester
+  crawler
+  question_crawler
   coder
   question_coder
   installer
@@ -119,7 +119,7 @@ enum AgentType {
   memorist
   searcher
   installer
-  pentester
+  crawler
   summarizer
   tool_call_fixer
   assistant
@@ -139,7 +139,7 @@ enum AgentConfigType {
   enricher
   coder
   installer
-  pentester
+  crawler
 }
 
 # Terminal output stream types
@@ -530,7 +530,7 @@ type AgentPrompts {
 type AgentsPrompts {
   primaryAgent: AgentPrompt!
   assistant: AgentPrompt!
-  pentester: AgentPrompts!
+  crawler: AgentPrompts!
   coder: AgentPrompts!
   installer: AgentPrompts!
   searcher: AgentPrompts!
@@ -602,7 +602,7 @@ type ProviderTestResult {
   enricher: AgentTestResult!
   coder: AgentTestResult!
   installer: AgentTestResult!
-  pentester: AgentTestResult!
+  crawler: AgentTestResult!
 }
 
 # ==================== Analytics & Usage Statistics Types ====================
@@ -860,7 +860,7 @@ type AgentsConfig {
   enricher: AgentConfig!
   coder: AgentConfig!
   installer: AgentConfig!
-  pentester: AgentConfig!
+  crawler: AgentConfig!
 }
 
 # ==================== Input Types ====================
@@ -915,7 +915,7 @@ input AgentsConfigInput {
   enricher: AgentConfigInput!
   coder: AgentConfigInput!
   installer: AgentConfigInput!
-  pentester: AgentConfigInput!
+  crawler: AgentConfigInput!
 }
 
 # ==================== Knowledge (Vector Store) Types ====================

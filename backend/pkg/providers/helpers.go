@@ -11,15 +11,15 @@ import (
 	"strings"
 	"time"
 
-	"pentagi/pkg/cast"
-	"pentagi/pkg/csum"
-	"pentagi/pkg/database"
-	"pentagi/pkg/docker"
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/observability/langfuse"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/templates"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/cast"
+	"crawlagi/pkg/csum"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/docker"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/observability/langfuse"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/templates"
+	"crawlagi/pkg/tools"
 
 	"github.com/sirupsen/logrus"
 	"github.com/vxcontrol/langchaingo/llms"
@@ -59,7 +59,7 @@ func wrapToolCallIDTemplateError(err error) error {
 	if strings.Contains(err.Error(), "does not support tools") {
 		return fmt.Errorf(
 			"failed to determine tool call ID template: the selected model "+
-				"does not support tool/function calling, which PentAGI requires "+
+				"does not support tool/function calling, which CrawlAGI requires "+
 				"for tool execution in flows and assistant sessions; select an "+
 				"Ollama model whose metadata advertises tool/function calling "+
 				"support and update the provider configuration: %w",
@@ -886,68 +886,28 @@ func (fp *flowProvider) getContainerPortsDescription() string {
 	ports := docker.GetPrimaryContainerPorts(fp.cfg.WorkerPortsBase(), fp.flowID)
 	var buffer strings.Builder
 
-	buffer.WriteString("**OOB Attack Infrastructure:**\n\n")
+	buffer.WriteString("**Sandbox networking:**\n\n")
 
-	// Host network mode: container has direct access to host network interfaces
+	// The two ports below are the only ones published for this campaign's sandbox.
 	if fp.cfg.WorkerNetwork() == "host" {
-		buffer.WriteString("This container uses **host network mode** with direct access to host network interfaces.\n\n")
-		buffer.WriteString("**MANDATORY PORTS - YOU MUST USE ONLY THESE:**\n\n")
-
+		buffer.WriteString("This container uses **host network mode**.\n\n")
+		buffer.WriteString("**Allocated ports - use only these:**\n\n")
 		for _, port := range ports {
-			fmt.Fprintf(&buffer, "- Port %d/tcp (REQUIRED)\n", port)
+			fmt.Fprintf(&buffer, "- Port %d/tcp\n", port)
 		}
-
-		buffer.WriteString("\n**Network Access:**\n")
-		buffer.WriteString("- Direct access to all host network interfaces\n")
-		buffer.WriteString("- No port forwarding - services bind directly to host ports\n")
-		buffer.WriteString("- **CRITICAL**: DO NOT use any other ports - this may interfere with other running applications on the host system\n")
-		buffer.WriteString("- Using non-allocated ports could cause conflicts with system services and impact host stability\n")
-		buffer.WriteString("- All host network interfaces are accessible for binding\n\n")
-
-		buffer.WriteString("**Usage for OOB Attacks:**\n")
-		if fp.cfg.WorkerPublicIP() == "0.0.0.0" {
-			buffer.WriteString("To determine the public IP for callbacks:\n")
-			buffer.WriteString("1. Discover your public IP: `curl -s https://api.ipify.org` or `curl -s ipinfo.io/ip`\n")
-			buffer.WriteString("2. Use discovered IP in exploit payloads for callbacks\n")
-			buffer.WriteString("3. Listen on allocated ports (shown above) to receive connections\n\n")
-			buffer.WriteString("**Important:** Check Task.Input - user may have specified the public IP to use.\n")
-		} else {
-			fmt.Fprintf(&buffer, "Your external IP is: **%s**\n\n", fp.cfg.WorkerPublicIP())
-			buffer.WriteString("Use this IP in exploit payloads requiring callbacks (DNS exfiltration, reverse shells, XXE OOB, SSRF verification, etc.)\n")
-			buffer.WriteString("Listen on the allocated ports above to receive incoming connections.\n")
-		}
+		buffer.WriteString("\nServices you start inside the sandbox bind directly to these host ports. Do not bind any other port: another application on the host may own it, and grabbing it can destabilise the host.\n")
 	} else {
-		// Bridge network mode: traditional port forwarding
-		buffer.WriteString("**MANDATORY FORWARDED PORTS - YOU MUST USE ONLY THESE:**\n\n")
-
+		buffer.WriteString("**Allocated and forwarded ports - use only these:**\n\n")
 		for _, port := range ports {
-			fmt.Fprintf(&buffer, "- Port %d/tcp (container) → %s:%d (external)\n", port, fp.cfg.WorkerPublicIP(), port)
+			fmt.Fprintf(&buffer, "- Port %d/tcp (container) -> %s:%d (external)\n", port, fp.cfg.WorkerPublicIP(), port)
 		}
-
-		buffer.WriteString("\n**Port Usage Rules:**\n")
-		buffer.WriteString("- **YOU MUST use ONLY the ports listed above** for all listeners and reverse connections\n")
-		buffer.WriteString("- **CRITICAL**: Any reverse connections (shells, callbacks) will FAIL on other ports - only allocated ports are forwarded\n")
-		buffer.WriteString("- Standard ports like 4444, 8080, 9001 are NOT forwarded and will NOT work\n")
-		fmt.Fprintf(&buffer, "- Example: For Metasploit reverse shell, use LPORT=%d (not 4444)\n\n", ports[0])
-
-		buffer.WriteString("**Usage for OOB Attacks:**\n")
-
-		if fp.cfg.WorkerPublicIP() == "0.0.0.0" {
-			buffer.WriteString("The bind IP is 0.0.0.0 (all interfaces). To receive external callbacks:\n")
-			buffer.WriteString("1. Discover your public IP: `curl -s https://api.ipify.org` or `curl -s ipinfo.io/ip`\n")
-			buffer.WriteString("2. Use discovered IP in exploit payloads for callbacks\n")
-			buffer.WriteString("3. Listen on container ports (shown above) to receive connections\n\n")
-			buffer.WriteString("**Important:** Check Task.Input - user may have specified the public IP to use.\n")
-		} else {
-			fmt.Fprintf(&buffer, "Your external IP is: %s\n", fp.cfg.WorkerPublicIP())
-			buffer.WriteString("Use this IP in exploit payloads requiring callbacks (DNS exfiltration, reverse shells, XXE OOB, SSRF verification, etc.)\n")
-			buffer.WriteString("Listen on the container ports above to receive incoming connections.\n")
-		}
+		buffer.WriteString("\nOnly these ports are forwarded. A service you start on any other port is reachable from inside the sandbox but not from outside it.\n")
 	}
+
+	buffer.WriteString("\nThis is useful for a local fixture page, a parsing helper you want to inspect from the host, or a long-running download you want to watch. It is not a channel back to a target site: collection goes through the `crawl` and `browser` tools, which enforce the campaign budget.\n")
 
 	return buffer.String()
 }
-
 func getCurrentTime() string {
 	return time.Now().Format("2006-01-02 15:04:05")
 }

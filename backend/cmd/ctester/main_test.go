@@ -3,10 +3,10 @@ package main
 import (
 	"testing"
 
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/providers/tester"
-	"pentagi/pkg/providers/tester/cases"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/providers/tester"
+	"crawlagi/pkg/providers/tester/cases"
 )
 
 type namedModelProvider struct{ provider.Provider }

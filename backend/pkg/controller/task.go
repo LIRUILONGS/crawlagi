@@ -8,10 +8,10 @@ import (
 	"sync"
 	"time"
 
-	"pentagi/pkg/database"
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/providers"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/database"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/providers"
+	"crawlagi/pkg/tools"
 
 	"github.com/sirupsen/logrus"
 )

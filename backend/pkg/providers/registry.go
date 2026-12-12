@@ -1,22 +1,22 @@
 package providers
 
 import (
-	"pentagi/pkg/config"
-	"pentagi/pkg/providers/anthropic"
-	"pentagi/pkg/providers/bedrock"
-	"pentagi/pkg/providers/custom"
-	"pentagi/pkg/providers/deepseek"
-	"pentagi/pkg/providers/gemini"
-	"pentagi/pkg/providers/glm"
-	"pentagi/pkg/providers/kimi"
-	"pentagi/pkg/providers/minimax"
-	"pentagi/pkg/providers/mistral"
-	"pentagi/pkg/providers/ollama"
-	"pentagi/pkg/providers/openai"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/providers/qwen"
-	"pentagi/pkg/providers/xai"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/providers/anthropic"
+	"crawlagi/pkg/providers/bedrock"
+	"crawlagi/pkg/providers/custom"
+	"crawlagi/pkg/providers/deepseek"
+	"crawlagi/pkg/providers/gemini"
+	"crawlagi/pkg/providers/glm"
+	"crawlagi/pkg/providers/kimi"
+	"crawlagi/pkg/providers/minimax"
+	"crawlagi/pkg/providers/mistral"
+	"crawlagi/pkg/providers/ollama"
+	"crawlagi/pkg/providers/openai"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/providers/qwen"
+	"crawlagi/pkg/providers/xai"
 )
 
 // registryEntry describes how to construct one provider type. It absorbs the

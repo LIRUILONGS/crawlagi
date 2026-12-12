@@ -31,7 +31,7 @@ const sidebarCassette = (overrides: Cassette = {}): Cassette =>
     mergeCassettes({ queries: baseQueries(), rest: baseRest() }, overrides);
 
 const root = (page: Page) => page.locator('[data-side][data-state][data-variant]');
-const header = (page: Page) => page.getByRole('button', { name: /PentAGI e2e/ });
+const header = (page: Page) => page.getByRole('button', { name: /CrawlAGI e2e/ });
 
 test.describe('sidebar header', { tag: '@cross' }, () => {
     test.describe('a build with nothing to act on', () => {
@@ -41,7 +41,7 @@ test.describe('sidebar header', { tag: '@cross' }, () => {
             await page.goto('/flows');
 
             await expect(header(page)).toBeVisible();
-            await expect(header(page)).toContainText('PentAGI');
+            await expect(header(page)).toContainText('CrawlAGI');
             await expect(header(page)).toContainText('e2e');
             expectCleanPage(pageErrorLog);
         });
@@ -95,7 +95,7 @@ test.describe('sidebar header', { tag: '@cross' }, () => {
             await expect(page.getByRole('menu')).toContainText('New version v2.4.0 is available');
             await expect(page.getByRole('menuitem', { name: /Release notes for v2\.4\.0/ })).toHaveAttribute(
                 'href',
-                'https://github.com/vxcontrol/pentagi/releases/tag/v2.4.0',
+                'https://github.com/crawlagi/crawlagi/releases/tag/v2.4.0',
             );
             expectCleanPage(pageErrorLog);
         });
@@ -171,7 +171,7 @@ test.describe('sidebar account badge', { tag: '@cross' }, () => {
         test.use({ cassette: sidebarCassette() });
 
         test('is named local', async ({ page, pageErrorLog }) => {
-            await openMenu(page, 'admin@pentagi.com');
+            await openMenu(page, 'admin@crawlagi.com');
 
             await expect(page.getByRole('menu').getByText('Local')).toBeVisible();
             expectCleanPage(pageErrorLog);

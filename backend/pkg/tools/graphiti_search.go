@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"pentagi/pkg/graphiti"
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/observability/langfuse"
+	"crawlagi/pkg/graphiti"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/observability/langfuse"
 
 	"github.com/google/uuid"
 	"github.com/sirupsen/logrus"

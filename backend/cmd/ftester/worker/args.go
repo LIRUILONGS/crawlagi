@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/tools"
 )
 
 // FunctionInfo represents information about a function and its arguments
@@ -345,7 +345,7 @@ func getStructTypeForFunction(funcName string) (reflect.Type, error) {
 		tools.SearchToolName:            &tools.ComplexSearch{},
 		tools.MaintenanceToolName:       &tools.MaintenanceAction{},
 		tools.CoderToolName:             &tools.CoderAction{},
-		tools.PentesterToolName:         &tools.PentesterAction{},
+		tools.CrawlerToolName:         &tools.CrawlerAction{},
 		tools.AdviceToolName:            &tools.AskAdvice{},
 		tools.FinalyToolName:            &tools.Done{},
 		tools.AskUserToolName:           &tools.AskUser{},
@@ -353,7 +353,7 @@ func getStructTypeForFunction(funcName string) (reflect.Type, error) {
 		tools.MemoristResultToolName:    &tools.MemoristResult{},
 		tools.MaintenanceResultToolName: &tools.TaskResult{},
 		tools.CodeResultToolName:        &tools.CodeResult{},
-		tools.HackResultToolName:        &tools.HackResult{},
+		tools.CollectResultToolName:        &tools.CollectResult{},
 		tools.EnricherResultToolName:    &tools.EnricherResult{},
 		tools.ReportResultToolName:      &tools.TaskResult{},
 		tools.SubtaskListToolName:       &tools.SubtaskList{},

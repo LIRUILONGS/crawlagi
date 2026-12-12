@@ -6,16 +6,16 @@ import (
 	"fmt"
 	"time"
 
-	"pentagi/cmd/ftester/mocks"
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
-	"pentagi/pkg/docker"
-	"pentagi/pkg/graphiti"
-	"pentagi/pkg/providers"
-	"pentagi/pkg/providers/embeddings"
-	"pentagi/pkg/terminal"
-	"pentagi/pkg/tools"
-	"pentagi/pkg/tools/searchers"
+	"crawlagi/cmd/ftester/mocks"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/docker"
+	"crawlagi/pkg/graphiti"
+	"crawlagi/pkg/providers"
+	"crawlagi/pkg/providers/embeddings"
+	"crawlagi/pkg/terminal"
+	"crawlagi/pkg/tools"
+	"crawlagi/pkg/tools/searchers"
 
 	"github.com/sirupsen/logrus"
 	"github.com/vxcontrol/cloud/anonymizer"
@@ -387,17 +387,17 @@ func (te *toolExecutor) GetTool(ctx context.Context, funcName string) (tools.Too
 		}
 		return &agentTool{handler: handler}, nil
 
-	case tools.PentesterToolName:
+	case tools.CrawlerToolName:
 		var handler tools.ExecutorHandler
 		if te.handlers != nil {
 			if te.taskID != nil && te.subtaskID != nil {
 				var err error
-				handler, err = te.handlers.GetPentesterHandler(ctx, te.taskID, te.subtaskID)
+				handler, err = te.handlers.GetCrawlerHandler(ctx, te.taskID, te.subtaskID)
 				if err != nil {
-					terminal.PrintWarning("Failed to get pentester handler: %v", err)
+					terminal.PrintWarning("Failed to get crawler handler: %v", err)
 				}
 			} else {
-				terminal.PrintWarning("No task or subtask ID provided for pentester tool")
+				terminal.PrintWarning("No task or subtask ID provided for crawler tool")
 			}
 		}
 		return &agentTool{handler: handler}, nil

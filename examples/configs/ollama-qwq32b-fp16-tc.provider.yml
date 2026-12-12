@@ -60,7 +60,7 @@ installer:
   n: 1
   max_tokens: 40000
 
-pentester:
+crawler:
   model: "qwq:32b-fp16-tc"
   n: 1
   max_tokens: 40000

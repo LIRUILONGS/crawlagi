@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"time"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/observability/langfuse"
-	"pentagi/pkg/system"
-	"pentagi/pkg/version"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/observability/langfuse"
+	"crawlagi/pkg/system"
+	"crawlagi/pkg/version"
 )
 
 const (

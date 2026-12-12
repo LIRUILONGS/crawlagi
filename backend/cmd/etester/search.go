@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"pentagi/pkg/terminal"
+	"crawlagi/pkg/terminal"
 
 	"github.com/vxcontrol/langchaingo/vectorstores"
 	"github.com/vxcontrol/langchaingo/vectorstores/pgvector"

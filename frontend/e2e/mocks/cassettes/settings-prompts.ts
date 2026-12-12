@@ -26,7 +26,7 @@ const agentPromptPair = (system: PromptType, human: PromptType) =>
 /** No list-nested fence on purpose: that editor defect is tracked separately, and including it
  * here would make the spec assert a known bug. */
 export const RICH_PROMPT_TEMPLATE = [
-    '# Pentester',
+    '# Crawler',
     '',
     'You are assessing **{{.Target}}** within {{.Scope}}.',
     '',
@@ -44,14 +44,14 @@ export const RICH_PROMPT_TEMPLATE = [
     '| Scope | {{.Scope}} |',
 ].join('\n');
 
-const richPentesterSystem = entity('DefaultPrompt', {
+const richCrawlerSystem = entity('DefaultPrompt', {
     template: RICH_PROMPT_TEMPLATE,
-    type: PromptType.Pentester,
+    type: PromptType.Crawler,
     variables: ['Target', 'Scope'],
 });
 
 const makeSettingsPrompts = (
-    pentesterSystem: DefaultPromptFragmentFragment = prompt(PromptType.Pentester),
+    crawlerSystem: DefaultPromptFragmentFragment = prompt(PromptType.Crawler),
     userDefined: UserPromptFragmentFragment[] = [],
 ): ResultOf<typeof SettingsPromptsDocument> => ({
     settingsPrompts: entity('PromptsConfig', {
@@ -60,14 +60,14 @@ const makeSettingsPrompts = (
                 adviser: agentPromptPair(PromptType.Adviser, PromptType.QuestionAdviser),
                 assistant: agentPrompt(PromptType.Assistant),
                 coder: agentPromptPair(PromptType.Coder, PromptType.QuestionCoder),
+                crawler: entity('AgentPrompts', {
+                    human: prompt(PromptType.QuestionCrawler),
+                    system: crawlerSystem,
+                }),
                 enricher: agentPromptPair(PromptType.Enricher, PromptType.QuestionEnricher),
                 generator: agentPromptPair(PromptType.Generator, PromptType.SubtasksGenerator),
                 installer: agentPromptPair(PromptType.Installer, PromptType.QuestionInstaller),
                 memorist: agentPromptPair(PromptType.Memorist, PromptType.QuestionMemorist),
-                pentester: entity('AgentPrompts', {
-                    human: prompt(PromptType.QuestionPentester),
-                    system: pentesterSystem,
-                }),
                 primaryAgent: agentPrompt(PromptType.PrimaryAgent),
                 refiner: agentPromptPair(PromptType.Refiner, PromptType.SubtasksRefiner),
                 reflector: agentPromptPair(PromptType.Reflector, PromptType.QuestionReflector),
@@ -110,9 +110,9 @@ export const settingsPromptsCassette = (override: Cassette = {}): Cassette =>
     );
 
 /** The agent key the prompt detail route resolves from its `:promptId` param. */
-export const PROMPT_DETAIL_AGENT = 'pentester';
+export const PROMPT_DETAIL_AGENT = 'crawler';
 
-/** The operator's own copy of the pentester system prompt: its presence is what switches the editor
+/** The operator's own copy of the crawler system prompt: its presence is what switches the editor
  *  from the create branch to the update branch, and its id is what a save has to carry. */
 export const PROMPT_OVERRIDE = {
     id: 'user-prompt-1',
@@ -126,7 +126,7 @@ const promptOverride = (): UserPromptFragmentFragment =>
         createdAt: '2026-01-15T09:00:00Z',
         id: PROMPT_OVERRIDE.id,
         template: PROMPT_OVERRIDE.template,
-        type: PromptType.Pentester,
+        type: PromptType.Crawler,
         updatedAt: '2026-01-15T09:00:00Z',
     });
 
@@ -141,8 +141,8 @@ export const promptOverrideCassette = (override: Cassette = {}): Cassette =>
             queries: {
                 ...baseQueries(),
                 settingsPrompts: [
-                    { data: makeSettingsPrompts(richPentesterSystem, [promptOverride()]) },
-                    { data: makeSettingsPrompts(richPentesterSystem), whenFlag: PROMPT_RESET_FLAG },
+                    { data: makeSettingsPrompts(richCrawlerSystem, [promptOverride()]) },
+                    { data: makeSettingsPrompts(richCrawlerSystem), whenFlag: PROMPT_RESET_FLAG },
                 ],
             },
             rest: baseRest(),
@@ -156,7 +156,7 @@ export const promptDetailCassette = (override: Cassette = {}): Cassette =>
         {
             queries: {
                 ...baseQueries(),
-                settingsPrompts: [{ data: makeSettingsPrompts(richPentesterSystem) }],
+                settingsPrompts: [{ data: makeSettingsPrompts(richCrawlerSystem) }],
             },
             rest: baseRest(),
         },

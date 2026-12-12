@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	knowledgepkg "pentagi/pkg/database/knowledge"
-	gqlmodel "pentagi/pkg/graph/model"
+	knowledgepkg "crawlagi/pkg/database/knowledge"
+	gqlmodel "crawlagi/pkg/graph/model"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"

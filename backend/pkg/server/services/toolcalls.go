@@ -6,10 +6,10 @@ import (
 	"slices"
 	"strconv"
 
-	"pentagi/pkg/server/logger"
-	"pentagi/pkg/server/models"
-	"pentagi/pkg/server/rdb"
-	"pentagi/pkg/server/response"
+	"crawlagi/pkg/server/logger"
+	"crawlagi/pkg/server/models"
+	"crawlagi/pkg/server/rdb"
+	"crawlagi/pkg/server/response"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jinzhu/gorm"

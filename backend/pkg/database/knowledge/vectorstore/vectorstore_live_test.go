@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/migrations"
-	"pentagi/pkg/database/knowledge/vectorstore"
+	"crawlagi/migrations"
+	"crawlagi/pkg/database/knowledge/vectorstore"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/pressly/goose/v3"
@@ -30,9 +30,9 @@ func (zeroEmbedder) EmbedDocuments(_ context.Context, texts []string) ([][]float
 func (zeroEmbedder) EmbedQuery(context.Context, string) ([]float32, error) { return nil, nil }
 
 func TestVectorstore_Options_LeaveTheEmbeddingIndexesToTheMigrations(t *testing.T) {
-	dsn := os.Getenv("PENTAGI_TEST_DSN")
+	dsn := os.Getenv("CRAWLAGI_TEST_DSN")
 	if dsn == "" {
-		t.Fatal("PENTAGI_TEST_DSN is unset; this tier needs a postgres to prove anything")
+		t.Fatal("CRAWLAGI_TEST_DSN is unset; this tier needs a postgres to prove anything")
 	}
 	ctx := context.Background()
 

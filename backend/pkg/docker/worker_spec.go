@@ -1,7 +1,7 @@
 package docker
 
 import (
-	"pentagi/pkg/config"
+	"crawlagi/pkg/config"
 
 	"github.com/moby/moby/api/types/container"
 )

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"sync"
 
-	"pentagi/pkg/cast"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/cast"
+	"crawlagi/pkg/tools"
 
 	"github.com/vxcontrol/langchaingo/llms"
 )

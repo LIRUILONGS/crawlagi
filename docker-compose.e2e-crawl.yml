@@ -1,0 +1,78 @@
+# Overlay for scripts/dev/e2e-crawl.sh: the Tier-2 e2e backend (docker-compose.yml
+# + docker-compose.e2e.yml) plus a live DVWA + juice-shop target pair on the same
+# isolated network, and the crawl transcript on the mock LLM.
+#
+#   docker compose -p crawlagi-crawl-e2e --env-file /dev/null \
+#     -f docker-compose.yml -f docker-compose.e2e.yml -f docker-compose.e2e-crawl.yml up -d
+#
+# It does not touch the main stack: every container name and network name is
+# rewritten to the crawl project's own, and the stack is only ever started under
+# `-p crawlagi-crawl-e2e`.
+
+networks:
+  crawlagi-network:
+    name: crawlagi-crawl-e2e-network
+  observability-network:
+    name: crawlagi-crawl-e2e-observability-network
+  langfuse-network:
+    name: crawlagi-crawl-e2e-langfuse-network
+
+services:
+  mock-llm:
+    container_name: crawlagi-crawl-e2e-mock-llm
+    environment:
+      - MOCK_LLM_SCENARIO=crawl
+
+  crawlagi:
+    container_name: crawlagi-crawl-e2e
+    # The crawl tool is built from this URL at executor-construction time; with
+    # it unset the tool is silently absent and the crawler chain has no frontier.
+    environment:
+      - SCRAPER_PRIVATE_URL=https://someuser:somepass@scraper/
+      - SCRAPER_PUBLIC_URL=
+    depends_on:
+      scraper:
+        condition: service_healthy
+
+  pgvector:
+    container_name: crawlagi-crawl-e2e-pgvector
+
+  # Never started for this proof, but its container_name is global in the base
+  # file and would collide with a developer stack's exporter on `down`.
+  pgexporter:
+    container_name: crawlagi-crawl-e2e-pgexporter
+
+  scraper:
+    container_name: crawlagi-crawl-e2e-scraper
+    # Base file carries no scraper healthcheck; without one `up --wait` returns
+    # while uvicorn is up but the browserless backend on :3000 is still booting,
+    # and the first crawl burns its budget on "failed to render URL".
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:3000/pressure"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 10s
+
+  # The target under collection. Hostname `dvwa` is what the flow input names.
+  dvwa:
+    image: vulnerables/web-dvwa:latest
+    container_name: crawlagi-crawl-e2e-dvwa
+    hostname: dvwa
+    restart: unless-stopped
+    expose:
+      - 80/tcp
+    networks:
+      - crawlagi-network
+
+  # A second live target on the same network, so the campaign has a real choice
+  # of seeds and a later multi-target scenario needs no compose change.
+  juice-shop:
+    image: bkimminich/juice-shop:latest
+    container_name: crawlagi-crawl-e2e-juice-shop
+    hostname: juice-shop
+    restart: unless-stopped
+    expose:
+      - 3000/tcp
+    networks:
+      - crawlagi-network

@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"pentagi/pkg/database"
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/observability/langfuse"
+	"crawlagi/pkg/database"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/observability/langfuse"
 
 	"github.com/sirupsen/logrus"
 	"github.com/vxcontrol/cloud/anonymizer"

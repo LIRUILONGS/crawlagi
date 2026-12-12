@@ -7,10 +7,10 @@ import (
 	"sync"
 	"time"
 
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/providers/tester/cases"
-	"pentagi/pkg/templates"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/providers/tester/cases"
+	"crawlagi/pkg/templates"
 
 	"github.com/vxcontrol/langchaingo/llms"
 )
@@ -114,7 +114,7 @@ func collectTestRequests(
 
 				// skip capability-gated tests (adaptive thinking, reasoning
 				// off, structured output) whose wire behavior this agent's
-				// ACTUAL config wouldn't produce in a real PentAGI flow — see
+				// ACTUAL config wouldn't produce in a real CrawlAGI flow — see
 				// capabilitySupported for why.
 				if !capabilitySupported(prv, agentType, testCase.Capability()) {
 					continue
@@ -447,7 +447,7 @@ func groupResults(responses []testResponse) ProviderTestResults {
 		Enricher:     AgentTestResults(resultMap[pconfig.OptionsTypeEnricher]),
 		Coder:        AgentTestResults(resultMap[pconfig.OptionsTypeCoder]),
 		Installer:    AgentTestResults(resultMap[pconfig.OptionsTypeInstaller]),
-		Pentester:    AgentTestResults(resultMap[pconfig.OptionsTypePentester]),
+		Crawler:    AgentTestResults(resultMap[pconfig.OptionsTypeCrawler]),
 	}
 }
 

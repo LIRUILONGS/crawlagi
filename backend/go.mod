@@ -1,4 +1,4 @@
-module pentagi
+module crawlagi
 
 go 1.26.5
 

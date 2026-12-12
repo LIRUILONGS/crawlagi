@@ -23,7 +23,7 @@ vi.mock('@apollo/client/react', () => ({
             },
             toolcallsStatsByFunction: [],
             toolcallsStatsTotal: { totalCount: 7, totalDurationSeconds: 60 },
-            usageStatsByAgentType: [{ agentType: 'pentester', stats }],
+            usageStatsByAgentType: [{ agentType: 'crawler', stats }],
             usageStatsByModel: [{ model: 'gpt-test', provider: 'openai', stats }],
             usageStatsByProvider: [{ provider: 'openai', stats }],
             usageStatsTotal: stats,

@@ -3,10 +3,10 @@ package models
 import (
 	"strings"
 
-	"pentagi/cmd/installer/wizard/controller"
-	"pentagi/cmd/installer/wizard/locale"
-	"pentagi/cmd/installer/wizard/styles"
-	"pentagi/cmd/installer/wizard/window"
+	"crawlagi/cmd/installer/wizard/controller"
+	"crawlagi/cmd/installer/wizard/locale"
+	"crawlagi/cmd/installer/wizard/styles"
+	"crawlagi/cmd/installer/wizard/window"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -37,22 +37,22 @@ func (h *MaintenanceHandler) LoadItems() []ListItem {
 
 	if showStart {
 		items = append(items, ListItem{
-			ID: StartPentagiScreen,
+			ID: StartCrawlagiScreen,
 		})
 	}
 
-	// stop PentAGI - show if any stack is running
+	// stop CrawlAGI - show if any stack is running
 	showStop := checker.CanStopAll()
 	if showStop {
 		items = append(items, ListItem{
-			ID: StopPentagiScreen,
+			ID: StopCrawlagiScreen,
 		})
 	}
 
-	// restart PentAGI - show if any stack is running
+	// restart CrawlAGI - show if any stack is running
 	if showStop {
 		items = append(items, ListItem{
-			ID: RestartPentagiScreen,
+			ID: RestartCrawlagiScreen,
 		})
 	}
 
@@ -71,10 +71,10 @@ func (h *MaintenanceHandler) LoadItems() []ListItem {
 		})
 	}
 
-	// update PentAGI - show if updates are available for any stack
-	showUpdatePentagi := checker.CanUpdateAll()
+	// update CrawlAGI - show if updates are available for any stack
+	showUpdateCrawlagi := checker.CanUpdateAll()
 
-	if showUpdatePentagi {
+	if showUpdateCrawlagi {
 		// The overview screen, not the operation form: the entry used to lead
 		// straight into "are you sure?", which asked for consent to something
 		// the interface had never described. The overview continues into the
@@ -100,21 +100,21 @@ func (h *MaintenanceHandler) LoadItems() []ListItem {
 		})
 	}
 
-	// remove PentAGI - show if any stack is installed
+	// remove CrawlAGI - show if any stack is installed
 	if checker.CanRemoveAll() {
 		items = append(items, ListItem{
-			ID: RemovePentagiScreen,
+			ID: RemoveCrawlagiScreen,
 		})
 	}
 
-	// purge PentAGI - show if any stack is installed
+	// purge CrawlAGI - show if any stack is installed
 	if checker.CanPurgeAll() {
 		items = append(items, ListItem{
-			ID: PurgePentagiScreen,
+			ID: PurgeCrawlagiScreen,
 		})
 	}
 
-	// reset admin password - show if PentAGI is running
+	// reset admin password - show if CrawlAGI is running
 	if checker.CanResetPassword() {
 		items = append(items, ListItem{
 			ID: ResetPasswordScreen,

@@ -333,9 +333,9 @@ test.describe('settings provider edit paths', { tag: '@coverage' }, () => {
             const dialog = page.getByRole('dialog');
 
             await expect(dialog.getByRole('heading', { name: /passed/ }), 'one row per agent').toHaveCount(13);
-            await expect(dialog.getByRole('heading', { name: 'Pentester 0/1 passed' })).toBeVisible();
+            await expect(dialog.getByRole('heading', { name: 'Crawler 0/1 passed' })).toBeVisible();
 
-            await dialog.getByRole('button', { name: 'Pentester 0/1 passed' }).click();
+            await dialog.getByRole('button', { name: 'Crawler 0/1 passed' }).click();
 
             // The failing agent's own error must reach the operator; a dialog that renders only the
             // verdict leaves them with nothing to act on.

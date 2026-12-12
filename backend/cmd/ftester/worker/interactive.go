@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"pentagi/pkg/terminal"
+	"crawlagi/pkg/terminal"
 )
 
 // InteractiveFillArgs interactively fills in missing function arguments

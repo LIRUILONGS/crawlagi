@@ -1,0 +1,444 @@
+// Package crawl walks a site inside a fixed budget: a breadth-first frontier
+// over canonical URLs, robots.txt refusal, a per-host delay and a page ceiling.
+package crawl
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"time"
+)
+
+// Reasons a queued URL can be left unfetched. They travel back to the agent in
+// Page.SkippedReason.
+const (
+	SkipRobots    = "robots"
+	SkipOffHost   = "off-host"
+	SkipBinary    = "binary"
+	SkipDenyPath  = "deny-path"
+	SkipBudget    = "budget"
+	SkipDuplicate = "duplicate"
+	SkipError     = "error"
+)
+
+// Request is one crawl call. SameHost and RespectRobots are pointers so that a
+// missing value means true while an explicit false survives decoding.
+type Request struct {
+	SeedURLs       []string
+	MaxDepth       int
+	MaxPages       int
+	SameHost       *bool
+	RespectRobots  *bool
+	AllowPaths     []string
+	DenyPaths      []string
+	DelayMS        int
+	IncludeContent bool
+}
+
+// Page is one visited URL. Status is 200 only for a page fetched successfully;
+// a skipped page carries SkippedReason and a zero status.
+type Page struct {
+	URL           string
+	Title         string
+	Content       string
+	ContentHash   string
+	SkippedReason string
+	Depth         int
+	Status        int
+	Bytes         int
+}
+
+type Result struct {
+	Fetched   int
+	Skipped   int
+	Clamped   bool
+	Truncated bool
+	Budget    Budget
+	Pages     []Page
+	LinksSeen int
+}
+
+// Config carries the engine's collaborators. Now and Sleep are injectable so
+// the per-host delay can be tested without waiting.
+type Config struct {
+	Fetcher   Fetcher
+	Robots    *RobotsCache
+	UserAgent string
+	Now       func() time.Time
+	Sleep     func(context.Context, time.Duration) error
+}
+
+type Engine struct {
+	fetcher Fetcher
+	robots  *RobotsCache
+	now     func() time.Time
+	sleep   func(context.Context, time.Duration) error
+}
+
+func New(cfg Config) (*Engine, error) {
+	if cfg.Fetcher == nil {
+		return nil, errors.New("crawl: a fetcher is required")
+	}
+
+	engine := &Engine{
+		fetcher: cfg.Fetcher,
+		robots:  cfg.Robots,
+		now:     cfg.Now,
+		sleep:   cfg.Sleep,
+	}
+	if engine.robots == nil {
+		engine.robots = NewRobotsCache(cfg.UserAgent)
+	}
+	if engine.now == nil {
+		engine.now = time.Now
+	}
+	if engine.sleep == nil {
+		engine.sleep = sleepContext
+	}
+	return engine, nil
+}
+
+func (e *Engine) Run(ctx context.Context, req Request) (Result, error) {
+	budget, clamped := normalizeRequest(req)
+	result := Result{Budget: budget, Clamped: clamped}
+
+	allow, deny, err := compilePathPatterns(req.AllowPaths, req.DenyPaths)
+	if err != nil {
+		return Result{}, err
+	}
+
+	seeds := make([]*url.URL, 0, len(req.SeedURLs))
+	for _, raw := range req.SeedURLs {
+		canonical, err := Canonicalize(raw, "")
+		if err != nil {
+			continue
+		}
+		parsed, err := url.Parse(canonical)
+		if err != nil {
+			continue
+		}
+		seeds = append(seeds, parsed)
+	}
+	if len(seeds) == 0 {
+		return Result{}, errors.New("crawl: no valid seed urls")
+	}
+
+	visitor := &visitor{
+		engine:         e,
+		budget:         budget,
+		includeContent: req.IncludeContent,
+		seeds:          seeds,
+		allow:          allow,
+		deny:           deny,
+		lastRequest:    make(map[string]time.Time),
+	}
+
+	frontier := NewFrontier(budget.MaxDepth)
+	for _, seed := range seeds {
+		frontier.Push(seed.String(), 0)
+	}
+
+	seenLinks := make(map[string]struct{})
+	reportedDuplicates := make(map[string]struct{})
+
+	for result.Fetched < budget.MaxPages {
+		if err := ctx.Err(); err != nil {
+			return result, err
+		}
+		item, ok := frontier.Pop()
+		if !ok {
+			break
+		}
+
+		page, links, fetched, err := visitor.visit(ctx, item)
+		if err != nil {
+			return result, err
+		}
+		if fetched {
+			result.Fetched++
+		} else {
+			result.Skipped++
+		}
+		result.Pages = append(result.Pages, page)
+
+		for _, link := range links {
+			if _, ok := seenLinks[link]; !ok {
+				seenLinks[link] = struct{}{}
+				result.LinksSeen++
+			}
+			if item.Depth+1 > budget.MaxDepth {
+				continue
+			}
+			if frontier.Seen(link) {
+				if _, reported := reportedDuplicates[link]; !reported {
+					reportedDuplicates[link] = struct{}{}
+					result.Pages = append(result.Pages, Page{
+						URL:           link,
+						Depth:         item.Depth + 1,
+						SkippedReason: SkipDuplicate,
+					})
+					result.Skipped++
+				}
+				continue
+			}
+			frontier.Push(link, item.Depth+1)
+		}
+	}
+
+	if frontier.Len() > 0 {
+		result.Truncated = true
+	}
+	return result, nil
+}
+
+type visitor struct {
+	engine         *Engine
+	budget         Budget
+	includeContent bool
+	seeds          []*url.URL
+	allow          []*regexp.Regexp
+	deny           []*regexp.Regexp
+	lastRequest    map[string]time.Time
+}
+
+func (v *visitor) visit(ctx context.Context, item Item) (Page, []string, bool, error) {
+	page := Page{URL: item.URL, Depth: item.Depth}
+
+	parsed, err := url.Parse(item.URL)
+	if err != nil {
+		page.SkippedReason = SkipError
+		return page, nil, false, nil
+	}
+	if v.budget.SameHost && !v.sameHost(parsed) {
+		page.SkippedReason = SkipOffHost
+		return page, nil, false, nil
+	}
+	// Seed URLs are the operator's explicit entry points, so the path filters
+	// apply only to what the walk discovers from them.
+	if item.Depth > 0 {
+		if reason := v.pathVerdict(parsed); reason != "" {
+			page.SkippedReason = reason
+			return page, nil, false, nil
+		}
+	}
+	if isBinaryURL(parsed) {
+		page.SkippedReason = SkipBinary
+		return page, nil, false, nil
+	}
+	if v.budget.RespectRobots {
+		allowed, err := v.engine.robots.Allowed(ctx, item.URL)
+		if err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return page, nil, false, ctxErr
+			}
+			page.SkippedReason = SkipError
+			return page, nil, false, nil
+		}
+		if !allowed {
+			page.SkippedReason = SkipRobots
+			return page, nil, false, nil
+		}
+	}
+
+	if err := v.wait(ctx, parsed); err != nil {
+		return page, nil, false, err
+	}
+
+	links, err := v.engine.fetcher.Links(ctx, item.URL)
+	if err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return page, nil, false, ctxErr
+		}
+		page.SkippedReason = SkipError
+		return page, nil, false, nil
+	}
+
+	if !v.includeContent {
+		page.Status = http.StatusOK
+		return page, v.canonicalLinks(item.URL, links), true, nil
+	}
+
+	content, err := v.engine.fetcher.Markdown(ctx, item.URL)
+	if err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return page, nil, false, ctxErr
+		}
+		page.SkippedReason = SkipError
+		return page, v.canonicalLinks(item.URL, links), false, nil
+	}
+
+	page.Status = http.StatusOK
+	page.Content = content
+	page.ContentHash = contentHash(content)
+	page.Title = firstH1(content)
+	page.Bytes = len(content)
+	return page, v.canonicalLinks(item.URL, links), true, nil
+}
+
+func (v *visitor) sameHost(parsed *url.URL) bool {
+	for _, seed := range v.seeds {
+		if SameSite(parsed.String(), seed.String()) {
+			return true
+		}
+	}
+	return false
+}
+
+// pathVerdict matches the path and its query, so a deny like `\?print=` catches
+// print views while `^/blog/` still anchors on the path.
+func (v *visitor) pathVerdict(parsed *url.URL) string {
+	target := parsed.EscapedPath()
+	if target == "" {
+		target = "/"
+	}
+	if parsed.RawQuery != "" {
+		target += "?" + parsed.RawQuery
+	}
+
+	for _, pattern := range v.deny {
+		if pattern.MatchString(target) {
+			return SkipDenyPath
+		}
+	}
+	if len(v.allow) == 0 {
+		return ""
+	}
+	for _, pattern := range v.allow {
+		if pattern.MatchString(target) {
+			return ""
+		}
+	}
+	return SkipDenyPath
+}
+
+func (v *visitor) wait(ctx context.Context, parsed *url.URL) error {
+	if v.budget.DelayMS <= 0 {
+		return nil
+	}
+
+	delay := time.Duration(v.budget.DelayMS) * time.Millisecond
+	host := strings.ToLower(parsed.Host)
+	now := v.engine.now()
+	if last, ok := v.lastRequest[host]; ok {
+		if elapsed := now.Sub(last); elapsed < delay {
+			if err := v.engine.sleep(ctx, delay-elapsed); err != nil {
+				return err
+			}
+			now = v.engine.now()
+		}
+	}
+	v.lastRequest[host] = now
+	return nil
+}
+
+func (v *visitor) canonicalLinks(base string, links []string) []string {
+	canonical := make([]string, 0, len(links))
+	for _, link := range links {
+		resolved, err := Canonicalize(link, base)
+		if err != nil {
+			continue
+		}
+		canonical = append(canonical, resolved)
+	}
+	return canonical
+}
+
+func normalizeRequest(req Request) (Budget, bool) {
+	sameHost := true
+	if req.SameHost != nil {
+		sameHost = *req.SameHost
+	}
+	respectRobots := true
+	if req.RespectRobots != nil {
+		respectRobots = *req.RespectRobots
+	}
+
+	requested := Budget{MaxDepth: req.MaxDepth, MaxPages: req.MaxPages, DelayMS: req.DelayMS}
+	budget := requested.Normalize()
+	budget.SameHost = sameHost
+	budget.RespectRobots = respectRobots
+
+	clamped := (req.MaxDepth != 0 && req.MaxDepth != budget.MaxDepth) ||
+		(req.MaxPages != 0 && req.MaxPages != budget.MaxPages) ||
+		(req.DelayMS != 0 && req.DelayMS != budget.DelayMS)
+
+	return budget, clamped
+}
+
+func compilePathPatterns(allow, deny []string) ([]*regexp.Regexp, []*regexp.Regexp, error) {
+	compile := func(patterns []string) ([]*regexp.Regexp, error) {
+		compiled := make([]*regexp.Regexp, 0, len(patterns))
+		for _, pattern := range patterns {
+			expression, err := regexp.Compile(pattern)
+			if err != nil {
+				return nil, fmt.Errorf("crawl: invalid path pattern %q: %w", pattern, err)
+			}
+			compiled = append(compiled, expression)
+		}
+		return compiled, nil
+	}
+
+	allowPatterns, err := compile(allow)
+	if err != nil {
+		return nil, nil, err
+	}
+	denyPatterns, err := compile(deny)
+	if err != nil {
+		return nil, nil, err
+	}
+	return allowPatterns, denyPatterns, nil
+}
+
+var binarySuffixes = []string{
+	".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
+	".zip", ".tar", ".gz", ".bz2", ".rar", ".7z",
+	".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".svg", ".ico",
+	".mp3", ".mp4", ".avi", ".mov", ".mkv", ".wav",
+	".exe", ".bin", ".dll", ".so", ".dmg", ".apk",
+}
+
+func isBinaryURL(parsed *url.URL) bool {
+	path := strings.ToLower(parsed.EscapedPath())
+	for _, suffix := range binarySuffixes {
+		if strings.HasSuffix(path, suffix) {
+			return true
+		}
+	}
+	return false
+}
+
+func contentHash(markdown string) string {
+	sum := sha256.Sum256([]byte(markdown))
+	return "sha256:" + hex.EncodeToString(sum[:])
+}
+
+func firstH1(markdown string) string {
+	for _, line := range strings.Split(markdown, "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "# ") {
+			return strings.TrimSpace(strings.TrimPrefix(line, "# "))
+		}
+	}
+	return ""
+}
+
+func sleepContext(ctx context.Context, d time.Duration) error {
+	if d <= 0 {
+		return nil
+	}
+
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
+}

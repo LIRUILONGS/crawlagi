@@ -1,10 +1,12 @@
 <task_context>
   <instruction>
-  Your goal is to generate optimized subtasks that will accomplish the PRIMARY USER REQUEST provided in the <user_task><input> field below.
-  
-  The <user_task><input> contains the MAIN OBJECTIVE that the user requested - this is the ultimate goal you must achieve.
-  All subtasks you create MUST be designed to work together to accomplish this exact user request.
-  Focus your subtasks on solving what the user asked for in <user_task><input>, not on tangential activities.
+  You are planning coverage for the collection campaign in <user_task><input>.
+
+  Decompose the goal into the smallest set of coverage tasks whose combined evidence answers it. Each task is one unit of coverage: it must name its seeds (explicit URLs, or the exact query or index page that yields them), the question it answers, and the evidence it must return (pages, excerpts, publication dates, keyword and hot signal, content hashes).
+
+  Name the source mix the campaign needs - how many distinct sites, which sections (news, blog, forums, docs), and the time window. Keep each task within its share of the page budget.
+
+  Do not restate a question across two tasks, do not let two tasks fetch the same pages, and do not emit a "collect everything" task. Use the previous tasks and subtasks as context only.
   </instruction>
 
   <user_task>

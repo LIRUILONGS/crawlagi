@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
 
 	"github.com/vxcontrol/langchaingo/llms"
 	"github.com/vxcontrol/langchaingo/llms/reasoning"

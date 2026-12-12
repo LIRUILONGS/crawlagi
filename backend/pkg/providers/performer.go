@@ -10,15 +10,15 @@ import (
 	"strings"
 	"time"
 
-	"pentagi/pkg/cast"
-	"pentagi/pkg/csum"
-	"pentagi/pkg/database"
-	"pentagi/pkg/graphiti"
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/observability/langfuse"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/templates"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/cast"
+	"crawlagi/pkg/csum"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/graphiti"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/observability/langfuse"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/templates"
+	"crawlagi/pkg/tools"
 
 	"github.com/sirupsen/logrus"
 	"github.com/vxcontrol/langchaingo/llms"
@@ -99,7 +99,7 @@ func (fp *flowProvider) performAgentChain(
 	var maxCallsLimit int
 	switch optAgentType {
 	case pconfig.OptionsTypeAssistant, pconfig.OptionsTypePrimaryAgent,
-		pconfig.OptionsTypePentester, pconfig.OptionsTypeCoder, pconfig.OptionsTypeInstaller:
+		pconfig.OptionsTypeCrawler, pconfig.OptionsTypeCoder, pconfig.OptionsTypeInstaller:
 		if fp.maxGACallsLimit <= 0 {
 			maxCallsLimit = maxGeneralAgentChainIterations
 		} else {
@@ -1041,7 +1041,7 @@ func (fp *flowProvider) storeAgentResponseToGraphiti(
 		return
 	}
 
-	parts := []string{fmt.Sprintf("PentAGI %s agent execution in flow %d", agentType, fp.flowID)}
+	parts := []string{fmt.Sprintf("CrawlAGI %s agent execution in flow %d", agentType, fp.flowID)}
 	if taskID != nil {
 		parts = append(parts, fmt.Sprintf("task %d", *taskID))
 	}
@@ -1148,7 +1148,7 @@ func (fp *flowProvider) storeToolExecutionToGraphiti(
 		return
 	}
 
-	parts := []string{fmt.Sprintf("PentAGI tool execution in flow %d", fp.flowID)}
+	parts := []string{fmt.Sprintf("CrawlAGI tool execution in flow %d", fp.flowID)}
 	if taskID != nil {
 		parts = append(parts, fmt.Sprintf("task %d", *taskID))
 	}

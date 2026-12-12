@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"pentagi/pkg/templates"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/templates"
+	"crawlagi/pkg/tools"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -519,13 +519,13 @@ func TestHelpers_WrapToolCallIDTemplateError_TellsTheOperatorTheModelCannotCallT
 			wantContains: []string{
 				"failed to determine tool call ID template",
 				"does not support tool/function calling",
-				"PentAGI requires",
+				"CrawlAGI requires",
 				"flows and assistant sessions",
 				"metadata advertises tool/function calling",
 				"does not support tools",
 			},
 			wantNotContain: []string{
-				// PentAGI does not verify Ollama capabilities, so no model tag is named as tool-capable.
+				// CrawlAGI does not verify Ollama capabilities, so no model tag is named as tool-capable.
 				"llama3.1",
 				"qwen2.5",
 				"mistral-nemo",

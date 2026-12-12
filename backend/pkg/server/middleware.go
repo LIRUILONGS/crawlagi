@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"pentagi/pkg/server/models"
-	"pentagi/pkg/server/response"
+	"crawlagi/pkg/server/models"
+	"crawlagi/pkg/server/response"
 
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-contrib/sessions"

@@ -1,0 +1,7 @@
+<question_crawler_context>
+  <instruction>Authorized collection task. Turn the question into a walk plan (seeds, depth, page budget, allow/deny paths) and state it in the first crawl call's message. Start from the caller's seeds, respect robots.txt, read every skipped_reason, and never fetch the same canonical URL twice: deduplicate by content_hash. Use the browser for one known URL only, e.g. a JavaScript page or an evidence screenshot. Extract lowercase keywords present in the pages you read, justify each hot weight by where it appears and how fresh the page is, and back every claim with a quote or screenshot. Report collected and skipped pages honestly, and finish with the collect-result barrier tool carrying the full structured result.</instruction>
+
+  <user_question>
+  {{.Question}}
+  </user_question>
+</question_crawler_context>

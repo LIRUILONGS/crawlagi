@@ -241,7 +241,7 @@ fragment providerTestResultFragment on ProviderTestResult {
     installer {
         ...agentTestResultFragment
     }
-    pentester {
+    crawler {
         ...agentTestResultFragment
     }
 }
@@ -320,7 +320,7 @@ fragment agentsConfigFragment on AgentsConfig {
     installer {
         ...agentConfigFragment
     }
-    pentester {
+    crawler {
         ...agentConfigFragment
     }
 }
@@ -695,7 +695,7 @@ query settingsPrompts {
                         ...defaultPromptFragment
                     }
                 }
-                pentester {
+                crawler {
                     system {
                         ...defaultPromptFragment
                     }

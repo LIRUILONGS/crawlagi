@@ -8,10 +8,10 @@ import (
 	"sort"
 	"strings"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/providers/anthropic"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/providers/anthropic"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
 )
 
 // Unchecked is not clean: a door whose endpoint refused to answer proves

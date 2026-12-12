@@ -7,13 +7,13 @@ import (
 	"slices"
 	"testing"
 
-	"pentagi/cmd/installer/checker"
-	"pentagi/cmd/installer/files"
-	"pentagi/cmd/installer/state"
-	"pentagi/cmd/installer/wizard/controller"
-	"pentagi/cmd/installer/wizard/locale"
-	"pentagi/cmd/installer/wizard/styles"
-	"pentagi/cmd/installer/wizard/window"
+	"crawlagi/cmd/installer/checker"
+	"crawlagi/cmd/installer/files"
+	"crawlagi/cmd/installer/state"
+	"crawlagi/cmd/installer/wizard/controller"
+	"crawlagi/cmd/installer/wizard/locale"
+	"crawlagi/cmd/installer/wizard/styles"
+	"crawlagi/cmd/installer/wizard/window"
 )
 
 func embedderFormOver(t *testing.T, vars map[string]string) (*EmbedderFormModel, controller.Controller) {

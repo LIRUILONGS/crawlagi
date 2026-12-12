@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"strings"
 
-	"pentagi/cmd/installer/processor"
-	"pentagi/cmd/installer/wizard/controller"
-	"pentagi/cmd/installer/wizard/locale"
-	"pentagi/cmd/installer/wizard/styles"
-	"pentagi/cmd/installer/wizard/terminal"
-	"pentagi/cmd/installer/wizard/window"
+	"crawlagi/cmd/installer/processor"
+	"crawlagi/cmd/installer/wizard/controller"
+	"crawlagi/cmd/installer/wizard/locale"
+	"crawlagi/cmd/installer/wizard/styles"
+	"crawlagi/cmd/installer/wizard/terminal"
+	"crawlagi/cmd/installer/wizard/window"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -207,21 +207,21 @@ func (m *ProcessorOperationFormModel) getOperationInfo() *processorOperationInfo
 	// determine title and description based on operation and stack
 	switch m.operation {
 	case processor.ProcessorOperationStart:
-		info.title = locale.MaintenanceStartPentagi
-		info.description = locale.MaintenanceStartPentagiDesc
-		info.help = locale.ProcessorHelpStartPentagi
+		info.title = locale.MaintenanceStartCrawlagi
+		info.description = locale.MaintenanceStartCrawlagiDesc
+		info.help = locale.ProcessorHelpStartCrawlagi
 		info.progressMessage = locale.ProcessorOperationStarting
 
 	case processor.ProcessorOperationStop:
-		info.title = locale.MaintenanceStopPentagi
-		info.description = locale.MaintenanceStopPentagiDesc
-		info.help = locale.ProcessorHelpStopPentagi
+		info.title = locale.MaintenanceStopCrawlagi
+		info.description = locale.MaintenanceStopCrawlagiDesc
+		info.help = locale.ProcessorHelpStopCrawlagi
 		info.progressMessage = locale.ProcessorOperationStopping
 
 	case processor.ProcessorOperationRestart:
-		info.title = locale.MaintenanceRestartPentagi
-		info.description = locale.MaintenanceRestartPentagiDesc
-		info.help = locale.ProcessorHelpRestartPentagi
+		info.title = locale.MaintenanceRestartCrawlagi
+		info.description = locale.MaintenanceRestartCrawlagiDesc
+		info.help = locale.ProcessorHelpRestartCrawlagi
 		info.progressMessage = locale.ProcessorOperationRestarting
 
 	case processor.ProcessorOperationDownload:
@@ -243,9 +243,9 @@ func (m *ProcessorOperationFormModel) getOperationInfo() *processorOperationInfo
 			info.description = locale.MaintenanceUpdateWorkerImageDesc
 			info.help = locale.ProcessorHelpUpdateWorkerImage
 		case processor.ProductStackAll, processor.ProductStackCompose:
-			info.title = locale.MaintenanceUpdatePentagi
-			info.description = locale.MaintenanceUpdatePentagiDesc
-			info.help = locale.ProcessorHelpUpdatePentagi
+			info.title = locale.MaintenanceUpdateCrawlagi
+			info.description = locale.MaintenanceUpdateCrawlagiDesc
+			info.help = locale.ProcessorHelpUpdateCrawlagi
 			info.requiresConfirmation = true
 		default:
 			info.title = fmt.Sprintf(locale.OperationTitleUpdate, string(m.stack))
@@ -262,22 +262,22 @@ func (m *ProcessorOperationFormModel) getOperationInfo() *processorOperationInfo
 		info.requiresConfirmation = true
 
 	case processor.ProcessorOperationRemove:
-		info.title = locale.MaintenanceRemovePentagi
-		info.description = locale.MaintenanceRemovePentagiDesc
-		info.help = locale.ProcessorHelpRemovePentagi
+		info.title = locale.MaintenanceRemoveCrawlagi
+		info.description = locale.MaintenanceRemoveCrawlagiDesc
+		info.help = locale.ProcessorHelpRemoveCrawlagi
 		info.progressMessage = locale.ProcessorOperationRemoving
 
 	case processor.ProcessorOperationPurge:
-		info.title = locale.MaintenancePurgePentagi
-		info.description = locale.MaintenancePurgePentagiDesc
-		info.help = locale.ProcessorHelpPurgePentagi
+		info.title = locale.MaintenancePurgeCrawlagi
+		info.description = locale.MaintenancePurgeCrawlagiDesc
+		info.help = locale.ProcessorHelpPurgeCrawlagi
 		info.progressMessage = locale.ProcessorOperationPurging
 		info.requiresConfirmation = true
 
 	case processor.ProcessorOperationInstall:
-		info.title = locale.OperationTitleInstallPentagi
-		info.description = locale.OperationDescInstallPentagi
-		info.help = locale.ProcessorHelpInstallPentagi
+		info.title = locale.OperationTitleInstallCrawlagi
+		info.description = locale.OperationDescInstallCrawlagi
+		info.help = locale.ProcessorHelpInstallCrawlagi
 		info.progressMessage = locale.ProcessorOperationInstalling
 		info.requiresConfirmation = false
 
@@ -578,7 +578,7 @@ func (m *ProcessorOperationFormModel) renderCurrentStateSummary() string {
 		return "• " + label + ": " + strings.Join(states, ", ")
 	}
 
-	lines = append(lines, comp(locale.ProcessorComponentPentagi, c.PentagiInstalled, c.PentagiRunning, true, true, false))
+	lines = append(lines, comp(locale.ProcessorComponentCrawlagi, c.CrawlagiInstalled, c.CrawlagiRunning, true, true, false))
 	lines = append(lines, comp(locale.ProcessorComponentLangfuse, c.LangfuseInstalled, c.LangfuseRunning, !c.LangfuseExternal, c.LangfuseConnected, c.LangfuseExternal))
 	lines = append(lines, comp(locale.ProcessorComponentObservability, c.ObservabilityInstalled, c.ObservabilityRunning, !c.ObservabilityExternal, c.ObservabilityConnected, c.ObservabilityExternal))
 
@@ -600,20 +600,20 @@ func (m *ProcessorOperationFormModel) renderPlannedActions() string {
 	case processor.ProcessorOperationStart:
 		add(locale.PlannedWillStart, locale.ProcessorComponentObservability, c.CanStartAll() && !c.ObservabilityRunning)
 		add(locale.PlannedWillStart, locale.ProcessorComponentLangfuse, c.CanStartAll() && !c.LangfuseRunning)
-		add(locale.PlannedWillStart, locale.ProcessorComponentPentagi, c.CanStartAll() && !c.PentagiRunning)
+		add(locale.PlannedWillStart, locale.ProcessorComponentCrawlagi, c.CanStartAll() && !c.CrawlagiRunning)
 	case processor.ProcessorOperationStop:
-		add(locale.PlannedWillStop, locale.ProcessorComponentPentagi, c.PentagiRunning)
+		add(locale.PlannedWillStop, locale.ProcessorComponentCrawlagi, c.CrawlagiRunning)
 		add(locale.PlannedWillStop, locale.ProcessorComponentLangfuse, c.LangfuseRunning)
 		add(locale.PlannedWillStop, locale.ProcessorComponentObservability, c.ObservabilityRunning)
 	case processor.ProcessorOperationRestart:
-		add(locale.PlannedWillRestart, locale.ProcessorComponentPentagi, c.PentagiRunning)
+		add(locale.PlannedWillRestart, locale.ProcessorComponentCrawlagi, c.CrawlagiRunning)
 		add(locale.PlannedWillRestart, locale.ProcessorComponentLangfuse, c.LangfuseRunning)
 		add(locale.PlannedWillRestart, locale.ProcessorComponentObservability, c.ObservabilityRunning)
 	case processor.ProcessorOperationUpdate:
 		add(locale.PlannedWillUpdate, locale.ProcessorComponentObservability, c.ObservabilityInstalled && !c.ObservabilityIsUpToDate)
 		add(locale.PlannedWillUpdate, locale.ProcessorComponentLangfuse, c.LangfuseInstalled && !c.LangfuseIsUpToDate)
-		add(locale.PlannedWillUpdate, locale.ProcessorComponentPentagi, c.PentagiInstalled && !c.PentagiIsUpToDate)
-		if !c.PentagiInstalled && !c.LangfuseInstalled && !c.ObservabilityInstalled {
+		add(locale.PlannedWillUpdate, locale.ProcessorComponentCrawlagi, c.CrawlagiInstalled && !c.CrawlagiIsUpToDate)
+		if !c.CrawlagiInstalled && !c.LangfuseInstalled && !c.ObservabilityInstalled {
 			return "" // nothing to show
 		}
 	case processor.ProcessorOperationDownload:
@@ -627,7 +627,7 @@ func (m *ProcessorOperationFormModel) renderPlannedActions() string {
 		add(locale.PlannedWillPurge, locale.ProcessorItemComposeStacksImagesVolumes, c.CanPurgeAll())
 	case processor.ProcessorOperationInstall:
 		add(locale.PlannedWillDownload, locale.ProcessorItemComposeFiles, c.CanInstallAll())
-		add(locale.PlannedWillStart, locale.ProcessorComponentPentagi, true)
+		add(locale.PlannedWillStart, locale.ProcessorComponentCrawlagi, true)
 	}
 
 	return strings.Join(lines, "\n")

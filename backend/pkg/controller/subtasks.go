@@ -7,9 +7,9 @@ import (
 	"sort"
 	"sync"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/providers"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/providers"
+	"crawlagi/pkg/tools"
 
 	"github.com/sirupsen/logrus"
 )

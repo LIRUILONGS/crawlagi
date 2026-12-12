@@ -15,20 +15,20 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/csum"
-	"pentagi/pkg/database"
-	"pentagi/pkg/docker"
-	"pentagi/pkg/graphiti"
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/observability/langfuse"
-	"pentagi/pkg/providers/anthropic"
-	"pentagi/pkg/providers/embeddings"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/providers/tester"
-	"pentagi/pkg/templates"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/csum"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/docker"
+	"crawlagi/pkg/graphiti"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/observability/langfuse"
+	"crawlagi/pkg/providers/anthropic"
+	"crawlagi/pkg/providers/embeddings"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/providers/tester"
+	"crawlagi/pkg/templates"
+	"crawlagi/pkg/tools"
 
 	lru "github.com/hashicorp/golang-lru/v2"
 	"github.com/sirupsen/logrus"
@@ -49,7 +49,7 @@ func newSummarizerCache() *lru.Cache[[32]byte, string] {
 	return c
 }
 
-const pentestDockerImage = "vxcontrol/kali-linux"
+const pentestDockerImage = "crawlagi/toolbox:latest"
 
 type ProviderController interface {
 	NewFlowProvider(
@@ -280,7 +280,7 @@ func NewProviderController(
 
 	// Seed configured system providers into the DB for all existing users so
 	// they are immediately available without any UI interaction. This runs on
-	// every startup, so editing a YAML config file and restarting PentAGI
+	// every startup, so editing a YAML config file and restarting CrawlAGI
 	// automatically propagates new values.
 	ctx := context.Background()
 	if users, err := db.GetUsers(ctx); err != nil {
@@ -1009,8 +1009,8 @@ func (pc *providerController) TestAgent(
 		testConfig.Coder = config
 	case pconfig.OptionsTypeInstaller:
 		testConfig.Installer = config
-	case pconfig.OptionsTypePentester:
-		testConfig.Pentester = config
+	case pconfig.OptionsTypeCrawler:
+		testConfig.Crawler = config
 	default:
 		return result, fmt.Errorf("unsupported agent type: %s", agentType)
 	}
@@ -1070,8 +1070,8 @@ func (pc *providerController) TestAgent(
 		result = results.Coder
 	case pconfig.OptionsTypeInstaller:
 		result = results.Installer
-	case pconfig.OptionsTypePentester:
-		result = results.Pentester
+	case pconfig.OptionsTypeCrawler:
+		result = results.Crawler
 	default:
 		return result, fmt.Errorf("unexpected agent type: %s", agentType)
 	}
@@ -1175,8 +1175,8 @@ func (pc *providerController) patchProviderConfig(
 	if config.Installer == nil {
 		config.Installer = defaultCfg.Installer
 	}
-	if config.Pentester == nil {
-		config.Pentester = defaultCfg.Pentester
+	if config.Crawler == nil {
+		config.Crawler = defaultCfg.Crawler
 	}
 
 	config.SetDefaultOptions(defaultCfg.GetDefaultOptions())

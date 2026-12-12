@@ -191,7 +191,7 @@ func TestConfig_NewConfig_FillsDefaultsForAnEmptyEnvironment(t *testing.T) {
 	assert.Equal(t, 600, config.HTTPClientTimeout)
 	assert.Equal(t, 1200, config.TerminalToolTimeout)
 	assert.Equal(t, "debian:latest", config.DockerDefaultImage)
-	assert.Equal(t, "vxcontrol/kali-linux", config.DockerDefaultImageForPentest)
+	assert.Equal(t, "crawlagi/toolbox:latest", config.DockerDefaultImageForPentest)
 
 	assert.Equal(t, "openai", config.EmbeddingProvider)
 	assert.Equal(t, 512, config.EmbeddingBatchSize)

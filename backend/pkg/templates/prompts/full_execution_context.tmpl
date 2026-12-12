@@ -12,15 +12,15 @@ REQUIREMENTS:
 2. Describe completed work ONLY when directly relevant to current context
 3. Include planned work that builds upon or depends on the current subtask
 4. Preserve critical technical details, IDs, statuses, and outcomes from relevant tasks
-5. **CRITICAL:** If <global_task> contains public IP address information for OOB attacks (reverse shells, callbacks, DNS exfiltration), you MUST extract and include it explicitly in the summary
+5. **CRITICAL:** If <global_task> contains seed URLs, target-site scope (allowed and denied paths), crawl budget limits, or robots.txt constraints, you MUST extract and include it explicitly in the summary
 6. Prioritize information that helps understand the current state of the overall task
 7. Exclude irrelevant details that don't contribute to understanding current progress
 
 CRITICAL DATA TO PRESERVE:
-- Public IP addresses mentioned for OOB attacks
-- External callback URLs or endpoints
-- DNS/HTTP listener configurations
-- Any infrastructure details for out-of-band exploitation
+- Seed URLs and the target-site scope (allowed and denied paths)
+- Crawl budget limits: max_pages, max_depth, delay_ms
+- robots.txt constraints and off-host boundaries
+- Any collection parameters or evidence paths needed to resume the crawl
 
 FORMAT:
 - Present as a descriptive summary of ongoing work, not as instructions or guidelines

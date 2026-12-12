@@ -17,10 +17,10 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/pkg/graph/model"
-	"pentagi/pkg/graph/subscriptions"
-	"pentagi/pkg/resources"
-	"pentagi/pkg/server/models"
+	"crawlagi/pkg/graph/model"
+	"crawlagi/pkg/graph/subscriptions"
+	"crawlagi/pkg/resources"
+	"crawlagi/pkg/server/models"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jinzhu/gorm"

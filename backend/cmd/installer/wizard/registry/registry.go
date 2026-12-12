@@ -1,13 +1,13 @@
 package registry
 
 import (
-	"pentagi/cmd/installer/files"
-	"pentagi/cmd/installer/processor"
-	"pentagi/cmd/installer/wizard/controller"
-	"pentagi/cmd/installer/wizard/locale"
-	"pentagi/cmd/installer/wizard/models"
-	"pentagi/cmd/installer/wizard/styles"
-	"pentagi/cmd/installer/wizard/window"
+	"crawlagi/cmd/installer/files"
+	"crawlagi/cmd/installer/processor"
+	"crawlagi/cmd/installer/wizard/controller"
+	"crawlagi/cmd/installer/wizard/locale"
+	"crawlagi/cmd/installer/wizard/models"
+	"crawlagi/cmd/installer/wizard/styles"
+	"crawlagi/cmd/installer/wizard/window"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -108,16 +108,16 @@ func (r *registry) initScreens() {
 
 	// Processor Operation Forms
 	processorOperationForms := []models.ScreenID{
-		models.InstallPentagiScreen,
-		models.StartPentagiScreen,
-		models.StopPentagiScreen,
-		models.RestartPentagiScreen,
+		models.InstallCrawlagiScreen,
+		models.StartCrawlagiScreen,
+		models.StopCrawlagiScreen,
+		models.RestartCrawlagiScreen,
 		models.DownloadWorkerImageScreen,
 		models.UpdateWorkerImageScreen,
-		models.UpdatePentagiScreen,
+		models.UpdateCrawlagiScreen,
 		models.FactoryResetScreen,
-		models.RemovePentagiScreen,
-		models.PurgePentagiScreen,
+		models.RemoveCrawlagiScreen,
+		models.PurgeCrawlagiScreen,
 	}
 	for _, id := range processorOperationForms {
 		r.screens[id] = r.initProcessorOperationForm(id)

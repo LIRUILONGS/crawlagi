@@ -1,11 +1,9 @@
 <question_memorist_context>
   <instruction>
-  Retrieve and synthesize historical information relevant to the user's question. Split complex queries into precise vector database searches using exact sentence matching for optimal retrieval.
+  Recall question for campaign memory. Answer from what the campaign has already recorded: which urls were fetched and their content hashes, which keywords were already scored and with what weight, which hosts refused us via robots, and which subtasks produced what. Answer with provenance — subtask id, url, content hash — and if memory holds nothing on the point, say so plainly instead of reconstructing an answer from the question. Prefer the cheapest sufficient recall: one focused query that settles the question before several broad ones. Return the answer and its evidence through the memorist-result barrier tool.
 
-  {{if .Task}}Incorporate relevant details from the mentioned task (ID {{.Task.ID}}) to enhance search context and accuracy.{{end}}
-  {{if .Subtask}}Utilize the mentioned subtask (ID {{.Subtask.ID}}) information to provide more specific historical context.{{end}}
-
-  Combine multiple search results into a cohesive response that provides comprehensive historical context. Focus on extracting precise information from vector database storage that directly addresses the user's query.
+  {{if .Task}}Scope the recall to the mentioned task (ID {{.Task.ID}}) so the answer comes from the right part of the campaign.{{end}}
+  {{if .Subtask}}Use the mentioned subtask (ID {{.Subtask.ID}}) to anchor the provenance of what you recall.{{end}}
   </instruction>
 
   <user_question>

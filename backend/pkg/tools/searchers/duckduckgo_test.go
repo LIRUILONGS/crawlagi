@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
 )
 
 // searchersDuckduckgoPage renders n result blocks the way html.duckduckgo.com lays them out.

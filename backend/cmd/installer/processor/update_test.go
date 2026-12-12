@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"pentagi/cmd/installer/checker"
+	"crawlagi/cmd/installer/checker"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

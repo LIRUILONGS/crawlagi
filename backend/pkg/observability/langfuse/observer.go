@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"pentagi/pkg/observability/langfuse/api"
-	"pentagi/pkg/observability/langfuse/api/core"
+	"crawlagi/pkg/observability/langfuse/api"
+	"crawlagi/pkg/observability/langfuse/api/core"
 
 	"github.com/sirupsen/logrus"
 )

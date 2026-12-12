@@ -141,7 +141,7 @@ installer:
     output: 1.20
     cache_read: 0.006
 
-pentester:
+crawler:
   model: deepseek-v4-pro
   n: 1
   max_tokens: 16384

@@ -8,9 +8,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
 
 	"github.com/vxcontrol/langchaingo/llms"
 )
@@ -60,7 +60,7 @@ func TestMistral_DefaultProviderConfig_SendsEffortHighOnlyFromReasoningAgents(t 
 			pconfig.OptionsTypeSimple, pconfig.OptionsTypeSimpleJSON,
 			pconfig.OptionsTypePrimaryAgent, pconfig.OptionsTypeAssistant,
 			pconfig.OptionsTypeReflector, pconfig.OptionsTypeSearcher, pconfig.OptionsTypeEnricher,
-			pconfig.OptionsTypeCoder, pconfig.OptionsTypePentester,
+			pconfig.OptionsTypeCoder, pconfig.OptionsTypeCrawler,
 		}},
 	} {
 		for _, opt := range tc.agents {

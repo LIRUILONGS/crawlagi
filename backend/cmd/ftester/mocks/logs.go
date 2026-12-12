@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/graph/model"
-	"pentagi/pkg/terminal"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/graph/model"
+	"crawlagi/pkg/terminal"
+	"crawlagi/pkg/tools"
 )
 
 type ProxyProviders interface {

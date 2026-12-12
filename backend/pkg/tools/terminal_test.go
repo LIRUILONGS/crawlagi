@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/docker"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/docker"
 
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
@@ -1115,10 +1115,10 @@ func TestTerminal_PrimaryTerminalName_PutsTheTenantFirstAndTheFlowLast(t *testin
 		flowID       int64
 		want         string
 	}{
-		{"a single instance", "", 1, "pentagi-terminal-1"},
-		{"flow zero", "", 0, "pentagi-terminal-0"},
-		{"a multi-digit flow", "", 12345, "pentagi-terminal-12345"},
-		{"a tenant", "acme-", 1, "acme-pentagi-terminal-1"},
+		{"a single instance", "", 1, "crawlagi-terminal-1"},
+		{"flow zero", "", 0, "crawlagi-terminal-0"},
+		{"a multi-digit flow", "", 12345, "crawlagi-terminal-12345"},
+		{"a tenant", "acme-", 1, "acme-crawlagi-terminal-1"},
 	}
 
 	for _, tt := range tests {

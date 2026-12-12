@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"pentagi/pkg/terminal"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/terminal"
+	"crawlagi/pkg/tools"
 )
 
 // MockResponse generates a mock response for a function
@@ -580,16 +580,16 @@ func MockResponse(funcName string, args json.RawMessage) (string, error) {
 			builder.WriteString("- **Port Discovery** (score: 0.92): Target Server HAS_PORT 80 (HTTP)\n")
 			builder.WriteString("- **Service Identification** (score: 0.88): Port 80 RUNS_SERVICE Apache 2.4.41\n\n")
 			builder.WriteString("## Recent Activity\n\n")
-			builder.WriteString("- **pentester_agent** (score: 0.94): Executed nmap scan on target\n")
+			builder.WriteString("- **crawler_agent** (score: 0.94): Executed nmap scan on target\n")
 
 		case "successful_tools":
 			builder.WriteString("# Successful Tools & Techniques\n\n")
 			fmt.Fprintf(&builder, "**Query:** %s\n\n", searchArgs.Query)
 			builder.WriteString("## Successful Executions\n\n")
-			builder.WriteString("1. **pentester_agent** (score: 0.96)\n")
+			builder.WriteString("1. **crawler_agent** (score: 0.96)\n")
 			builder.WriteString("   - Description: Executed nmap scan\n")
 			builder.WriteString("   - Command/Output:\n```\nnmap -sV -p 80,443 192.168.1.100\n\nPORT   STATE SERVICE VERSION\n80/tcp open  http    Apache/2.4.41\n443/tcp open  https   Apache/2.4.41\n```\n\n")
-			builder.WriteString("2. **pentester_agent** (score: 0.92)\n")
+			builder.WriteString("2. **crawler_agent** (score: 0.92)\n")
 			builder.WriteString("   - Description: Successful vulnerability scan\n")
 			builder.WriteString("   - Command/Output:\n```\nnikto -h http://192.168.1.100\n\nFound: Outdated Apache version\nFound: Accessible .git directory\n```\n\n")
 
@@ -597,7 +597,7 @@ func MockResponse(funcName string, args json.RawMessage) (string, error) {
 			builder.WriteString("# Episode Context Results\n\n")
 			fmt.Fprintf(&builder, "**Query:** %s\n\n", searchArgs.Query)
 			builder.WriteString("## Relevant Agent Activity\n\n")
-			builder.WriteString("1. **pentester_agent** (relevance: 0.94)\n")
+			builder.WriteString("1. **crawler_agent** (relevance: 0.94)\n")
 			builder.WriteString("   - Time: 2025-01-19T14:30:00Z\n")
 			builder.WriteString("   - Description: Analyzed web application vulnerabilities\n")
 			builder.WriteString("   - Content:\n```\nI have completed the reconnaissance phase and identified the following:\n- Apache web server version 2.4.41 (outdated, has known vulnerabilities)\n- Exposed .git directory at /.git/\n- Directory listing enabled on /backup/\n- Potential SQL injection in login form\n\nRecommendation: Proceed with exploitation of the .git directory first.\n```\n\n")
@@ -640,7 +640,7 @@ func MockResponse(funcName string, args json.RawMessage) (string, error) {
 			builder.WriteString("   - Labels: [VULNERABILITY, CVE]\n")
 			builder.WriteString("   - Summary: Apache HTTP Server path traversal vulnerability\n\n")
 			builder.WriteString("## Agent Responses & Tool Executions\n\n")
-			builder.WriteString("1. **pentester_agent** (score: 0.92)\n")
+			builder.WriteString("1. **crawler_agent** (score: 0.92)\n")
 			builder.WriteString("   - Description: Vulnerability assessment completed\n")
 			builder.WriteString("   - Created: 2025-01-19T15:30:00Z\n")
 			builder.WriteString("   - Content:\n```\nConfirmed CVE-2021-41773 vulnerability present on target.\nSuccessfully exploited to read /etc/passwd\n```\n\n")

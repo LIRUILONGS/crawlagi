@@ -16,8 +16,8 @@ import (
 	"sync"
 	"time"
 
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/observability/langfuse"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/observability/langfuse"
 
 	"github.com/sirupsen/logrus"
 )

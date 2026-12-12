@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"pentagi/pkg/providers/provider"
+	"crawlagi/pkg/providers/provider"
 
 	"github.com/jinzhu/gorm"
 )

@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/migrations"
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
+	"crawlagi/migrations"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
 
 	"github.com/pressly/goose/v3"
 )
@@ -21,9 +21,9 @@ import (
 func openTenant(t *testing.T) (*sql.DB, string) {
 	t.Helper()
 
-	dsn := os.Getenv("PENTAGI_TEST_DSN")
+	dsn := os.Getenv("CRAWLAGI_TEST_DSN")
 	if dsn == "" {
-		t.Fatal("PENTAGI_TEST_DSN is unset; this tier needs a postgres to prove anything")
+		t.Fatal("CRAWLAGI_TEST_DSN is unset; this tier needs a postgres to prove anything")
 	}
 
 	admin, err := sql.Open("postgres", dsn)

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/pkg/graphiti"
+	"crawlagi/pkg/graphiti"
 )
 
 const graphitiSearchGroupID = "test-group"
@@ -634,7 +634,7 @@ func TestGraphitiSearch_FormatGraphiti_RendersTheWholeListingTheAgentReads(t *te
 	longContent := strings.Repeat("a", 250)
 	episodes := []graphiti.EpisodeResult{
 		{
-			Source: "pentester", SourceDescription: "nmap scan", Content: "443/tcp open https",
+			Source: "crawler", SourceDescription: "nmap scan", Content: "443/tcp open https",
 			CreatedAt: time.Date(2026, 7, 24, 11, 50, 0, 0, time.UTC),
 		},
 		{
@@ -644,7 +644,7 @@ func TestGraphitiSearch_FormatGraphiti_RendersTheWholeListingTheAgentReads(t *te
 	}
 	atCap := strings.Repeat("c", 200)
 	diverseEpisodes := []graphiti.EpisodeResult{
-		{Source: "pentester", SourceDescription: "nmap scan", Content: atCap},
+		{Source: "crawler", SourceDescription: "nmap scan", Content: atCap},
 		{Source: "coder", SourceDescription: "exploit draft", Content: strings.Repeat("d", 201)},
 	}
 	one := []float64{0.9}
@@ -693,7 +693,7 @@ func TestGraphitiSearch_FormatGraphiti_RendersTheWholeListingTheAgentReads(t *te
 				"",
 				"## Agent Responses & Tool Executions",
 				"",
-				"1. **pentester** (score: 0.900)",
+				"1. **crawler** (score: 0.900)",
 				"   - Description: nmap scan",
 				"   - Created: 2026-07-24T11:50:00Z",
 				"   - Content:",
@@ -787,7 +787,7 @@ func TestGraphitiSearch_FormatGraphiti_RendersTheWholeListingTheAgentReads(t *te
 				"",
 				"## Diverse Agent Activity",
 				"",
-				"1. **pentester** (score: 0.900)",
+				"1. **crawler** (score: 0.900)",
 				"   - Description: nmap scan",
 				"   - Content: "+atCap,
 				"",
@@ -810,7 +810,7 @@ func TestGraphitiSearch_FormatGraphiti_RendersTheWholeListingTheAgentReads(t *te
 				"",
 				"## Relevant Agent Activity",
 				"",
-				"1. **pentester** (relevance: 0.900)",
+				"1. **crawler** (relevance: 0.900)",
 				"   - Time: 2026-07-24T11:50:00Z",
 				"   - Description: nmap scan",
 				"   - Content:",
@@ -845,7 +845,7 @@ func TestGraphitiSearch_FormatGraphiti_RendersTheWholeListingTheAgentReads(t *te
 				"",
 				"## Successful Executions",
 				"",
-				"1. **pentester** (score: 0.900)",
+				"1. **crawler** (score: 0.900)",
 				"   - Description: nmap scan",
 				"   - Command/Output:",
 				"```",
@@ -897,7 +897,7 @@ func TestGraphitiSearch_FormatGraphiti_RendersTheWholeListingTheAgentReads(t *te
 				"- **RUNS**: 443 runs nginx",
 				"## Recent Activity",
 				"",
-				"- **pentester** (score: 0.900): nmap scan",
+				"- **crawler** (score: 0.900): nmap scan",
 				"- **coder**: exploit draft",
 				"",
 			),

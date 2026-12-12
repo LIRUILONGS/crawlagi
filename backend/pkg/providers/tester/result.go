@@ -1,7 +1,7 @@
 package tester
 
 import (
-	"pentagi/pkg/providers/tester/cases"
+	"crawlagi/pkg/providers/tester/cases"
 )
 
 type AgentTestResults []cases.TestResult
@@ -19,5 +19,5 @@ type ProviderTestResults struct {
 	Enricher     AgentTestResults `json:"enricher"`
 	Coder        AgentTestResults `json:"coder"`
 	Installer    AgentTestResults `json:"installer"`
-	Pentester    AgentTestResults `json:"pentester"`
+	Crawler    AgentTestResults `json:"crawler"`
 }

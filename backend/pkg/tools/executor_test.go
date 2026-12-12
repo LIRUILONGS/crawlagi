@@ -16,11 +16,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"pentagi/pkg/cast"
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/observability/langfuse"
+	"crawlagi/pkg/cast"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/observability/langfuse"
 
 	"github.com/moby/moby/client"
 	"github.com/sirupsen/logrus"
@@ -603,7 +603,7 @@ func TestExecutor_Execute_AnonymizesWhatEveryAgentStoresInMemory(t *testing.T) {
 			build: func(fte *flowToolsExecutor) (ContextToolsExecutor, error) {
 				return fte.GetAssistantExecutor(AssistantExecutorConfig{
 					Adviser: handler, Coder: handler, Installer: handler,
-					Memorist: handler, Pentester: handler, Searcher: handler,
+					Memorist: handler, Crawler: handler, Searcher: handler,
 				})
 			},
 		},
@@ -623,12 +623,12 @@ func TestExecutor_Execute_AnonymizesWhatEveryAgentStoresInMemory(t *testing.T) {
 				})
 			},
 		},
-		"pentester": {
-			agent: database.MsgchainTypePentester,
+		"crawler": {
+			agent: database.MsgchainTypeCrawler,
 			build: func(fte *flowToolsExecutor) (ContextToolsExecutor, error) {
-				return fte.GetPentesterExecutor(PentesterExecutorConfig{
+				return fte.GetCrawlerExecutor(CrawlerExecutorConfig{
 					Adviser: handler, Coder: handler, Installer: handler,
-					Memorist: handler, Searcher: handler, HackResult: handler,
+					Memorist: handler, Searcher: handler, CollectResult: handler,
 				})
 			},
 		},
@@ -763,7 +763,7 @@ func TestExecutor_Execute_StoresAMemoryToolResultUnderItsScope(t *testing.T) {
 			if tc.message != "" {
 				fields["message"] = tc.message
 			}
-			ctx := PutAgentContext(t.Context(), database.MsgchainTypePentester)
+			ctx := PutAgentContext(t.Context(), database.MsgchainTypeCrawler)
 			if _, err := ce.Execute(ctx, 1, "call-1", tc.tool, tc.tool, "", mustJSON(fields)); err != nil {
 				t.Fatalf("the call failed: %v", err)
 			}
@@ -820,7 +820,7 @@ func TestExecutor_Execute_ObservesEachToolTypeUnderTheCallersTrace(t *testing.T)
 	}{
 		{name: "an environment tool is a tool", tool: TerminalToolName, opens: "tool-create", nameKey: "tool_name"},
 		{name: "a network search is a tool", tool: BrowserToolName, opens: "tool-create", nameKey: "tool_name"},
-		{name: "an agent's result is a tool", tool: HackResultToolName, opens: "tool-create", nameKey: "tool_name"},
+		{name: "an agent's result is a tool", tool: CollectResultToolName, opens: "tool-create", nameKey: "tool_name"},
 		{name: "a vector-store write is a tool", tool: StoreGuideToolName, opens: "tool-create", nameKey: "tool_name"},
 		{name: "an agent is an agent", tool: CoderToolName, opens: "agent-create", nameKey: "agent_name"},
 		{name: "a barrier is a span", tool: FinalyToolName, opens: "span-create", nameKey: "barrier_name"},
@@ -831,7 +831,7 @@ func TestExecutor_Execute_ObservesEachToolTypeUnderTheCallersTrace(t *testing.T)
 			traceID, callerID := "trace-of-"+tc.tool, "caller-of-"+tc.tool
 			caller, _ := obs.Observer.NewObservation(t.Context(),
 				langfuse.WithObservationTraceID(traceID), langfuse.WithObservationID(callerID))
-			caller = PutAgentContext(caller, database.MsgchainTypePentester)
+			caller = PutAgentContext(caller, database.MsgchainTypeCrawler)
 
 			var ranIn []langfuse.Observation
 			ce := &customExecutor{
@@ -843,7 +843,7 @@ func TestExecutor_Execute_ObservesEachToolTypeUnderTheCallersTrace(t *testing.T)
 					tc.tool: func(ctx context.Context, _ string, args json.RawMessage) (string, error) {
 						_, observation := obs.Observer.NewObservation(ctx)
 						ranIn = append(ranIn, observation)
-						if agent, ok := GetAgentContext(ctx); !ok || agent.CurrentAgentType != database.MsgchainTypePentester {
+						if agent, ok := GetAgentContext(ctx); !ok || agent.CurrentAgentType != database.MsgchainTypeCrawler {
 							t.Errorf("the handler lost the calling agent, got %+v", agent)
 						}
 						if string(args) == string(failing) {

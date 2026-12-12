@@ -12,15 +12,15 @@ import (
 	"syscall"
 	"time"
 
-	"pentagi/cmd/ftester/worker"
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
-	"pentagi/pkg/docker"
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/providers"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/terminal"
-	"pentagi/pkg/version"
+	"crawlagi/cmd/ftester/worker"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/docker"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/providers"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/terminal"
+	"crawlagi/pkg/version"
 
 	"github.com/joho/godotenv"
 	_ "github.com/lib/pq"
@@ -43,7 +43,7 @@ func main() {
 		subtaskID = nil
 	}
 
-	logrus.Infof("Starting PentAGI Function Tester %s", version.GetBinaryVersion())
+	logrus.Infof("Starting CrawlAGI Function Tester %s", version.GetBinaryVersion())
 
 	err := godotenv.Load(*envFile)
 	if err != nil {

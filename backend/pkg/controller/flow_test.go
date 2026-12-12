@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
-	"pentagi/pkg/docker"
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/providers"
-	"pentagi/pkg/providers/provider"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/docker"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/providers"
+	"crawlagi/pkg/providers/provider"
 
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
@@ -588,7 +588,7 @@ func TestFlow_Stop_EndsTheCommandsLeftRunningInTheSandbox(t *testing.T) {
 			}
 
 			require.NoError(t, newStoppableWorker(dkr).Stop(ctx), "a sandbox that cannot be swept does not keep the flow running")
-			assert.Equal(t, []string{"pentagi-terminal-42", "pentagi-terminal-42"}, dkr.sweeps(),
+			assert.Equal(t, []string{"crawlagi-terminal-42", "crawlagi-terminal-42"}, dkr.sweeps(),
 				"cancelling only detaches this side of a container exec: the command inside keeps running")
 		})
 	}

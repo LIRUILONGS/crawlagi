@@ -3,7 +3,7 @@ package provider
 import (
 	"testing"
 
-	"pentagi/pkg/templates"
+	"crawlagi/pkg/templates"
 
 	"github.com/stretchr/testify/assert"
 )

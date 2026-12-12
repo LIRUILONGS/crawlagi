@@ -10,26 +10,26 @@ import (
 	"strings"
 	"time"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/providers"
-	"pentagi/pkg/providers/anthropic"
-	"pentagi/pkg/providers/bedrock"
-	"pentagi/pkg/providers/custom"
-	"pentagi/pkg/providers/deepseek"
-	"pentagi/pkg/providers/gemini"
-	"pentagi/pkg/providers/glm"
-	"pentagi/pkg/providers/kimi"
-	"pentagi/pkg/providers/minimax"
-	"pentagi/pkg/providers/mistral"
-	"pentagi/pkg/providers/ollama"
-	"pentagi/pkg/providers/openai"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/providers/qwen"
-	"pentagi/pkg/providers/tester"
-	"pentagi/pkg/providers/tester/cases"
-	"pentagi/pkg/providers/xai"
-	"pentagi/pkg/version"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/providers"
+	"crawlagi/pkg/providers/anthropic"
+	"crawlagi/pkg/providers/bedrock"
+	"crawlagi/pkg/providers/custom"
+	"crawlagi/pkg/providers/deepseek"
+	"crawlagi/pkg/providers/gemini"
+	"crawlagi/pkg/providers/glm"
+	"crawlagi/pkg/providers/kimi"
+	"crawlagi/pkg/providers/minimax"
+	"crawlagi/pkg/providers/mistral"
+	"crawlagi/pkg/providers/ollama"
+	"crawlagi/pkg/providers/openai"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/providers/qwen"
+	"crawlagi/pkg/providers/tester"
+	"crawlagi/pkg/providers/tester/cases"
+	"crawlagi/pkg/providers/xai"
+	"crawlagi/pkg/version"
 
 	"github.com/joho/godotenv"
 	"github.com/sirupsen/logrus"
@@ -50,7 +50,7 @@ func main() {
 		"Ask each door which models it serves and report catalogue entries it did not name")
 	flag.Parse()
 
-	logrus.Infof("Starting PentAGI Provider Configuration Tester %s", version.GetBinaryVersion())
+	logrus.Infof("Starting CrawlAGI Provider Configuration Tester %s", version.GetBinaryVersion())
 
 	if err := godotenv.Load(*envFile); err != nil {
 		log.Println("Warning: Error loading .env file:", err)
@@ -283,7 +283,7 @@ func parseAgentTypes(agentStrings []string) []pconfig.ProviderOptionsType {
 		"enricher":      pconfig.OptionsTypeEnricher,
 		"coder":         pconfig.OptionsTypeCoder,
 		"installer":     pconfig.OptionsTypeInstaller,
-		"pentester":     pconfig.OptionsTypePentester,
+		"crawler":     pconfig.OptionsTypeCrawler,
 	}
 
 	for _, agentStr := range agentStrings {
@@ -339,7 +339,7 @@ func convertToAgentResults(results tester.ProviderTestResults, prv provider.Prov
 		pconfig.OptionsTypeEnricher:     {"enricher", results.Enricher},
 		pconfig.OptionsTypeCoder:        {"coder", results.Coder},
 		pconfig.OptionsTypeInstaller:    {"installer", results.Installer},
-		pconfig.OptionsTypePentester:    {"pentester", results.Pentester},
+		pconfig.OptionsTypeCrawler:    {"crawler", results.Crawler},
 	}
 
 	// Use deterministic order from AllAgentTypes

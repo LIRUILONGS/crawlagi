@@ -6,8 +6,8 @@ import (
 	"errors"
 	"testing"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/database/converter"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/database/converter"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

@@ -7,10 +7,10 @@ import (
 	"regexp"
 	"strings"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/observability/langfuse"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/observability/langfuse"
 
 	"github.com/sirupsen/logrus"
 )

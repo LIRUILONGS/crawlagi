@@ -9,7 +9,7 @@ import (
 	"os"
 	"time"
 
-	"pentagi/pkg/config"
+	"crawlagi/pkg/config"
 )
 
 const (

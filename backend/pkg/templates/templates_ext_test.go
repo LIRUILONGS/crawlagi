@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"pentagi/pkg/templates"
-	"pentagi/pkg/templates/validator"
+	"crawlagi/pkg/templates"
+	"crawlagi/pkg/templates/validator"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -128,9 +128,9 @@ func TestTemplates_GetDefaultPrompts_PromptsCarryTheirKeyPhrases(t *testing.T) {
 			},
 		},
 		{
-			name:       "the pentester's tool-agnostic cli argument guidance",
-			promptType: templates.PromptTypePentester,
-			template:   defaultPrompts.AgentsPrompts.Pentester.System.Template,
+			name:       "the crawler's tool-agnostic cli argument guidance",
+			promptType: templates.PromptTypeCrawler,
+			template:   defaultPrompts.AgentsPrompts.Crawler.System.Template,
 			phrases: []string{
 				"cli_argument_protocol", "Hallucinated flags", "--help", "Cross-tool flag assumptions",
 				"Never copy a flag from one tool to another", "shell redirection", "Machine-readable output", "Argument quoting",

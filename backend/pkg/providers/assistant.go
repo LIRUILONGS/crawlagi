@@ -7,17 +7,17 @@ import (
 	"slices"
 	"strings"
 
-	"pentagi/pkg/cast"
-	"pentagi/pkg/csum"
-	"pentagi/pkg/database"
-	"pentagi/pkg/docker"
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/observability/langfuse"
-	"pentagi/pkg/providers/embeddings"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/templates"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/cast"
+	"crawlagi/pkg/csum"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/docker"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/observability/langfuse"
+	"crawlagi/pkg/providers/embeddings"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/templates"
+	"crawlagi/pkg/tools"
 
 	"github.com/sirupsen/logrus"
 	"github.com/vxcontrol/langchaingo/llms"
@@ -183,10 +183,10 @@ func (ap *assistantProvider) PerformAgentChain(ctx context.Context) error {
 		return fmt.Errorf("failed to get memorist handler: %w", err)
 	}
 
-	pentester, err := ap.fp.GetPentesterHandler(ctx, nil, nil)
+	crawler, err := ap.fp.GetCrawlerHandler(ctx, nil, nil)
 	if err != nil {
-		logger.WithError(err).Error("failed to get pentester handler")
-		return fmt.Errorf("failed to get pentester handler: %w", err)
+		logger.WithError(err).Error("failed to get crawler handler")
+		return fmt.Errorf("failed to get crawler handler: %w", err)
 	}
 
 	searcher, err := ap.fp.GetSubtaskSearcherHandler(ctx, nil, nil)
@@ -216,7 +216,7 @@ func (ap *assistantProvider) PerformAgentChain(ctx context.Context) error {
 		Coder:       coder,
 		Installer:   installer,
 		Memorist:    memorist,
-		Pentester:   pentester,
+		Crawler:   crawler,
 		Searcher:    searcher,
 		Summarizer:  ap.fp.GetSummarizeResultHandler(nil, nil),
 		FlowManager: ap.buildFlowManagerHandlers(),
@@ -330,7 +330,7 @@ func (ap *assistantProvider) getAssistantSystemPrompt(ctx context.Context) (stri
 
 	systemAssistantTmpl, err := ap.fp.Prompter().RenderTemplate(templates.PromptTypeAssistant, map[string]any{
 		"SearchToolName":             tools.SearchToolName,
-		"PentesterToolName":          tools.PentesterToolName,
+		"CrawlerToolName":          tools.CrawlerToolName,
 		"CoderToolName":              tools.CoderToolName,
 		"AdviceToolName":             tools.AdviceToolName,
 		"MemoristToolName":           tools.MemoristToolName,

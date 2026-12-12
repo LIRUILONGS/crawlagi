@@ -132,7 +132,7 @@ installer:
     output: 2.50
     cache_read: 0.20
 
-pentester:
+crawler:
   model: grok-4.3
   n: 1
   max_tokens: 16384

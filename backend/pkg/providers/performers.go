@@ -7,12 +7,12 @@ import (
 	"strings"
 	"time"
 
-	"pentagi/pkg/cast"
-	"pentagi/pkg/database"
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/templates"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/cast"
+	"crawlagi/pkg/database"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/templates"
+	"crawlagi/pkg/tools"
 
 	"github.com/sirupsen/logrus"
 	"github.com/vxcontrol/langchaingo/llms"
@@ -606,14 +606,14 @@ func (fp *flowProvider) performMemorist(
 	return memoristResult.Result, nil
 }
 
-func (fp *flowProvider) performPentester(
+func (fp *flowProvider) performCrawler(
 	ctx context.Context,
 	taskID, subtaskID *int64,
-	systemPentesterTmpl, userPentesterTmpl, question string,
+	systemCrawlerTmpl, userCrawlerTmpl, question string,
 ) (string, error) {
 	var (
-		hackResult   tools.HackResult
-		msgChainType = database.MsgchainTypePentester
+		collectResult tools.CollectResult
+		msgChainType = database.MsgchainTypeCrawler
 		optAgentType = agentByChain[msgChainType]
 	)
 
@@ -643,7 +643,7 @@ func (fp *flowProvider) performPentester(
 	}
 
 	ctx = tools.PutAgentContext(ctx, msgChainType)
-	cfg := tools.PentesterExecutorConfig{
+	cfg := tools.CrawlerExecutorConfig{
 		TaskID:    taskID,
 		SubtaskID: subtaskID,
 		Adviser:   adviser,
@@ -651,33 +651,36 @@ func (fp *flowProvider) performPentester(
 		Installer: installer,
 		Memorist:  memorist,
 		Searcher:  searcher,
-		HackResult: func(ctx context.Context, name string, args json.RawMessage) (string, error) {
-			err := json.Unmarshal(args, &hackResult)
+		CollectResult: func(ctx context.Context, name string, args json.RawMessage) (string, error) {
+			err := json.Unmarshal(args, &collectResult)
 			if err != nil {
 				return "", fmt.Errorf("failed to unmarshal result: %w", err)
 			}
-			return "hack result successfully processed", nil
+			if err := collectResult.Validate(); err != nil {
+				return "", fmt.Errorf("invalid collect_result payload: %w", err)
+			}
+			return "collection result successfully processed", nil
 		},
 		Summarizer: fp.GetSummarizeResultHandler(taskID, subtaskID),
 	}
-	executor, err := fp.executor.GetPentesterExecutor(cfg)
+	executor, err := fp.executor.GetCrawlerExecutor(cfg)
 	if err != nil {
-		return "", fmt.Errorf("failed to get pentester executor: %w", err)
+		return "", fmt.Errorf("failed to get crawler executor: %w", err)
 	}
 
 	if fp.planning {
-		userPentesterTmplWithPlan, err := fp.performPlanner(
-			ctx, taskID, subtaskID, optAgentType, executor, userPentesterTmpl, question,
+		userCrawlerTmplWithPlan, err := fp.performPlanner(
+			ctx, taskID, subtaskID, optAgentType, executor, userCrawlerTmpl, question,
 		)
 		if err != nil {
 			logrus.WithContext(ctx).WithError(err).Warn("failed to get task plan from planner, proceeding without plan")
 		} else {
-			userPentesterTmpl = userPentesterTmplWithPlan
+			userCrawlerTmpl = userCrawlerTmplWithPlan
 		}
 	}
 
 	msgChainID, chain, err := fp.restoreChain(
-		ctx, taskID, subtaskID, optAgentType, msgChainType, systemPentesterTmpl, userPentesterTmpl,
+		ctx, taskID, subtaskID, optAgentType, msgChainType, systemCrawlerTmpl, userCrawlerTmpl,
 	)
 	if err != nil {
 		return "", fmt.Errorf("failed to restore chain: %w", err)
@@ -685,7 +688,7 @@ func (fp *flowProvider) performPentester(
 
 	err = fp.performAgentChain(ctx, optAgentType, msgChainID, taskID, subtaskID, chain, executor, fp.summarizer)
 	if err != nil {
-		return "", fmt.Errorf("failed to get task pentester result: %w", err)
+		return "", fmt.Errorf("failed to get task crawler result: %w", err)
 	}
 
 	if agentCtx, ok := tools.GetAgentContext(ctx); ok {
@@ -694,13 +697,13 @@ func (fp *flowProvider) performPentester(
 			agentCtx.ParentAgentType,
 			agentCtx.CurrentAgentType,
 			question,
-			hackResult.Result,
+			collectResult.Result,
 			taskID,
 			subtaskID,
 		)
 	}
 
-	return hackResult.Result, nil
+	return collectResult.Result, nil
 }
 
 func (fp *flowProvider) performSearcher(

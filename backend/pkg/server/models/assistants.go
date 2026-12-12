@@ -2,7 +2,7 @@ package models
 
 import (
 	"fmt"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/tools"
 	"time"
 
 	"github.com/jinzhu/gorm"

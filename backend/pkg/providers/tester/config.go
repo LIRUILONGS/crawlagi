@@ -1,8 +1,8 @@
 package tester
 
 import (
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/tester/cases"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/tester/cases"
 )
 
 // testConfig holds private configuration for test execution

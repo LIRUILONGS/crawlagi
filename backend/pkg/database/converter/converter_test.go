@@ -6,17 +6,17 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/graph/model"
-	"pentagi/pkg/providers/anthropic"
-	"pentagi/pkg/providers/bedrock"
-	"pentagi/pkg/providers/deepseek"
-	"pentagi/pkg/providers/glm"
-	"pentagi/pkg/providers/kimi"
-	"pentagi/pkg/providers/minimax"
-	"pentagi/pkg/providers/openai"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/graph/model"
+	"crawlagi/pkg/providers/anthropic"
+	"crawlagi/pkg/providers/bedrock"
+	"crawlagi/pkg/providers/deepseek"
+	"crawlagi/pkg/providers/glm"
+	"crawlagi/pkg/providers/kimi"
+	"crawlagi/pkg/providers/minimax"
+	"crawlagi/pkg/providers/openai"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -48,11 +48,11 @@ func TestConverter_IsAgentTool_RecognisesAgentAndAgentResultTools(t *testing.T) 
 		functionNames []string
 		expected      bool
 	}{
-		{"a delegation to another agent", []string{"coder", "pentester", "maintenance", "memorist", "search", "advice"}, true},
+		{"a delegation to another agent", []string{"coder", "crawler", "maintenance", "memorist", "search", "advice"}, true},
 		{
 			"a tool an agent stores its result through",
 			[]string{
-				"code_result", "hack_result", "maintenance_result", "memorist_result", "search_result",
+				"code_result", "collect_result", "maintenance_result", "memorist_result", "search_result",
 				"enricher_result", "report_result", "subtask_list", "subtask_patch",
 			},
 			true,

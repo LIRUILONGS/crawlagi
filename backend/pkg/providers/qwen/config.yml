@@ -126,7 +126,7 @@ installer:
     input: 0.15
     output: 0.6
 
-pentester:
+crawler:
   model: "deepseek-v4.1-flash"
   temperature: 0.7
   n: 1

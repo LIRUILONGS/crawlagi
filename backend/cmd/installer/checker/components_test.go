@@ -12,8 +12,8 @@ import (
 	"sync"
 	"testing"
 
-	"pentagi/cmd/installer/cloud"
-	"pentagi/cmd/installer/loader"
+	"crawlagi/cmd/installer/cloud"
+	"crawlagi/cmd/installer/loader"
 
 	"github.com/vxcontrol/cloud/models"
 )
@@ -35,7 +35,7 @@ func composeContainerNames(t *testing.T) map[string]string {
 		}
 	}
 	if len(names) == 0 {
-		t.Fatal("no container names found — the compose files moved or changed shape")
+		t.Fatal("no container names found —the compose files moved or changed shape")
 	}
 	return names
 }
@@ -46,7 +46,7 @@ func inventoryContainers(t *testing.T) map[models.ComponentType]string {
 
 	got := map[models.ComponentType]string{}
 	for _, group := range [][]imageComponent{
-		pentagiImageComponents, graphitiImageComponents,
+		crawlagiImageComponents, graphitiImageComponents,
 		langfuseImageComponents, observabilityImageComponents,
 	} {
 		for _, source := range group {
@@ -137,7 +137,7 @@ func TestComponents_JaegerPluginDir_MatchesWhatTheContainerLoads(t *testing.T) {
 }
 
 func TestComponents_MaxReportedComponents_FitsTheWholeInventory(t *testing.T) {
-	total := len(pentagiImageComponents) + len(graphitiImageComponents) +
+	total := len(crawlagiImageComponents) + len(graphitiImageComponents) +
 		len(langfuseImageComponents) + len(observabilityImageComponents) +
 		1 + // worker
 		1 + // installer
@@ -198,7 +198,7 @@ func TestComponents_ImageReference_NamesEveryReferenceButAnAbsentOne(t *testing.
 		reference, wantRepository, wantTag string
 		wantOK                             bool
 	}{
-		{"vxcontrol/pentagi", "vxcontrol/pentagi", "latest", true},
+		{"crawlagi/crawlagi", "crawlagi/crawlagi", "latest", true},
 		{":latest", ":latest", "latest", true},
 		{"", "", "", false},
 	}

@@ -3,11 +3,11 @@ package deepseek
 import (
 	"embed"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/providers/openaicompat"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/system"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/providers/openaicompat"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/system"
 
 	"github.com/vxcontrol/langchaingo/llms"
 )

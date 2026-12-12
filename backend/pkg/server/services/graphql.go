@@ -8,18 +8,18 @@ import (
 	"strings"
 	"time"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/controller"
-	"pentagi/pkg/database"
-	"pentagi/pkg/database/knowledge"
-	"pentagi/pkg/graph"
-	"pentagi/pkg/graph/subscriptions"
-	"pentagi/pkg/providers"
-	"pentagi/pkg/server/auth"
-	"pentagi/pkg/server/logger"
-	"pentagi/pkg/server/update"
-	"pentagi/pkg/templates"
-	"pentagi/pkg/timezone"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/controller"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/database/knowledge"
+	"crawlagi/pkg/graph"
+	"crawlagi/pkg/graph/subscriptions"
+	"crawlagi/pkg/providers"
+	"crawlagi/pkg/server/auth"
+	"crawlagi/pkg/server/logger"
+	"crawlagi/pkg/server/update"
+	"crawlagi/pkg/templates"
+	"crawlagi/pkg/timezone"
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/handler"
@@ -68,7 +68,7 @@ func NewGraphqlService(
 	srv := handler.New(graph.NewExecutableSchema(graph.Config{Resolvers: &graph.Resolver{
 		DB:              db,
 		Config:          cfg,
-		Logger:          logrus.StandardLogger().WithField("component", "pentagi-gql-bl"),
+		Logger:          logrus.StandardLogger().WithField("component", "crawlagi-gql-bl"),
 		TokenCache:      tokenCache,
 		DefaultPrompter: templates.NewDefaultPrompter(),
 		ProvidersCtrl:   providers,
@@ -80,7 +80,7 @@ func NewGraphqlService(
 		Timezones:       timezones,
 	}}))
 
-	component := "pentagi-gql"
+	component := "crawlagi-gql"
 	srv.AroundResponses(logger.WithGqlLogger(component))
 	logger := logrus.WithField("component", component)
 	srv.SetErrorPresenter(newGqlErrorPresenter(logger))

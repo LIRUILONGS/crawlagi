@@ -8,13 +8,13 @@ import (
 	"sync"
 	"time"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
-	"pentagi/pkg/docker"
-	"pentagi/pkg/graph/subscriptions"
-	"pentagi/pkg/providers"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/docker"
+	"crawlagi/pkg/graph/subscriptions"
+	"crawlagi/pkg/providers"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/tools"
 
 	"github.com/sirupsen/logrus"
 )

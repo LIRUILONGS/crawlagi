@@ -28,6 +28,15 @@ vi.mock('@/lib/report', () => ({
 const { default: FlowReport } = await import('./flow-report');
 
 describe('FlowReport load states', () => {
+    it('describes the report as a collection report while it loads', () => {
+        queryResult.current = { data: undefined, error: undefined, loading: true };
+
+        render(<FlowReport />);
+
+        expect(screen.getByText('Loading Campaign Report...')).toBeInTheDocument();
+        expect(screen.getByText('Please wait while we prepare your collection report.')).toBeInTheDocument();
+    });
+
     it('renders the report when a partial error arrives alongside a usable flow', () => {
         queryResult.current = {
             data: { flow: { id: '42', title: 'Recon' }, tasks: null },

@@ -5,7 +5,15 @@
 // scenario.mjs rules in order, first hit wins.
 import { createServer } from 'node:http';
 
+import { FALLBACK as CRAWL_FALLBACK, RULES as CRAWL_RULES } from './scenario-crawl.mjs';
 import { FALLBACK, RULES } from './scenario.mjs';
+
+// MOCK_LLM_SCENARIO picks the transcript. An unset or unknown value keeps the
+// default "say hello" tier that run-local-tier.sh expects.
+const SCENARIO =
+    process.env.MOCK_LLM_SCENARIO === 'crawl'
+        ? { fallback: CRAWL_FALLBACK, name: 'crawl', rules: CRAWL_RULES }
+        : { fallback: FALLBACK, name: 'default', rules: RULES };
 
 const PORT = 8080;
 // Holds a flow in Running long enough to reach the controls that exist only then (Stop, the
@@ -25,13 +33,13 @@ const readBody = (request) =>
 const pickAnswer = (payload) => {
     const text = JSON.stringify(payload);
 
-    for (const rule of RULES) {
+    for (const rule of SCENARIO.rules) {
         if (rule.match.test(text)) {
             return rule;
         }
     }
 
-    return FALLBACK;
+    return SCENARIO.fallback;
 };
 
 let completionCounter = 0;
@@ -212,4 +220,6 @@ createServer(async (request, response) => {
     }
 
     respondError(response, 404, `mock-llm: unhandled ${request.method} ${url}`);
-}).listen(PORT, () => console.log(`[mock-llm] listening on :${PORT}`));
+}).listen(PORT, () =>
+    console.log(`[mock-llm] listening on :${PORT} scenario=${SCENARIO.name} rules=${SCENARIO.rules.length}`),
+);

@@ -2,9 +2,9 @@ package processor
 
 import (
 	"context"
-	"pentagi/cmd/installer/checker"
-	"pentagi/cmd/installer/files"
-	"pentagi/cmd/installer/state"
+	"crawlagi/cmd/installer/checker"
+	"crawlagi/cmd/installer/files"
+	"crawlagi/cmd/installer/state"
 	"sync"
 	"time"
 

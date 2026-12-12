@@ -70,22 +70,22 @@ export const RULES = [
     },
     // The transcript's one real sandbox exec — the only Tier-2 leg that
     // exercises exec → terminal-log → WS streaming into the UI. The primary
-    // agent has no terminal tool (only delegate tools like `pentester`), so
+    // agent has no terminal tool (only delegate tools like `crawler`), so
     // the chain is: primary delegates → the subagent (whose toolset has
-    // `terminal` + its `hack_result` barrier) runs the command → reports with
+    // `terminal` + its `collect_result` barrier) runs the command → reports with
     // the marker → the marker in each caller's transcript settles it. Order
     // matters: each rule below fires only after the ones above stopped
     // matching that agent's turn.
     {
         label: 'subagent-terminal-report',
-        match: /^(?=[\s\S]*"hack_result")(?=[\s\S]*E2E_TERMINAL_OK)/,
+        match: /^(?=[\s\S]*"collect_result")(?=[\s\S]*E2E_TERMINAL_OK)/,
         toolCalls: [
             {
                 args: {
                     message: 'Terminal check passed, greeting delivered',
                     result: 'Terminal check E2E_TERMINAL_OK passed; greeted the user: Hello from the e2e mock LLM!',
                 },
-                name: 'hack_result',
+                name: 'collect_result',
             },
         ],
     },
@@ -128,14 +128,14 @@ export const RULES = [
     },
     {
         label: 'agent-delegate',
-        match: /"pentester"/,
+        match: /"crawler"/,
         toolCalls: [
             {
                 args: {
                     message: 'Delegating the greeting task',
                     question: 'Say hello to the user from the sandbox.',
                 },
-                name: 'pentester',
+                name: 'crawler',
             },
         ],
     },

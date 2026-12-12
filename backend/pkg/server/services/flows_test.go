@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/pkg/controller"
-	"pentagi/pkg/database"
-	"pentagi/pkg/graph/subscriptions"
-	"pentagi/pkg/server/models"
+	"crawlagi/pkg/controller"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/graph/subscriptions"
+	"crawlagi/pkg/server/models"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

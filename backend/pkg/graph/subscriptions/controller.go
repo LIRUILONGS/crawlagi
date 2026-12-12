@@ -5,9 +5,9 @@ import (
 	"sync"
 	"time"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/graph/model"
-	"pentagi/pkg/providers/pconfig"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/graph/model"
+	"crawlagi/pkg/providers/pconfig"
 )
 
 const (

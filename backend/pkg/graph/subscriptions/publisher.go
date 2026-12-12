@@ -3,10 +3,10 @@ package subscriptions
 import (
 	"context"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/database/converter"
-	"pentagi/pkg/graph/model"
-	"pentagi/pkg/providers/pconfig"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/database/converter"
+	"crawlagi/pkg/graph/model"
+	"crawlagi/pkg/providers/pconfig"
 )
 
 type flowPublisher struct {

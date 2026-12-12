@@ -162,7 +162,7 @@ installer:
   n: 1
   max_tokens: 32768
 
-pentester:
+crawler:
   model: "Qwen/Qwen3.8-27B-FP8"
   temperature: 0.6
   top_k: 20

@@ -11,18 +11,18 @@ import (
 	"strings"
 	"testing"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/database/converter"
-	"pentagi/pkg/graph/model"
-	"pentagi/pkg/providers/deepseek"
-	"pentagi/pkg/providers/glm"
-	"pentagi/pkg/providers/kimi"
-	"pentagi/pkg/providers/minimax"
-	"pentagi/pkg/providers/mistral"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/providers/qwen"
-	"pentagi/pkg/providers/xai"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database/converter"
+	"crawlagi/pkg/graph/model"
+	"crawlagi/pkg/providers/deepseek"
+	"crawlagi/pkg/providers/glm"
+	"crawlagi/pkg/providers/kimi"
+	"crawlagi/pkg/providers/minimax"
+	"crawlagi/pkg/providers/mistral"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/providers/qwen"
+	"crawlagi/pkg/providers/xai"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -137,7 +137,7 @@ func TestRegistry_ProviderRegistry_CustomEntryHandsTheDoorAnEnrichedCatalogue(t 
 }
 
 func TestRegistry_ProviderRegistry_CustomEntryKeepsSharedSettingsOnTheWireForAReasoningOnlyBlock(t *testing.T) {
-	const name = "pentagi-shared-settings-model"
+	const name = "crawlagi-shared-settings-model"
 
 	entry, ok := entryForType(provider.ProviderCustom)
 	require.True(t, ok, "no custom entry in the provider registry")

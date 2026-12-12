@@ -1,7 +1,7 @@
 package helpers
 
 import (
-	"pentagi/pkg/csum"
+	"crawlagi/pkg/csum"
 )
 
 // ContextEstimate represents the estimated context size range

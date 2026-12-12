@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"pentagi/pkg/terminal"
+	"crawlagi/pkg/terminal"
 )
 
 // flush deletes all documents from the embedding store

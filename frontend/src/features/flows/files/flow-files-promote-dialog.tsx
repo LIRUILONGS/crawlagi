@@ -229,7 +229,7 @@ function FlowFilesPromoteDialogForm({ files, flowId, onClose }: FlowFilesPromote
                                             placeholder={
                                                 isMulti
                                                     ? 'Leave empty to save into the library root'
-                                                    : 'results/scan.txt'
+                                                    : 'results/collected-pages.csv'
                                             }
                                         />
                                     </FormControl>

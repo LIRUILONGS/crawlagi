@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pentagi/cmd/installer/checker"
+	"crawlagi/cmd/installer/checker"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -25,9 +25,9 @@ func TestJaegerPlugin_JaegerPluginUpdates_PicksOnlyOutdatedLinuxPlugins(t *testi
 			},
 		},
 		{
-			Stack: "pentagi",
+			Stack: "crawlagi",
 			Components: []checker.ComponentUpdate{
-				{Component: "pentagi", OS: "linux", Arch: "amd64", Outdated: true, TargetVersion: "2.3.4"},
+				{Component: "crawlagi", OS: "linux", Arch: "amd64", Outdated: true, TargetVersion: "2.3.4"},
 			},
 		},
 	}

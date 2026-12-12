@@ -1,0 +1,111 @@
+# syntax=docker/dockerfile:1.4
+#
+# Offline image build: package binaries and a frontend bundle that were produced on the
+# build host, with no registry or module-proxy access inside the image. Use it when the
+# build host cannot reach the npm/Go registries quickly; the runtime layer is identical to
+# Dockerfile's final stage, so the resulting image behaves the same.
+#
+#   bash scripts/build-offline-image.sh
+FROM alpine:3.23.5
+
+# Establish non-privileged execution context with docker socket access
+RUN addgroup -g 998 docker && \
+    addgroup -S crawlagi && \
+    adduser -S crawlagi -G crawlagi && \
+    addgroup crawlagi docker
+
+# Install required packages
+RUN apk --no-cache add ca-certificates openssl openssh-keygen shadow
+
+ADD scripts/entrypoint.sh /opt/crawlagi/bin/
+
+RUN sed -i 's/\r//' /opt/crawlagi/bin/entrypoint.sh && \
+    chmod +x /opt/crawlagi/bin/entrypoint.sh
+
+RUN mkdir -p \
+    /root/.ollama \
+    /opt/crawlagi/bin \
+    /opt/crawlagi/ssl \
+    /opt/crawlagi/fe \
+    /opt/crawlagi/logs \
+    /opt/crawlagi/data \
+    /opt/crawlagi/conf && \
+    chmod 777 /root/.ollama
+
+COPY build/crawlagi /opt/crawlagi/bin/crawlagi
+COPY build/ctester /opt/crawlagi/bin/ctester
+COPY build/ftester /opt/crawlagi/bin/ftester
+COPY build/etester /opt/crawlagi/bin/etester
+COPY build/frontend-dist /opt/crawlagi/fe
+COPY build/licenses/backend /opt/crawlagi/licenses/backend
+COPY build/licenses/frontend /opt/crawlagi/licenses/frontend
+
+# Copy provider configuration files
+COPY examples/configs/atlas.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/azure-openai.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/bedrock-glm-flash.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/custom-openai.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/deepinfra.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/deepseek.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/hcnsec.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/moonshot.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/novita.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/nvidia-glm-5.1.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/ollama-cloud.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/ollama-llama318b-instruct.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/ollama-llama318b.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/ollama-qwen332b-fp16-tc.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/ollama-qwq32b-fp16-tc.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/opencode.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/openrouter.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/orcarouter.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-mixed.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen3.5-27b-fp8-no-think.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen3.5-27b-fp8.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen3.6-27b-fp8-no-think.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen3.6-27b-fp8.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen3.8-27b-fp8-no-think.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen3.8-27b-fp8.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen3.6-35b-a3b-fp8-no-think.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen3.6-35b-a3b-fp8.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen332b-fp16.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/xai.provider.yml /opt/crawlagi/conf/
+
+COPY LICENSE /opt/crawlagi/LICENSE
+COPY NOTICE /opt/crawlagi/NOTICE
+COPY EULA.md /opt/crawlagi/EULA
+COPY EULA.md /opt/crawlagi/fe/EULA.md
+
+RUN chown -R crawlagi:crawlagi /opt/crawlagi
+
+WORKDIR /opt/crawlagi
+
+USER crawlagi
+
+ENTRYPOINT ["/opt/crawlagi/bin/entrypoint.sh", "/opt/crawlagi/bin/crawlagi"]
+
+# Mirrors GetBinaryVersion in backend/pkg/version: "<edition>", "<edition>.h<rev>",
+# "<ver>-<edition>" or "<ver>-<edition>.h<rev>". The "h" keeps the revision an
+# alphanumeric semver identifier. The binary is stamped from the same args in
+# the builder stage, so pass them and nothing else: PACKAGE_VERSION_FULL is where this
+# expression puts its result, and overriding it labels the image with a string the binary
+# never says.
+#
+# PACKAGE_VER is a release number. The words "develop", "ce" and "ee" are not valid values
+# for it: an ARG default can branch on empty but cannot compare strings, so this expression
+# would read one as a release and label the image ce-ce where the binary reports ce. Leave
+# PACKAGE_VER empty for a build with no release behind it 鈥?scripts/version.sh and
+# scripts/version.ps1 clear a tag of that name, the CI jobs do not, and
+# scripts/check-version-rule.sh measures the agreement for a release tag or no tag.
+ARG PACKAGE_VER
+ARG PACKAGE_REV
+ARG PACKAGE_EDITION=ce
+ARG VER_PART=${PACKAGE_VER:+${PACKAGE_VER}-}${PACKAGE_EDITION}
+ARG PACKAGE_VERSION_FULL=${VER_PART}${PACKAGE_REV:+.h${PACKAGE_REV}}
+LABEL com.crawlagi.version="${PACKAGE_VERSION_FULL}"
+
+# Image Metadata
+LABEL org.opencontainers.image.source="https://github.com/crawlagi/crawlagi"
+LABEL org.opencontainers.image.description="Fully autonomous AI Agents system capable of performing complex penetration testing tasks"
+LABEL org.opencontainers.image.authors="CrawlAGI Development Team"
+LABEL org.opencontainers.image.licenses="MIT License"

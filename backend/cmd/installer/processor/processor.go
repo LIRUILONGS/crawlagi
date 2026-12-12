@@ -4,16 +4,16 @@ import (
 	"context"
 	"sync"
 
-	"pentagi/cmd/installer/checker"
-	"pentagi/cmd/installer/files"
-	"pentagi/cmd/installer/state"
-	"pentagi/cmd/installer/wizard/terminal"
+	"crawlagi/cmd/installer/checker"
+	"crawlagi/cmd/installer/files"
+	"crawlagi/cmd/installer/state"
+	"crawlagi/cmd/installer/wizard/terminal"
 )
 
 type ProductStack string
 
 const (
-	ProductStackPentagi       ProductStack = "pentagi"
+	ProductStackCrawlagi       ProductStack = "crawlagi"
 	ProductStackGraphiti      ProductStack = "graphiti"
 	ProductStackLangfuse      ProductStack = "langfuse"
 	ProductStackObservability ProductStack = "observability"
@@ -43,7 +43,7 @@ const (
 type ProductDockerNetwork string
 
 const (
-	ProductDockerNetworkPentagi       ProductDockerNetwork = "pentagi-network"
+	ProductDockerNetworkCrawlagi       ProductDockerNetwork = "crawlagi-network"
 	ProductDockerNetworkObservability ProductDockerNetwork = "observability-network"
 	ProductDockerNetworkLangfuse      ProductDockerNetwork = "langfuse-network"
 )

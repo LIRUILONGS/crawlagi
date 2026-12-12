@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
 
 	"github.com/sirupsen/logrus"
 	logtest "github.com/sirupsen/logrus/hooks/test"
@@ -108,8 +108,8 @@ func TestProviders_CallWithSetupRetries_AsksAgainOnlyWhileTheCallMayStillPass(t 
 	}{
 		{
 			name: "the first answer is returned",
-			prv:  fakeCallProvider{result: "kali-linux"}, ctx: background,
-			want: "kali-linux", wantCalls: 1,
+			prv:  fakeCallProvider{result: "crawlagi/toolbox"}, ctx: background,
+			want: "crawlagi/toolbox", wantCalls: 1,
 			why: "a first-try success must not retry",
 		},
 		{
@@ -118,10 +118,10 @@ func TestProviders_CallWithSetupRetries_AsksAgainOnlyWhileTheCallMayStillPass(t 
 			prv: fakeCallProvider{
 				failTimes: 1,
 				err:       fmt.Errorf("API returned unexpected status code: 502: bad gateway"),
-				result:    "kali-linux",
+				result:    "crawlagi/toolbox",
 			},
 			ctx:  background,
-			want: "kali-linux", wantCalls: 2,
+			want: "crawlagi/toolbox", wantCalls: 2,
 			why: "must retry exactly once after the transient failure",
 		},
 		{
@@ -309,8 +309,8 @@ func TestProviders_StoresAConfigOnlyWhenEveryGateAcceptsIt(t *testing.T) {
 				pc.Adviser = &c
 			case pconfig.OptionsTypeCoder:
 				pc.Coder = &c
-			case pconfig.OptionsTypePentester:
-				pc.Pentester = &c
+			case pconfig.OptionsTypeCrawler:
+				pc.Crawler = &c
 			case pconfig.OptionsTypePrimaryAgent:
 				pc.PrimaryAgent = &c
 			default:
@@ -462,10 +462,10 @@ func TestProviders_StoresAConfigOnlyWhenEveryGateAcceptsIt(t *testing.T) {
 		},
 		{
 			name: "a budget on a model that refuses a level with tools", ptype: provider.ProviderOpenAI,
-			cfg: agent(pconfig.OptionsTypePentester, pconfig.AgentConfig{
+			cfg: agent(pconfig.OptionsTypeCrawler, pconfig.AgentConfig{
 				Model: "gpt-5.4-mini", Reasoning: pconfig.ReasoningConfig{MaxTokens: 2048},
 			}),
-			refused: `pentester: model "gpt-5.4-mini" refuses a reasoning budget of 2048 tokens on requests with function tools`,
+			refused: `crawler: model "gpt-5.4-mini" refuses a reasoning budget of 2048 tokens on requests with function tools`,
 		},
 		{
 			name: "a level on the adviser, whose calls carry no tools", ptype: provider.ProviderOpenAI,

@@ -5,9 +5,9 @@ import (
 	"reflect"
 	"testing"
 
-	"pentagi/cmd/installer/checker"
-	"pentagi/cmd/installer/loader"
-	"pentagi/cmd/installer/wizard/models"
+	"crawlagi/cmd/installer/checker"
+	"crawlagi/cmd/installer/loader"
+	"crawlagi/cmd/installer/wizard/models"
 )
 
 type mockState struct {

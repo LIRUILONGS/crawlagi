@@ -2,12 +2,12 @@
 
 ## Core Concepts
 
-The processor package manages PentAGI stack lifecycle through state-oriented approach. Main idea: maintain consistency between desired user state (state.State) and actual system state (checker.CheckResult).
+The processor package manages CrawlAGI stack lifecycle through state-oriented approach. Main idea: maintain consistency between desired user state (state.State) and actual system state (checker.CheckResult).
 
 ## Key Principles
 
 1. **State-Driven Operations**: All operations based on comparing current and target state
-2. **Stack Independence**: Each stack (observability, langfuse, pentagi) managed independently
+2. **Stack Independence**: Each stack (observability, langfuse, crawlagi) managed independently
 3. **Force Mode**: Aggressive state correction ignoring warnings
 4. **Idempotency**: Repeated operation calls do not cause side effects
 5. **User-Facing Automation**: Installer automates manual Docker/file operations with real-time feedback
@@ -19,7 +19,7 @@ The processor package manages PentAGI stack lifecycle through state-oriented app
 ProductStackAll
 ├── ProductStackObservability (optional, embedded/external/disabled)
 ├── ProductStackLangfuse (optional, embedded/external/disabled)
-└── ProductStackPentagi (mandatory, always embedded)
+└── ProductStackCrawlagi (mandatory, always embedded)
 ```
 
 ### Deployment Modes
@@ -87,15 +87,15 @@ p.checker.GatherLangfuseInfo(ctx)
 
 **Rationale**: Langfuse simpler than observability (single file only), but follows same logic. As a precondition for local start, configuration must be connected (see checker `LangfuseConnected`).
 
-#### Phase 3: PentAGI Stack Management
+#### Phase 3: CrawlAGI Stack Management
 ```go
-// PentAGI always embedded, always required
-p.fsOps.ensureStackIntegrity(ctx, ProductStackPentagi, state)
-p.composeOps.updateStack(ctx, ProductStackPentagi, state)
-p.checker.GatherPentagiInfo(ctx)
+// CrawlAGI always embedded, always required
+p.fsOps.ensureStackIntegrity(ctx, ProductStackCrawlagi, state)
+p.composeOps.updateStack(ctx, ProductStackCrawlagi, state)
+p.checker.GatherCrawlagiInfo(ctx)
 ```
 
-**Rationale**: PentAGI - main stack, always installed, only file integrity check.
+**Rationale**: CrawlAGI - main stack, always installed, only file integrity check.
 
 ### Critical Implementation Details
 
@@ -111,7 +111,7 @@ p.checker.GatherPentagiInfo(ctx)
 - `removeStack`: executes `docker compose down` without removing volumes
 - `purgeStack`: executes `docker compose down -v`
 - `purgeImagesStack`: executes `docker compose down --rmi all -v`
-- dependency ordering: observability → langfuse → pentagi
+- dependency ordering: observability → langfuse → crawlagi
 - environment: `COMPOSE_IGNORE_ORPHANS=1`, `PYTHONUNBUFFERED=1`; ANSI disabled on narrow terminals via `COMPOSE_ANSI=never`
 
 #### State Consistency

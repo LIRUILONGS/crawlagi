@@ -11,15 +11,15 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/database/converter"
-	"pentagi/pkg/graph/model"
-	"pentagi/pkg/providers/custom"
-	"pentagi/pkg/providers/gemini"
-	"pentagi/pkg/providers/openai"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/providers/qwen"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database/converter"
+	"crawlagi/pkg/graph/model"
+	"crawlagi/pkg/providers/custom"
+	"crawlagi/pkg/providers/gemini"
+	"crawlagi/pkg/providers/openai"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/providers/qwen"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -860,7 +860,7 @@ func readmeHeading(t *testing.T, lines []string, level, heading string) []string
 	t.Helper()
 
 	start := slices.Index(lines, level+" "+heading)
-	require.NotEqual(t, -1, start, "README has no heading %q", heading)
+	require.NotEqual(t, -1, start, "docs/providers.md has no heading %q", heading)
 
 	end := len(lines)
 	for i := start + 1; i < len(lines); i++ {
@@ -875,7 +875,7 @@ func readmeHeading(t *testing.T, lines []string, level, heading string) []string
 func readmeSection(t *testing.T, heading string) []string {
 	t.Helper()
 
-	raw, err := os.ReadFile("../../../README.md")
+	raw, err := os.ReadFile("../../../docs/providers.md")
 	require.NoError(t, err)
 
 	return readmeHeading(t, strings.Split(string(raw), "\n"), "###", heading)

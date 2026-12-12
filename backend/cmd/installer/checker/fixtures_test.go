@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"testing"
 
-	"pentagi/cmd/installer/loader"
+	"crawlagi/cmd/installer/loader"
 
 	"github.com/moby/moby/client"
 )

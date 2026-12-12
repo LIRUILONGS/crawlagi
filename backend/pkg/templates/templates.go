@@ -30,9 +30,9 @@ type PromptType string
 const (
 	PromptTypePrimaryAgent             PromptType = "primary_agent"              // orchestrates subtask execution using AI agents
 	PromptTypeAssistant                PromptType = "assistant"                  // interactive AI assistant for user conversations
-	PromptTypePentester                PromptType = "pentester"                  // executes security tests and vulnerability scanning
-	PromptTypeQuestionPentester        PromptType = "question_pentester"         // human input requesting penetration testing
-	PromptTypeCoder                    PromptType = "coder"                      // develops exploits and custom security tools
+	PromptTypeCrawler                PromptType = "crawler"                  // walks target sites and extracts structured collection results
+	PromptTypeQuestionCrawler        PromptType = "question_crawler"         // human input scoping a collection task
+	PromptTypeCoder                    PromptType = "coder"                      // writes and runs parsing, cleaning and merging scripts
 	PromptTypeQuestionCoder            PromptType = "question_coder"             // human input requesting code development
 	PromptTypeInstaller                PromptType = "installer"                  // sets up testing environment and tools
 	PromptTypeQuestionInstaller        PromptType = "question_installer"         // human input requesting system installation
@@ -73,7 +73,7 @@ var PromptVariables = map[PromptType][]string{
 	PromptTypePrimaryAgent: {
 		"FinalyToolName",
 		"SearchToolName",
-		"PentesterToolName",
+		"CrawlerToolName",
 		"CoderToolName",
 		"AdviceToolName",
 		"MemoristToolName",
@@ -92,7 +92,7 @@ var PromptVariables = map[PromptType][]string{
 	},
 	PromptTypeAssistant: {
 		"SearchToolName",
-		"PentesterToolName",
+		"CrawlerToolName",
 		"CoderToolName",
 		"AdviceToolName",
 		"MemoristToolName",
@@ -122,8 +122,8 @@ var PromptVariables = map[PromptType][]string{
 		"WaitFlowCompletionToolName",
 		"UserFiles",
 	},
-	PromptTypePentester: {
-		"HackResultToolName",
+	PromptTypeCrawler: {
+		"CollectResultToolName",
 		"WebSearchToolName",
 		"SearchGuideToolName",
 		"StoreGuideToolName",
@@ -148,7 +148,7 @@ var PromptVariables = map[PromptType][]string{
 		"ToolPlaceholder",
 		"UserFiles",
 	},
-	PromptTypeQuestionPentester: {
+	PromptTypeQuestionCrawler: {
 		"Question",
 	},
 	PromptTypeCoder: {
@@ -245,8 +245,8 @@ var PromptVariables = map[PromptType][]string{
 		"ExecutionContext",
 		"CurrentTime",
 		"FinalyToolName",
-		"PentesterToolName",
-		"HackResultToolName",
+		"CrawlerToolName",
+		"CollectResultToolName",
 		"CoderToolName",
 		"CodeResultToolName",
 		"MaintenanceToolName",
@@ -459,7 +459,7 @@ type AgentPrompts struct {
 type AgentsPrompts struct {
 	PrimaryAgent  AgentPrompt
 	Assistant     AgentPrompt
-	Pentester     AgentPrompts
+	Crawler     AgentPrompts
 	Coder         AgentPrompts
 	Installer     AgentPrompts
 	Searcher      AgentPrompts
@@ -527,9 +527,9 @@ func GetDefaultPrompts() (*DefaultPrompts, error) {
 			Assistant: AgentPrompt{
 				System: getPrompt(PromptTypeAssistant),
 			},
-			Pentester: AgentPrompts{
-				System: getPrompt(PromptTypePentester),
-				Human:  getPrompt(PromptTypeQuestionPentester),
+			Crawler: AgentPrompts{
+				System: getPrompt(PromptTypeCrawler),
+				Human:  getPrompt(PromptTypeQuestionCrawler),
 			},
 			Coder: AgentPrompts{
 				System: getPrompt(PromptTypeCoder),

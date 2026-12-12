@@ -5,8 +5,8 @@ import (
 	"io"
 	"testing"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/tools"
 
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"

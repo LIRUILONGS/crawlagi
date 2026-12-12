@@ -3,7 +3,7 @@ package processor
 import (
 	"fmt"
 
-	"pentagi/cmd/installer/checker"
+	"crawlagi/cmd/installer/checker"
 )
 
 // Verifying an update means answering one question: did the artefacts that are now
@@ -27,7 +27,7 @@ import (
 // deliberately: its operation downloads a build and stops there, leaving the running binary
 // as it was, so a comparison would report the intended outcome as a mismatch.
 var verifiableUpdateStacks = map[ProductStack]bool{
-	ProductStackPentagi:       true,
+	ProductStackCrawlagi:       true,
 	ProductStackGraphiti:      true,
 	ProductStackLangfuse:      true,
 	ProductStackObservability: true,

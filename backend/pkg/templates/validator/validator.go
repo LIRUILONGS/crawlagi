@@ -9,7 +9,7 @@ import (
 	"text/template"
 	"text/template/parse"
 
-	"pentagi/pkg/templates"
+	"crawlagi/pkg/templates"
 )
 
 // ValidationError represents different types of validation errors

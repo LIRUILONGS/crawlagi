@@ -67,12 +67,12 @@ func TestPg_PerformPasswordReset_RefusesWhatThePolicyRefuses(t *testing.T) {
 		{"longer than bcrypt hashes", strings.Repeat("a", 73), errPasswordTooLong},
 	} {
 		t.Run(tc.label, func(t *testing.T) {
-			h := processorHarnessWith(t, func(c *mockCheckConfig) { c.PentagiRunning = true })
+			h := processorHarnessWith(t, func(c *mockCheckConfig) { c.CrawlagiRunning = true })
 			// A role no database has, so a missing refusal fails at login instead of writing.
 			require.NoError(t, h.p.state.SetVar(EnvPostgreSQLUser, "pagi-policy-test-no-such-role"))
 			require.NoError(t, h.p.state.SetVar(EnvPostgreSQLPassword, "not-a-password-of-any-database"))
 
-			err := h.p.ResetPassword(t.Context(), ProductStackPentagi, WithPasswordValue(tc.password))
+			err := h.p.ResetPassword(t.Context(), ProductStackCrawlagi, WithPasswordValue(tc.password))
 			require.ErrorIs(t, err, tc.want)
 		})
 	}

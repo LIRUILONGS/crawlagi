@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/templates"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/templates"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -42,7 +42,7 @@ func TestPrompter_NewUserPrompter_OverlaysTheUsersPromptsOnTheDefaults(t *testin
 			name:        "one override",
 			prompts:     []database.Prompt{{Type: database.PromptTypePrimaryAgent, Prompt: "custom primary"}},
 			wantCustom:  map[templates.PromptType]string{templates.PromptTypePrimaryAgent: "custom primary"},
-			wantDefault: []templates.PromptType{templates.PromptTypeAssistant, templates.PromptTypePentester},
+			wantDefault: []templates.PromptType{templates.PromptTypeAssistant, templates.PromptTypeCrawler},
 		},
 		{
 			name: "several overrides",
@@ -57,7 +57,7 @@ func TestPrompter_NewUserPrompter_OverlaysTheUsersPromptsOnTheDefaults(t *testin
 				templates.PromptTypeReporter:     "custom reporter",
 			},
 			wantDefault: []templates.PromptType{
-				templates.PromptTypeAssistant, templates.PromptTypePentester, templates.PromptTypeSearcher,
+				templates.PromptTypeAssistant, templates.PromptTypeCrawler, templates.PromptTypeSearcher,
 			},
 		},
 		{

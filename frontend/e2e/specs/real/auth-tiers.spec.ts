@@ -2,7 +2,7 @@ import type { APIRequestContext } from '@playwright/test';
 
 import { request as apiRequest, expect, test } from '@playwright/test';
 
-const ADMIN_USER = process.env.E2E_USER ?? 'admin@pentagi.com';
+const ADMIN_USER = process.env.E2E_USER ?? 'admin@crawlagi.com';
 const ADMIN_PASSWORD = process.env.E2E_PASSWORD ?? 'admin';
 
 const TABLE_QUERY = 'page=1&pageSize=5&type=init';

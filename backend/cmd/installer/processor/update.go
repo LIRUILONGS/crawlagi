@@ -9,8 +9,8 @@ import (
 	"runtime"
 	"strings"
 
-	"pentagi/cmd/installer/checker"
-	"pentagi/cmd/installer/cloud"
+	"crawlagi/cmd/installer/checker"
+	"crawlagi/cmd/installer/cloud"
 
 	"github.com/vxcontrol/cloud/models"
 )

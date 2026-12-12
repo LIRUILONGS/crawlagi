@@ -6,12 +6,12 @@ import (
 	"strconv"
 	"time"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/server/logger"
-	"pentagi/pkg/server/models"
-	"pentagi/pkg/server/response"
-	"pentagi/pkg/timezone"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/server/logger"
+	"crawlagi/pkg/server/models"
+	"crawlagi/pkg/server/response"
+	"crawlagi/pkg/timezone"
+	"crawlagi/pkg/tools"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jinzhu/gorm"

@@ -152,7 +152,7 @@ const (
 	OptionsTypeEnricher     ProviderOptionsType = "enricher"
 	OptionsTypeCoder        ProviderOptionsType = "coder"
 	OptionsTypeInstaller    ProviderOptionsType = "installer"
-	OptionsTypePentester    ProviderOptionsType = "pentester"
+	OptionsTypeCrawler    ProviderOptionsType = "crawler"
 	OptionsTypeReflector    ProviderOptionsType = "reflector"
 )
 
@@ -169,7 +169,7 @@ var AllAgentTypes = []ProviderOptionsType{
 	OptionsTypeEnricher,
 	OptionsTypeCoder,
 	OptionsTypeInstaller,
-	OptionsTypePentester,
+	OptionsTypeCrawler,
 }
 
 func (opt ProviderOptionsType) UsesTools() bool {
@@ -316,7 +316,7 @@ type ProviderConfig struct {
 	Enricher       *AgentConfig      `json:"enricher,omitempty" yaml:"enricher,omitempty"`
 	Coder          *AgentConfig      `json:"coder,omitempty" yaml:"coder,omitempty"`
 	Installer      *AgentConfig      `json:"installer,omitempty" yaml:"installer,omitempty"`
-	Pentester      *AgentConfig      `json:"pentester,omitempty" yaml:"pentester,omitempty"`
+	Crawler      *AgentConfig      `json:"crawler,omitempty" yaml:"crawler,omitempty"`
 	defaultOptions []llms.CallOption `json:"-" yaml:"-"`
 	rawConfig      []byte            `json:"-" yaml:"-"`
 }
@@ -332,7 +332,7 @@ func (pc *ProviderConfig) Validate() error {
 		"assistant": pc.Assistant, "generator": pc.Generator, "refiner": pc.Refiner,
 		"adviser": pc.Adviser, "reflector": pc.Reflector, "searcher": pc.Searcher,
 		"enricher": pc.Enricher, "coder": pc.Coder, "installer": pc.Installer,
-		"pentester": pc.Pentester,
+		"crawler": pc.Crawler,
 	}
 	for name, ac := range agents {
 		if ac == nil {
@@ -540,7 +540,7 @@ const EmptyProviderConfigRaw = `{
   "enricher": {},
   "coder": {},
   "installer": {},
-  "pentester": {}
+  "crawler": {}
 }`
 
 func LoadConfig(configPath string, defaultOptions []llms.CallOption) (*ProviderConfig, error) {
@@ -1148,8 +1148,8 @@ func (pc *ProviderConfig) GetOptionsForType(optType ProviderOptionsType) []llms.
 		agentConfig = pc.Coder
 	case OptionsTypeInstaller:
 		agentConfig = pc.Installer
-	case OptionsTypePentester:
-		agentConfig = pc.Pentester
+	case OptionsTypeCrawler:
+		agentConfig = pc.Crawler
 	default:
 		return nil
 	}
@@ -1210,8 +1210,8 @@ func (pc *ProviderConfig) AgentConfigForType(optType ProviderOptionsType) *Agent
 		return pc.Coder
 	case OptionsTypeInstaller:
 		return pc.Installer
-	case OptionsTypePentester:
-		return pc.Pentester
+	case OptionsTypeCrawler:
+		return pc.Crawler
 	default:
 		return nil
 	}
@@ -1314,7 +1314,7 @@ func (pc *ProviderConfig) BuildOptionsMap() map[ProviderOptionsType][]llms.CallO
 		OptionsTypeEnricher:     pc.GetOptionsForType(OptionsTypeEnricher),
 		OptionsTypeCoder:        pc.GetOptionsForType(OptionsTypeCoder),
 		OptionsTypeInstaller:    pc.GetOptionsForType(OptionsTypeInstaller),
-		OptionsTypePentester:    pc.GetOptionsForType(OptionsTypePentester),
+		OptionsTypeCrawler:    pc.GetOptionsForType(OptionsTypeCrawler),
 	}
 
 	return options

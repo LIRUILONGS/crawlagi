@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"slices"
 
-	"pentagi/pkg/server/logger"
-	"pentagi/pkg/server/response"
+	"crawlagi/pkg/server/logger"
+	"crawlagi/pkg/server/response"
 
 	"github.com/gin-gonic/gin"
 	"github.com/vxcontrol/cloud/anonymizer"

@@ -2,7 +2,7 @@
 # Use via the custom LLM endpoint:
 #   LLM_SERVER_URL=https://api.orcarouter.ai/v1
 #   LLM_SERVER_KEY=sk-orca-...
-#   LLM_SERVER_CONFIG_PATH=/opt/pentagi/conf/orcarouter.provider.yml
+#   LLM_SERVER_CONFIG_PATH=/opt/crawlagi/conf/orcarouter.provider.yml
 # Model IDs are namespaced (e.g. openai/gpt-5.5); "orcarouter/auto" is a virtual
 # adaptive router. Prices are indicative - regenerate from https://www.orcarouter.ai/api/pricing.
 
@@ -117,7 +117,7 @@ installer:
     input: 0.3
     output: 2.5
 
-pentester:
+crawler:
   model: "openai/gpt-5.5"
   n: 1
   max_tokens: 6000

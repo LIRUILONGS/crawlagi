@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/pkg/graph/model"
-	"pentagi/pkg/server/update"
+	"crawlagi/pkg/graph/model"
+	"crawlagi/pkg/server/update"
 
 	"github.com/stretchr/testify/assert"
 )

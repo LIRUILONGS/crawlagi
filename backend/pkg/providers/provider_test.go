@@ -6,9 +6,9 @@ import (
 	"sync"
 	"testing"
 
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/providers/tester/mock"
-	"pentagi/pkg/templates"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/providers/tester/mock"
+	"crawlagi/pkg/templates"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

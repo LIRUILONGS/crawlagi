@@ -5,12 +5,12 @@ import (
 	"errors"
 	"fmt"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
-	"pentagi/pkg/graph/subscriptions"
-	"pentagi/pkg/observability/langfuse"
-	"pentagi/pkg/providers"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/graph/subscriptions"
+	"crawlagi/pkg/observability/langfuse"
+	"crawlagi/pkg/providers"
+	"crawlagi/pkg/tools"
 
 	"github.com/sirupsen/logrus"
 )
@@ -78,7 +78,7 @@ func tenantMeta(cfg *config.Config, md langfuse.Metadata) langfuse.Metadata {
 }
 
 // tenantUserID namespaces the Langfuse "user" dimension. Instances share the
-// seeded admin@pentagi.com account, so without this every tenant's traces would
+// seeded admin@crawlagi.com account, so without this every tenant's traces would
 // collapse onto one Langfuse user. Returns the address unchanged in
 // single-instance mode.
 func tenantUserID(cfg *config.Config, mail string) string {

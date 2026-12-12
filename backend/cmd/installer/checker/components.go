@@ -10,8 +10,8 @@ import (
 	"runtime"
 	"strings"
 
-	"pentagi/cmd/installer/cloud"
-	"pentagi/cmd/installer/wizard/logger"
+	"crawlagi/cmd/installer/cloud"
+	"crawlagi/cmd/installer/wizard/logger"
 
 	"github.com/moby/moby/client"
 	"github.com/vxcontrol/cloud/models"
@@ -19,14 +19,14 @@ import (
 
 // This file turns a running installation into the component list the update server is
 // asked about. The list has to be COMPLETE: the server answers only about what it was
-// told, so a component left out comes back as "nothing to report" — which reads exactly
+// told, so a component left out comes back as "nothing to report" —which reads exactly
 // like "up to date" and is the more dangerous of the two mistakes.
 
 // maxReportedComponents is the server-side ceiling on one request, and it IS the
 // contract's constant rather than a number that agrees with it today. A local literal
 // can only be wrong in two ways, and both are silent: too high and the service refuses
-// the whole request — losing the answer for every component, not just the ones past the
-// bound — too low and the tail is trimmed here while the service would have taken it.
+// the whole request —losing the answer for every component, not just the ones past the
+// bound —too low and the tail is trimmed here while the service would have taken it.
 //
 // The inventory is well under it, but the list grows with every stack, so the limit is
 // enforced before sending and what gets dropped is written to the log: a silently
@@ -56,8 +56,8 @@ var JaegerPluginBinaries = map[models.ArchType]string{
 // The table is explicit because nothing here can be derived. Four of the sixteen observed
 // components run in a container whose name is not the component's: postgres, clickhouse,
 // redis and minio all carry the `langfuse-` prefix of the stack that owns them. Guessing
-// the container from the component would silently drop those four — a name matching no
-// container is indistinguishable from a container that is not deployed — so the mapping
+// the container from the component would silently drop those four —a name matching no
+// container is indistinguishable from a container that is not deployed —so the mapping
 // lives in exactly one place, and TestComponents_ImageComponent_MatchesTheComposeContainersBothWays
 // keeps it honest against the compose files.
 type imageComponent struct {
@@ -68,8 +68,8 @@ type imageComponent struct {
 // The four groups below are also the order components are reported in, which is the order
 // the ceiling above cuts from: the stacks whose updates matter most come first.
 var (
-	pentagiImageComponents = []imageComponent{
-		{models.ComponentTypePentagi, PentagiContainerName},
+	crawlagiImageComponents = []imageComponent{
+		{models.ComponentTypePentagi, CrawlagiContainerName},
 		{models.ComponentTypeScraper, ScraperContainerName},
 		{models.ComponentTypePgvector, PgvectorContainerName},
 		// Last in its group on purpose: the ceiling cuts from the tail, and an
@@ -122,7 +122,7 @@ func (g stackGate) isExternal() bool { return g.external }
 //
 // Anything that cannot be described completely is left out rather than guessed at: a
 // component with an unknown architecture, or an image the daemon will not describe, would
-// fail the contract's validation and take the whole request down with it — costing the
+// fail the contract's validation and take the whole request down with it —costing the
 // answer for every other component too.
 // reportedComponents is what one update check says about this machine. Images and
 // files are separate all the way through: an image is identified by a registry
@@ -137,10 +137,10 @@ func (r reportedComponents) total() int { return len(r.images) + len(r.files) }
 func (h *defaultCheckHandler) gatherComponents(ctx context.Context, c *CheckResult) reportedComponents {
 	var reported reportedComponents
 
-	// The pentagi stack is always reported: it is the product itself, with no external
+	// The crawlagi stack is always reported: it is the product itself, with no external
 	// alternative to point at.
 	reported.images = append(reported.images,
-		h.imageComponents(ctx, pentagiImageComponents, stackGate{connected: true})...)
+		h.imageComponents(ctx, crawlagiImageComponents, stackGate{connected: true})...)
 
 	if worker := h.workerComponent(ctx, c); worker != nil {
 		reported.images = append(reported.images, *worker)
@@ -164,7 +164,7 @@ func (h *defaultCheckHandler) gatherComponents(ctx context.Context, c *CheckResu
 // enforceComponentLimit trims the report to what the server accepts, naming what it
 // dropped.
 //
-// The limit is on the SUM of both lists — that is how the server counts it, and
+// The limit is on the SUM of both lists —that is how the server counts it, and
 // bounding each separately would build a request the server rejects whole.
 func (h *defaultCheckHandler) enforceComponentLimit(reported reportedComponents) reportedComponents {
 	if reported.total() <= maxReportedComponents {
@@ -173,7 +173,7 @@ func (h *defaultCheckHandler) enforceComponentLimit(reported reportedComponents)
 
 	var dropped []string
 	// Files are trimmed first only if images alone already fill the budget; otherwise
-	// the tail of the files is what goes, so the images — which are the product — keep
+	// the tail of the files is what goes, so the images —which are the product —keep
 	// their slots.
 	if len(reported.images) > maxReportedComponents {
 		for _, component := range reported.images[maxReportedComponents:] {
@@ -292,8 +292,8 @@ func (h *defaultCheckHandler) describeContainerImage(
 }
 
 // imageReference splits a container's image reference into the pair the server
-// matches on — repository as compose spells it, with the registry prefix and the
-// implicit "library/" removed — and reports whether it can be named at all.
+// matches on —repository as compose spells it, with the registry prefix and the
+// implicit "library/" removed —and reports whether it can be named at all.
 //
 // A reference that cannot be named has no channel to resolve, so the component is
 // dropped rather than sent incomplete: an update is the newest image UNDER a
@@ -301,7 +301,7 @@ func (h *defaultCheckHandler) describeContainerImage(
 //
 // There is no tag default here because parseImageRef already applies the one
 // `docker pull` applies, and never returns an empty tag or an empty name for a
-// non-empty reference — it falls back to the whole original. So the only
+// non-empty reference —it falls back to the whole original. So the only
 // reference this rejects is the absent one, which is a container whose config
 // carries no image at all.
 func imageReference(reference string) (repository, tag string, ok bool) {
@@ -312,10 +312,10 @@ func imageReference(reference string) (repository, tag string, ok bool) {
 	return info.Name, info.Tag, true
 }
 
-// workerComponent describes the pentest worker image.
+// workerComponent describes the collection toolbox worker image.
 //
 // It has no container and no compose service: the image is pulled into the worker
-// environment on demand. What is reported is what is actually there — substituting the
+// environment on demand. What is reported is what is actually there —substituting the
 // built-in default would claim an image the machine may not have.
 func (h *defaultCheckHandler) workerComponent(ctx context.Context, c *CheckResult) *models.ImageComponentInfo {
 	if h.workerClient == nil || !c.WorkerImageExists {
@@ -363,7 +363,7 @@ func (h *defaultCheckHandler) workerComponent(ctx context.Context, c *CheckResul
 	return &component
 }
 
-// installerComponent describes the running installer binary — the one component that is a
+// installerComponent describes the running installer binary —the one component that is a
 // file on this host rather than an image, and so the only one whose os and arch are the
 // host's own.
 func (h *defaultCheckHandler) installerComponent() *models.FileComponentInfo {

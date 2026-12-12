@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
 
 	"github.com/vxcontrol/langchaingo/llms"
 )
@@ -40,7 +40,7 @@ func TestXai_DefaultToolRolesUseTheReplayedModelAndItsPrice(t *testing.T) {
 		pconfig.OptionsTypeSearcher,
 		pconfig.OptionsTypeCoder,
 		pconfig.OptionsTypeInstaller,
-		pconfig.OptionsTypePentester,
+		pconfig.OptionsTypeCrawler,
 	} {
 		options := llms.CallOptions{}
 		for _, option := range cfg.GetOptionsForType(role) {

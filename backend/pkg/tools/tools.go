@@ -14,16 +14,16 @@ import (
 	"sync"
 	"time"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
-	"pentagi/pkg/database/knowledge/limits"
-	"pentagi/pkg/database/knowledge/vectorstore"
-	"pentagi/pkg/docker"
-	"pentagi/pkg/flowfiles"
-	"pentagi/pkg/graph/model"
-	"pentagi/pkg/graphiti"
-	"pentagi/pkg/providers/embeddings"
-	"pentagi/pkg/schema"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/database/knowledge/limits"
+	"crawlagi/pkg/database/knowledge/vectorstore"
+	"crawlagi/pkg/docker"
+	"crawlagi/pkg/flowfiles"
+	"crawlagi/pkg/graph/model"
+	"crawlagi/pkg/graphiti"
+	"crawlagi/pkg/providers/embeddings"
+	"crawlagi/pkg/schema"
 
 	"github.com/moby/moby/client"
 	"github.com/sirupsen/logrus"
@@ -218,7 +218,7 @@ type AssistantExecutorConfig struct {
 	Coder       ExecutorHandler
 	Installer   ExecutorHandler
 	Memorist    ExecutorHandler
-	Pentester   ExecutorHandler
+	Crawler   ExecutorHandler
 	Searcher    ExecutorHandler
 	Summarizer  SummarizeHandler
 	FlowManager FlowManagerHandlers
@@ -241,7 +241,7 @@ type PrimaryExecutorConfig struct {
 	Coder      ExecutorHandler
 	Installer  ExecutorHandler
 	Memorist   ExecutorHandler
-	Pentester  ExecutorHandler
+	Crawler  ExecutorHandler
 	Searcher   ExecutorHandler
 	Summarizer SummarizeHandler
 }
@@ -267,7 +267,7 @@ type CoderExecutorConfig struct {
 	Summarizer SummarizeHandler
 }
 
-type PentesterExecutorConfig struct {
+type CrawlerExecutorConfig struct {
 	TaskID     *int64
 	SubtaskID  *int64
 	Adviser    ExecutorHandler
@@ -275,7 +275,7 @@ type PentesterExecutorConfig struct {
 	Installer  ExecutorHandler
 	Memorist   ExecutorHandler
 	Searcher   ExecutorHandler
-	HackResult ExecutorHandler
+	CollectResult ExecutorHandler
 	Summarizer SummarizeHandler
 }
 
@@ -344,7 +344,7 @@ type FlowToolsExecutor interface {
 	GetPrimaryExecutor(cfg PrimaryExecutorConfig) (ContextToolsExecutor, error)
 	GetInstallerExecutor(cfg InstallerExecutorConfig) (ContextToolsExecutor, error)
 	GetCoderExecutor(cfg CoderExecutorConfig) (ContextToolsExecutor, error)
-	GetPentesterExecutor(cfg PentesterExecutorConfig) (ContextToolsExecutor, error)
+	GetCrawlerExecutor(cfg CrawlerExecutorConfig) (ContextToolsExecutor, error)
 	GetSearcherExecutor(cfg SearcherExecutorConfig) (ContextToolsExecutor, error)
 	GetGeneratorExecutor(cfg GeneratorExecutorConfig) (ContextToolsExecutor, error)
 	GetRefinerExecutor(cfg RefinerExecutorConfig) (ContextToolsExecutor, error)
@@ -481,7 +481,7 @@ func (fte *flowToolsExecutor) SetGraphitiClient(client *graphiti.Client) {
 func (fte *flowToolsExecutor) Prepare(ctx context.Context) error {
 	if cnt, err := fte.db.GetFlowPrimaryContainer(ctx, fte.flowID); err == nil {
 		containerName := PrimaryTerminalName(fte.cfg.TenantPrefix(), fte.flowID)
-		// the stored status goes stale when the container is removed outside pentagi
+		// the stored status goes stale when the container is removed outside crawlagi
 		isProbed := cnt.Status == database.ContainerStatusRunning ||
 			cnt.Status == database.ContainerStatusFailed && cnt.LocalID.String != ""
 		if isProbed {
@@ -825,8 +825,8 @@ func (fte *flowToolsExecutor) GetAssistantExecutor(cfg AssistantExecutorConfig) 
 		return nil, fmt.Errorf("memorist handler is required")
 	}
 
-	if cfg.Pentester == nil {
-		return nil, fmt.Errorf("pentester handler is required")
+	if cfg.Crawler == nil {
+		return nil, fmt.Errorf("crawler handler is required")
 	}
 
 	if cfg.Searcher == nil {
@@ -875,14 +875,14 @@ func (fte *flowToolsExecutor) GetAssistantExecutor(cfg AssistantExecutorConfig) 
 			registryDefinitions[CoderToolName],
 			registryDefinitions[MaintenanceToolName],
 			registryDefinitions[MemoristToolName],
-			registryDefinitions[PentesterToolName],
+			registryDefinitions[CrawlerToolName],
 			registryDefinitions[SearchToolName],
 		)
 		handlers[AdviceToolName] = cfg.Adviser
 		handlers[CoderToolName] = cfg.Coder
 		handlers[MaintenanceToolName] = cfg.Installer
 		handlers[MemoristToolName] = cfg.Memorist
-		handlers[PentesterToolName] = cfg.Pentester
+		handlers[CrawlerToolName] = cfg.Crawler
 		handlers[SearchToolName] = cfg.Searcher
 	} else {
 		memory := NewMemoryTool(
@@ -1015,8 +1015,8 @@ func (fte *flowToolsExecutor) GetPrimaryExecutor(cfg PrimaryExecutorConfig) (Con
 		return nil, fmt.Errorf("memorist handler is required")
 	}
 
-	if cfg.Pentester == nil {
-		return nil, fmt.Errorf("pentester handler is required")
+	if cfg.Crawler == nil {
+		return nil, fmt.Errorf("crawler handler is required")
 	}
 
 	if cfg.Searcher == nil {
@@ -1040,7 +1040,7 @@ func (fte *flowToolsExecutor) GetPrimaryExecutor(cfg PrimaryExecutorConfig) (Con
 			registryDefinitions[CoderToolName],
 			registryDefinitions[MaintenanceToolName],
 			registryDefinitions[MemoristToolName],
-			registryDefinitions[PentesterToolName],
+			registryDefinitions[CrawlerToolName],
 			registryDefinitions[SearchToolName],
 		},
 		handlers: map[string]ExecutorHandler{
@@ -1049,7 +1049,7 @@ func (fte *flowToolsExecutor) GetPrimaryExecutor(cfg PrimaryExecutorConfig) (Con
 			CoderToolName:       cfg.Coder,
 			MaintenanceToolName: cfg.Installer,
 			MemoristToolName:    cfg.Memorist,
-			PentesterToolName:   cfg.Pentester,
+			CrawlerToolName:   cfg.Crawler,
 			SearchToolName:      cfg.Searcher,
 		},
 		barriers: map[string]struct{}{
@@ -1293,9 +1293,9 @@ func (fte *flowToolsExecutor) GetCoderExecutor(cfg CoderExecutorConfig) (Context
 	return ce, nil
 }
 
-func (fte *flowToolsExecutor) GetPentesterExecutor(cfg PentesterExecutorConfig) (ContextToolsExecutor, error) {
-	if cfg.HackResult == nil {
-		return nil, fmt.Errorf("hack result handler is required")
+func (fte *flowToolsExecutor) GetCrawlerExecutor(cfg CrawlerExecutorConfig) (ContextToolsExecutor, error) {
+	if cfg.CollectResult == nil {
+		return nil, fmt.Errorf("collect result handler is required")
 	}
 
 	if cfg.Adviser == nil {
@@ -1347,7 +1347,7 @@ func (fte *flowToolsExecutor) GetPentesterExecutor(cfg PentesterExecutorConfig) 
 		db:        fte.db,
 		store:     fte.store,
 		definitions: []llms.FunctionDefinition{
-			registryDefinitions[HackResultToolName],
+			registryDefinitions[CollectResultToolName],
 			registryDefinitions[AdviceToolName],
 			registryDefinitions[CoderToolName],
 			registryDefinitions[MaintenanceToolName],
@@ -1357,7 +1357,7 @@ func (fte *flowToolsExecutor) GetPentesterExecutor(cfg PentesterExecutorConfig) 
 			registryDefinitions[FileToolName],
 		},
 		handlers: map[string]ExecutorHandler{
-			HackResultToolName:  cfg.HackResult,
+			CollectResultToolName:  cfg.CollectResult,
 			AdviceToolName:      cfg.Adviser,
 			CoderToolName:       cfg.Coder,
 			MaintenanceToolName: cfg.Installer,
@@ -1367,7 +1367,7 @@ func (fte *flowToolsExecutor) GetPentesterExecutor(cfg PentesterExecutorConfig) 
 			FileToolName:        term.Handle,
 		},
 		barriers: map[string]struct{}{
-			HackResultToolName: {},
+			CollectResultToolName: {},
 		},
 		summarizer: cfg.Summarizer,
 	}
@@ -1386,6 +1386,12 @@ func (fte *flowToolsExecutor) GetPentesterExecutor(cfg PentesterExecutorConfig) 
 		ce.handlers[BrowserToolName] = browser.Handle
 	}
 
+	if crawlExec, err := newCrawlTool(fte.cfg); err == nil {
+		ce.definitions = append(ce.definitions, registryDefinitions[CrawlToolName])
+		ce.handlers[CrawlToolName] = crawlExec.Handle
+	} else {
+		logrus.WithContext(context.Background()).WithError(err).Warn("the crawl tool is unavailable")
+	}
 	guide := NewGuideTool(
 		fte.userID,
 		fte.flowID,

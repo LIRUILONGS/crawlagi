@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"pentagi/cmd/installer/cloud"
-	"pentagi/cmd/installer/state"
-	"pentagi/cmd/installer/wizard/logger"
+	"crawlagi/cmd/installer/cloud"
+	"crawlagi/cmd/installer/state"
+	"crawlagi/cmd/installer/wizard/logger"
 
 	"github.com/vxcontrol/cloud/models"
 )
@@ -158,7 +158,7 @@ type stackFlag struct {
 }
 
 var updateStackFlags = []stackFlag{
-	{models.ProductStackPentagi, func(c *CheckResult, v bool) { c.PentagiIsUpToDate = v }},
+	{models.ProductStackPentagi, func(c *CheckResult, v bool) { c.CrawlagiIsUpToDate = v }},
 	{models.ProductStackWorker, func(c *CheckResult, v bool) { c.WorkerIsUpToDate = v }},
 	{models.ProductStackInstaller, func(c *CheckResult, v bool) { c.InstallerIsUpToDate = v }},
 	{models.ProductStackGraphiti, func(c *CheckResult, v bool) { c.GraphitiIsUpToDate = v }},

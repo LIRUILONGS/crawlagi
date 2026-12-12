@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/templates"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/templates"
 
 	"github.com/vxcontrol/langchaingo/llms"
 	"github.com/vxcontrol/langchaingo/llms/streaming"

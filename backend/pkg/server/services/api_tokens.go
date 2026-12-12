@@ -4,12 +4,12 @@ import (
 	"errors"
 	"net/http"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/graph/subscriptions"
-	"pentagi/pkg/server/auth"
-	"pentagi/pkg/server/logger"
-	"pentagi/pkg/server/models"
-	"pentagi/pkg/server/response"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/graph/subscriptions"
+	"crawlagi/pkg/server/auth"
+	"crawlagi/pkg/server/logger"
+	"crawlagi/pkg/server/models"
+	"crawlagi/pkg/server/response"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jinzhu/gorm"

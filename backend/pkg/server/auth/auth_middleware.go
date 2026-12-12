@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"pentagi/pkg/server/models"
-	"pentagi/pkg/server/rdb"
-	"pentagi/pkg/server/response"
+	"crawlagi/pkg/server/models"
+	"crawlagi/pkg/server/rdb"
+	"crawlagi/pkg/server/response"
 
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
@@ -209,7 +209,7 @@ func (p *AuthMiddleware) tryUserCookieAuthentication(c *gin.Context) (authResult
 	return authResultOk, nil
 }
 
-const PrivilegeAutomation = "pentagi.automation"
+const PrivilegeAutomation = "crawlagi.automation"
 
 func (p *AuthMiddleware) tryProtoTokenAuthentication(c *gin.Context) (authResult, error) {
 	authHeader := c.Request.Header.Get("Authorization")

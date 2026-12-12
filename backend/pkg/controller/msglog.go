@@ -4,8 +4,8 @@ import (
 	"context"
 	"sync"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/graph/subscriptions"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/graph/subscriptions"
 )
 
 const defaultMaxMessageLength = 2048

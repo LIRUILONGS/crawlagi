@@ -109,7 +109,7 @@ installer:
     input: 0.15
     output: 0.6
 
-pentester:
+crawler:
   model: zai.glm-4.7-flash
   temperature: 1.0
   n: 1

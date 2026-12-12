@@ -4,12 +4,12 @@ import (
 	"net/http"
 	"slices"
 
-	"pentagi/pkg/providers"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/server/logger"
-	"pentagi/pkg/server/models"
-	"pentagi/pkg/server/response"
+	"crawlagi/pkg/providers"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/server/logger"
+	"crawlagi/pkg/server/models"
+	"crawlagi/pkg/server/response"
 
 	"github.com/gin-gonic/gin"
 )

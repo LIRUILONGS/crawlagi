@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/providers/embeddings"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/providers/embeddings"
 
 	"github.com/google/uuid"
 )

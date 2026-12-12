@@ -12,9 +12,9 @@ import (
 	"testing/synctest"
 	"time"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
-	"pentagi/pkg/tools/searchers"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/tools/searchers"
 )
 
 // webSearchLogRecorder stands in for the search log, keeping the last row; like the database, it refuses a done context.

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
 )
 
 // fakeFetcher scripts FetchMarkdown responses by URL.
@@ -214,11 +214,11 @@ func TestInternal_AppendSources_ListsEachSourceHostAsANumberedLink(t *testing.T)
 	}
 
 	got := appendSources("answer\n\n", []string{
-		"https://github.com/vxcontrol/pentagi",
+		"https://github.com/crawlagi/crawlagi",
 		"https://pentagi.com/get-started",
 	})
 	want := "answer\n\n### Sources\n\n" +
-		"1. [github.com](https://github.com/vxcontrol/pentagi)\n" +
+		"1. [github.com](https://github.com/crawlagi/crawlagi)\n" +
 		"2. [pentagi.com](https://pentagi.com/get-started)\n"
 	if got != want {
 		t.Errorf("appendSources = %q, want %q", got, want)

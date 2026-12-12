@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/tools"
 
 	"github.com/sirupsen/logrus"
 )

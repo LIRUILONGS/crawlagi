@@ -4,7 +4,7 @@ import (
 	"sort"
 	"testing"
 
-	"pentagi/pkg/templates"
+	"crawlagi/pkg/templates"
 )
 
 func TestTestdata_CreateDummyTemplateData_CoversEveryPromptVariable(t *testing.T) {

@@ -2,7 +2,7 @@ package tools
 
 import (
 	"maps"
-	"pentagi/pkg/database"
+	"crawlagi/pkg/database"
 
 	"github.com/invopop/jsonschema"
 	"github.com/vxcontrol/langchaingo/llms"
@@ -15,11 +15,12 @@ const (
 	MaintenanceResultToolName  = "maintenance_result"
 	CoderToolName              = "coder"
 	CodeResultToolName         = "code_result"
-	PentesterToolName          = "pentester"
-	HackResultToolName         = "hack_result"
+	CrawlerToolName          = "crawler"
+	CollectResultToolName         = "collect_result"
 	AdviceToolName             = "advice"
 	MemoristToolName           = "memorist"
 	MemoristResultToolName     = "memorist_result"
+	CrawlToolName              = "crawl"
 	BrowserToolName            = "browser"
 	GoogleToolName             = "google"
 	DuckDuckGoToolName         = "duckduckgo"
@@ -102,8 +103,9 @@ var toolsTypeMapping = map[string]ToolType{
 	MaintenanceResultToolName:  StoreAgentResultToolType,
 	CoderToolName:              AgentToolType,
 	CodeResultToolName:         StoreAgentResultToolType,
-	PentesterToolName:          AgentToolType,
-	HackResultToolName:         StoreAgentResultToolType,
+	CrawlerToolName:          AgentToolType,
+	CrawlToolName:              EnvironmentToolType,
+	CollectResultToolName:         StoreAgentResultToolType,
 	AdviceToolName:             AgentToolType,
 	MemoristToolName:           AgentToolType,
 	MemoristResultToolName:     StoreAgentResultToolType,
@@ -154,6 +156,7 @@ var allowedSummarizingToolsResult = []string{
 // Results later subtasks recall from memory; losing the search agent's findings degrades them silently.
 var allowedStoringInMemoryTools = []string{
 	TerminalToolName,
+	CrawlToolName,
 	FileToolName,
 	SearchToolName,
 	GoogleToolName,
@@ -167,7 +170,7 @@ var allowedStoringInMemoryTools = []string{
 	WebSearchToolName,
 	MaintenanceToolName,
 	CoderToolName,
-	PentesterToolName,
+	CrawlerToolName,
 	AdviceToolName,
 }
 
@@ -385,15 +388,20 @@ var registryDefinitions = map[string]llms.FunctionDefinition{
 		Description: "Send the code result to the user with execution status and fully detailed report about using the result",
 		Parameters:  reflector.Reflect(&CodeResult{}),
 	},
-	PentesterToolName: {
-		Name:        PentesterToolName,
-		Description: "Call to pentester team member to perform a penetration test or looking for vulnerabilities and weaknesses",
-		Parameters:  reflector.Reflect(&PentesterAction{}),
+	CrawlerToolName: {
+		Name:        CrawlerToolName,
+		Description: "Delegate to the crawler specialist: it walks the targets with crawl, reads pages with browser and returns a structured collection result",
+		Parameters:  reflector.Reflect(&CrawlerAction{}),
 	},
-	HackResultToolName: {
-		Name:        HackResultToolName,
-		Description: "Send the penetration test result to the user with detailed report",
-		Parameters:  reflector.Reflect(&HackResult{}),
+	CollectResultToolName: {
+		Name:        CollectResultToolName,
+		Description: "Finish the collection subtask: a structured payload with the pages kept, the keywords and their hot signals, and the evidence",
+		Parameters:  reflector.Reflect(&CollectResult{}),
+	},
+	CrawlToolName: {
+		Name:        CrawlToolName,
+		Description: "Walk a site inside a hard budget: breadth-first, same-host by default, robots-aware, one request at a time. Returns the pages it kept and every URL it skipped with a reason. Use it to discover what a site exposes; use browser to read one known URL.",
+		Parameters:  reflector.Reflect(&CrawlAction{}),
 	},
 	AdviceToolName: {
 		Name:        AdviceToolName,

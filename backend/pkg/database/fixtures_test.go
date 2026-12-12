@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/migrations"
+	"crawlagi/migrations"
 
 	_ "github.com/lib/pq"
 	"github.com/pressly/goose/v3"
@@ -19,9 +19,9 @@ import (
 func openSchema(t *testing.T) *sql.DB {
 	t.Helper()
 
-	dsn := os.Getenv("PENTAGI_TEST_DSN")
+	dsn := os.Getenv("CRAWLAGI_TEST_DSN")
 	if dsn == "" {
-		t.Fatal("PENTAGI_TEST_DSN is unset; this tier needs a postgres to prove anything")
+		t.Fatal("CRAWLAGI_TEST_DSN is unset; this tier needs a postgres to prove anything")
 	}
 
 	db, err := sql.Open("postgres", dsn)

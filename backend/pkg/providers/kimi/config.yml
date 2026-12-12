@@ -2,7 +2,7 @@
 #
 # Strategy: kimi-k2.6 for utility/orchestration, kimi-k2.7-code-highspeed for the
 # primary/assistant loop, kimi-k3 (always-thinking flagship) for advice, and
-# kimi-k2.7-code for generator/refiner/coder/pentester.
+# kimi-k2.7-code for generator/refiner/coder/crawler.
 #
 # Thinking is expressed through the reasoning block, not extra_body: utility kimi-k2.6
 # agents set reasoning.mode "off" (langchaingo emits thinking.type=disabled), kimi-k3
@@ -209,7 +209,7 @@ installer:
     output: 4.00
     cache_read: 0.16
 
-pentester:
+crawler:
   model: kimi-k2.7-code
   temperature: 1.0
   top_p: 0.95

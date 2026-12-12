@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/observability/langfuse"
-	"pentagi/pkg/system"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/observability/langfuse"
+	"crawlagi/pkg/system"
 
 	"github.com/sirupsen/logrus"
 )
@@ -118,7 +118,7 @@ func (s *searxng) search(ctx context.Context, query string, maxResults int) (str
 		return "", Fatal(fmt.Errorf("failed to create request: %w", err))
 	}
 
-	req.Header.Set("User-Agent", "PentAGI/1.0")
+	req.Header.Set("User-Agent", "CrawlAGI/1.0")
 
 	resp, err := client.Do(req)
 	if err != nil {

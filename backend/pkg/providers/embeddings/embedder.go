@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"strings"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/observability/langfuse"
-	"pentagi/pkg/system"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/observability/langfuse"
+	"crawlagi/pkg/system"
 
 	"github.com/vxcontrol/langchaingo/embeddings"
 	"github.com/vxcontrol/langchaingo/embeddings/huggingface"

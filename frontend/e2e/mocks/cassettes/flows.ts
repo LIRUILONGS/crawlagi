@@ -266,7 +266,7 @@ const TABS_TASK = entity('Task', {
 
 const TABS_AGENT_LOG = entity('AgentLog', {
     createdAt: T,
-    executor: AgentType.Pentester,
+    executor: AgentType.Crawler,
     flowId: '5',
     id: '41',
     initiator: AgentType.Adviser,
@@ -282,7 +282,7 @@ const TABS_SEARCH_LOG = entity('SearchLog', {
     executor: AgentType.Searcher,
     flowId: '5',
     id: '51',
-    initiator: AgentType.Pentester,
+    initiator: AgentType.Crawler,
     query: 'E2E search for the CVE',
     result: 'Found relevant advisories',
     subtaskId: null,
@@ -296,7 +296,7 @@ const TABS_VECTOR_LOG = entity('VectorStoreLog', {
     filter: '{}',
     flowId: '5',
     id: '61',
-    initiator: AgentType.Pentester,
+    initiator: AgentType.Crawler,
     query: 'E2E recall prior findings',
     result: 'Recalled 3 memories',
     subtaskId: null,
@@ -405,13 +405,13 @@ const flowUsage: UsageStatsFragmentFragment = entity('UsageStats', {
 const usageStatsByFlow: ResultOf<typeof UsageStatsByFlowDocument> = { usageStatsByFlow: flowUsage };
 
 const usageStatsByAgentTypeForFlow: ResultOf<typeof UsageStatsByAgentTypeForFlowDocument> = {
-    usageStatsByAgentTypeForFlow: [entity('AgentTypeUsageStats', { agentType: AgentType.Pentester, stats: flowUsage })],
+    usageStatsByAgentTypeForFlow: [entity('AgentTypeUsageStats', { agentType: AgentType.Crawler, stats: flowUsage })],
 };
 
 const usageStatsByModelAgentsForFlow: ResultOf<typeof UsageStatsByModelAgentsForFlowDocument> = {
     usageStatsByModelAgentsForFlow: [
         entity('ModelAgentsUsageStats', {
-            agentTypes: [AgentType.Pentester],
+            agentTypes: [AgentType.Crawler],
             model: 'e2e-model',
             provider: 'e2e-provider',
             stats: flowUsage,
@@ -471,7 +471,7 @@ export const livePanelsCassette = (): Cassette =>
                         streamedFrame({
                             agentLogAdded: entity('AgentLog', {
                                 createdAt: T,
-                                executor: AgentType.Pentester,
+                                executor: AgentType.Crawler,
                                 flowId: '5',
                                 id: '42',
                                 initiator: AgentType.Adviser,
@@ -531,7 +531,7 @@ export const livePanelsCassette = (): Cassette =>
                                 executor: AgentType.Searcher,
                                 flowId: '5',
                                 id: '52',
-                                initiator: AgentType.Pentester,
+                                initiator: AgentType.Crawler,
                                 query: STREAMED.search,
                                 result: 'Streamed advisories',
                                 subtaskId: null,
@@ -593,7 +593,7 @@ export const livePanelsCassette = (): Cassette =>
                                 filter: '{}',
                                 flowId: '5',
                                 id: '62',
-                                initiator: AgentType.Pentester,
+                                initiator: AgentType.Crawler,
                                 query: STREAMED.vector,
                                 result: 'Streamed recall complete',
                                 subtaskId: null,

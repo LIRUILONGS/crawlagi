@@ -152,7 +152,7 @@ installer:
     cache_read: 0.2
     cache_write: 2.5
 
-pentester:
+crawler:
   model: claude-sonnet-5
   temperature: 1.0
   n: 1

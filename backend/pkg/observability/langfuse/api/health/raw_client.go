@@ -3,11 +3,11 @@
 package health
 
 import (
-    internal "pentagi/pkg/observability/langfuse/api/internal"
-    core "pentagi/pkg/observability/langfuse/api/core"
+    internal "crawlagi/pkg/observability/langfuse/api/internal"
+    core "crawlagi/pkg/observability/langfuse/api/core"
     context "context"
-    option "pentagi/pkg/observability/langfuse/api/option"
-    api "pentagi/pkg/observability/langfuse/api"
+    option "crawlagi/pkg/observability/langfuse/api/option"
+    api "crawlagi/pkg/observability/langfuse/api"
     http "net/http"
 )
 

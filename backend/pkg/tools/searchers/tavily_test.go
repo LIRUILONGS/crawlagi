@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
 )
 
 func TestTavily_Handle_PostsTheSearchAndReturnsItsOutcome(t *testing.T) {

@@ -12,10 +12,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/database/converter"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database/converter"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

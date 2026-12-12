@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"pentagi/pkg/cast"
+	"crawlagi/pkg/cast"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -1061,7 +1061,7 @@ func TestChainSummary_SummarizeChain_CarriesHistoryWithinBudgetOverALongConversa
 				MaxQASections: 10, MaxQABytes: 65536, KeepQASections: 1,
 			},
 			start: []llms.MessageContent{
-				*chainSummaryMsg(llms.ChatMessageTypeSystem, "You are a pentester"),
+				*chainSummaryMsg(llms.ChatMessageTypeSystem, "You are a crawler"),
 				*chainSummaryMsg(llms.ChatMessageTypeHuman, "Next task 0"),
 			},
 			steps: agent,

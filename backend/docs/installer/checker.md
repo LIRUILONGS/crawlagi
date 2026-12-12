@@ -2,7 +2,7 @@
 
 ## Overview
 
-The `checker` package is responsible for gathering system facts and verifying installation prerequisites for PentAGI. It performs comprehensive system analysis to determine the current state of the installation and what operations are available.
+The `checker` package is responsible for gathering system facts and verifying installation prerequisites for CrawlAGI. It performs comprehensive system analysis to determine the current state of the installation and what operations are available.
 
 ## Architecture
 
@@ -17,7 +17,7 @@ The `checker` package is responsible for gathering system facts and verifying in
 
 #### CheckResult Structure
 Central data structure that holds all system check results:
-- Installation status for each component (PentAGI, Graphiti, Langfuse, Observability)
+- Installation status for each component (CrawlAGI, Graphiti, Langfuse, Observability)
 - System resource availability (CPU, memory, disk)
 - Docker environment status
 - Network connectivity status
@@ -36,7 +36,7 @@ type CheckHandler interface {
     GatherAllInfo(ctx context.Context, c *CheckResult) error
     GatherDockerInfo(ctx context.Context, c *CheckResult) error
     GatherWorkerInfo(ctx context.Context, c *CheckResult) error
-    GatherPentagiInfo(ctx context.Context, c *CheckResult) error
+    GatherCrawlagiInfo(ctx context.Context, c *CheckResult) error
     GatherGraphitiInfo(ctx context.Context, c *CheckResult) error
     GatherLangfuseInfo(ctx context.Context, c *CheckResult) error
     GatherObservabilityInfo(ctx context.Context, c *CheckResult) error
@@ -57,14 +57,14 @@ type CheckHandler interface {
 ### 2. Component Installation Checks
 - **File Existence**: Verifies presence of docker-compose files
 - **Container Status**: Checks if containers exist and their running state
-- **Script Installation**: Verifies PentAGI CLI script in /usr/local/bin
+- **Script Installation**: Verifies CrawlAGI CLI script in /usr/local/bin
 
 ### 3. System Resource Checks
 - **Write Permissions**: Verifies write access to configuration directory
 - **CPU**: Minimum 2 CPU cores required
 - **Memory**: Dynamic calculation based on components to be installed
   - Base: 0.5GB free
-  - PentAGI: +0.5GB
+  - CrawlAGI: +0.5GB
   - Graphiti: +2GB
   - Langfuse: +1.5GB
   - Observability: +1.5GB
@@ -81,24 +81,24 @@ Three-tier verification process:
 
 #### Restricted Network Troubleshooting
 
-The current checker validates Docker Hub reachability by resolving `docker.io`, making an HTTPS connectivity check, and — when both Docker clients are available — attempting a pull of `debian:latest` (the default of `DOCKER_DEFAULT_IMAGE`, used here only as a small reachability probe — the pentest worker image `vxcontrol/kali-linux` is not pulled by this check). This means the installer can fail network validation even when the host has general internet access but Docker itself is not configured for the target network.
+The current checker validates Docker Hub reachability by resolving `docker.io`, making an HTTPS connectivity check, and — when both Docker clients are available — attempting a pull of `debian:latest` (the default of `DOCKER_DEFAULT_IMAGE`, used here only as a small reachability probe — the pentest worker image `crawlagi/toolbox:latest` is not pulled by this check). This means the installer can fail network validation even when the host has general internet access but Docker itself is not configured for the target network.
 
 Recommended remediation order:
 
 1. Confirm general internet access and DNS resolution for `docker.io`
-2. If your environment requires an outbound proxy for installer or PentAGI HTTP traffic, set the `PROXY_URL` environment variable. To route Docker image pulls through a proxy, configure the Docker daemon or Docker Desktop proxy separately — Docker does not use `PROXY_URL` for registry access.
+2. If your environment requires an outbound proxy for installer or CrawlAGI HTTP traffic, set the `PROXY_URL` environment variable. To route Docker image pulls through a proxy, configure the Docker daemon or Docker Desktop proxy separately — Docker does not use `PROXY_URL` for registry access.
 3. If Docker Hub is blocked or rate-limited, configure an organization-approved Docker registry mirror or registry proxy at the Docker daemon / Docker Desktop level
 4. Restart Docker and rerun the installer checks
 
-PentAGI variables such as `PENTAGI_IMAGE`, `DOCKER_DEFAULT_IMAGE`, and `DOCKER_DEFAULT_IMAGE_FOR_PENTEST` do not replace Docker daemon registry configuration. They only influence the PentAGI application image or worker image selection after Docker is already able to pull the required images. Note that the main Compose stack already includes a service from `quay.io` (`postgres-exporter`), the optional observability stack includes an image from `gcr.io`, and the optional Langfuse stack includes one from `cgr.dev` (`minio`). A Docker Hub mirror alone is therefore not sufficient for a full deployment — those registries also need to be reachable or individually mirrored.
+CrawlAGI variables such as `CRAWLAGI_IMAGE`, `DOCKER_DEFAULT_IMAGE`, and `DOCKER_DEFAULT_IMAGE_FOR_PENTEST` do not replace Docker daemon registry configuration. They only influence the CrawlAGI application image or worker image selection after Docker is already able to pull the required images. Note that the main Compose stack already includes a service from `quay.io` (`postgres-exporter`), the optional observability stack includes an image from `gcr.io`, and the optional Langfuse stack includes one from `cgr.dev` (`minio`). A Docker Hub mirror alone is therefore not sufficient for a full deployment — those registries also need to be reachable or individually mirrored.
 
 See Docker's official documentation for [registry mirrors](https://docs.docker.com/docker-hub/image-library/mirror/) and [daemon proxy configuration](https://docs.docker.com/engine/daemon/proxy/).
 
 ### 5. Update Availability Checks
 
-`GatherUpdatesInfo` (`checker/updates.go`) asks the PentAGI Cloud API what is available for this installation. It never fails the surrounding gather: a check that cannot be made is a fact *about* the installation, recorded in the result, not a reason to throw away everything else the checker learned.
+`GatherUpdatesInfo` (`checker/updates.go`) asks the CrawlAGI Cloud API what is available for this installation. It never fails the surrounding gather: a check that cannot be made is a fact *about* the installation, recorded in the result, not a reason to throw away everything else the checker learned.
 
-The call goes to `https://update.pentagi.com` (`UPDATE_SERVER_HOST` overrides the host) through the installer's own `PROXY_URL`, and carries `LICENSE_KEY` when it is present and holds up. A key that does not hold up is deliberately **not** fatal — the check runs without it and the reason is written to the log, because otherwise the only symptom is a tier the user did not expect. `UPDATE_STRATEGY` selects the release channel (`preview` by default, also `stable` and `nightly`); an unrecognised value falls back to `preview` with a warning rather than failing the check, since a typo should not leave an installation unable to learn about security updates. The default is `preview` because `stable` measures the answer against curated releases, and a stack with no published release is then offered nothing at all — which reads as "no updates exist" when it means "no releases are published for this yet".
+The call goes to `https://update.crawlagi.local` (`UPDATE_SERVER_HOST` overrides the host) through the installer's own `PROXY_URL`, and carries `LICENSE_KEY` when it is present and holds up. A key that does not hold up is deliberately **not** fatal — the check runs without it and the reason is written to the log, because otherwise the only symptom is a tier the user did not expect. `UPDATE_STRATEGY` selects the release channel (`preview` by default, also `stable` and `nightly`); an unrecognised value falls back to `preview` with a warning rather than failing the check, since a typo should not leave an installation unable to learn about security updates. The default is `preview` because `stable` measures the answer against curated releases, and a stack with no published release is then offered nothing at all — which reads as "no updates exist" when it means "no releases are published for this yet".
 
 #### Facts are gathered per component, not per stack
 
@@ -126,7 +126,7 @@ Digests are sent as **bare lowercase hex, 64 characters, without the `sha256:` p
 
 #### The three components that are not compose containers
 
-- **Worker image.** It has no container and no compose service — it is pulled into the worker Docker environment on demand — so it is reported only when that environment is reachable and the image is actually present. What is reported is what is there, taken from `DOCKER_DEFAULT_IMAGE_FOR_PENTEST` (default `vxcontrol/kali-linux`); substituting the built-in default would claim an image the machine may not have. Status is always `installed`, because the image being present is the whole story. The image is authoritative about its own platform; the host architecture is used only as a fallback for a daemon that will not describe it, and if the result is still not a contract value the component is dropped.
+- **Worker image.** It has no container and no compose service — it is pulled into the worker Docker environment on demand — so it is reported only when that environment is reachable and the image is actually present. What is reported is what is there, taken from `DOCKER_DEFAULT_IMAGE_FOR_PENTEST` (default `crawlagi/toolbox:latest`); substituting the built-in default would claim an image the machine may not have. Status is always `installed`, because the image being present is the whole story. The image is authoritative about its own platform; the host architecture is used only as a fallback for a daemon that will not describe it, and if the result is still not a contract value the component is dropped.
 - **Installer binary.** The one component that is a file on *this* host, and therefore the only one whose `os`/`arch` are legitimately the host's own. It is reported with its normalised version and, when the executable path can be read, the sha256 of the running binary. The hash is a nice-to-have — installer builds are identified by version — so failing to read our own path does not drop the component. The request's top-level `installer_version` / `installer_os` / `installer_arch` describe the host for the same reason.
 - **Jaeger storage plugin** (`jaeger-clickhouse`). Reported as a **file** component, **once per architecture**, from `observability/jaeger/bin/jaeger-clickhouse-linux-amd64` and `…-arm64` relative to the directory the environment file lives in. Both are reported whatever the host is, because which one runs is decided *inside* the Jaeger container by the architecture of the Docker VM. Each is identified by the **sha256 of the file** and nothing else — the plugin ships without a version — with `os: linux`, because the binary runs in the container. A file that cannot be read is skipped; the two are emitted in a fixed order so two runs on the same machine produce the same request. The directory and file names are exported (`JaegerPluginDir`, `JaegerPluginBinaries`) so that the path the processor downloads into and the path reported here stay one table: if they drift, an update writes a file nothing reads.
 

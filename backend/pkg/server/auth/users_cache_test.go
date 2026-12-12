@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/pkg/server/models"
+	"crawlagi/pkg/server/models"
 
 	"github.com/jinzhu/gorm"
 	"github.com/stretchr/testify/assert"

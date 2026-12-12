@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"sync"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/graph/subscriptions"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/graph/subscriptions"
 )
 
 type FlowToolCallLogWorker interface {

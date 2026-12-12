@@ -73,7 +73,7 @@ var configAgentCallsCarryTools = map[ProviderOptionsType]bool{
 	OptionsTypeEnricher:     true,
 	OptionsTypeCoder:        true,
 	OptionsTypeInstaller:    true,
-	OptionsTypePentester:    true,
+	OptionsTypeCrawler:    true,
 }
 
 // configChatServer answers every chat completion, so an error from the door is a refusal raised before sending.
@@ -889,7 +889,7 @@ func TestConfig_PrepareAdaptiveCallOptions_AppendsTheAdaptiveOptionOnlyWhenAdapt
 func TestConfig_SetDefaultOptions_KeepsOneAgentsEffortOutOfAnother(t *testing.T) {
 	raw := []byte(`{
 		"simple": {"reasoning": {"mode": "adaptive", "effort": "low"}},
-		"pentester": {"reasoning": {"mode": "adaptive", "effort": "xhigh"}}
+		"crawler": {"reasoning": {"mode": "adaptive", "effort": "xhigh"}}
 	}`)
 
 	defaults := []llms.CallOption{
@@ -909,12 +909,12 @@ func TestConfig_SetDefaultOptions_KeepsOneAgentsEffortOutOfAnother(t *testing.T)
 
 	_, simple := pc.PrepareAdaptiveCallOptions(
 		context.Background(), nil, OptionsTypeSimple, pc.GetOptionsForType(OptionsTypeSimple))
-	_, pentester := pc.PrepareAdaptiveCallOptions(
-		context.Background(), nil, OptionsTypePentester, pc.GetOptionsForType(OptionsTypePentester))
+	_, crawler := pc.PrepareAdaptiveCallOptions(
+		context.Background(), nil, OptionsTypeCrawler, pc.GetOptionsForType(OptionsTypeCrawler))
 
-	require.NotNil(t, configResolve(pentester).Reasoning)
+	require.NotNil(t, configResolve(crawler).Reasoning)
 	require.NotNil(t, configResolve(simple).Reasoning)
-	assert.Equal(t, llms.ReasoningXHigh, configResolve(pentester).Reasoning.Effort)
+	assert.Equal(t, llms.ReasoningXHigh, configResolve(crawler).Reasoning.Effort)
 	assert.Equal(t, llms.ReasoningLow, configResolve(simple).Reasoning.Effort,
 		"preparing another agent must not rewrite an already-prepared option slice")
 }

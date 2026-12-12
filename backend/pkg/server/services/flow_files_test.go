@@ -20,14 +20,14 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/docker"
-	"pentagi/pkg/flowfiles"
-	"pentagi/pkg/graph/model"
-	"pentagi/pkg/graph/subscriptions"
-	"pentagi/pkg/resources"
-	"pentagi/pkg/server/models"
-	"pentagi/pkg/version"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/docker"
+	"crawlagi/pkg/flowfiles"
+	"crawlagi/pkg/graph/model"
+	"crawlagi/pkg/graph/subscriptions"
+	"crawlagi/pkg/resources"
+	"crawlagi/pkg/server/models"
+	"crawlagi/pkg/version"
 
 	cerrdefs "github.com/containerd/errdefs"
 	"github.com/gin-gonic/gin"
@@ -97,7 +97,7 @@ func TestFlowFiles_ConvertContainerFiles_JoinsTheBasePathAndSortsByName(t *testi
 }
 
 func TestFlowFiles_PrimaryContainerName_NamesTheFlowsTerminal(t *testing.T) {
-	assert.Equal(t, "pentagi-terminal-42", primaryContainerName("", 42))
+	assert.Equal(t, "crawlagi-terminal-42", primaryContainerName("", 42))
 }
 
 func TestFlowFiles_SortFlowFiles_PutsTheNewestFirstAndBreaksTiesByName(t *testing.T) {

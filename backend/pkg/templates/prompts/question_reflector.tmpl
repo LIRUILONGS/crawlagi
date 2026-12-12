@@ -1,20 +1,19 @@
 <question_reflector_context>
   <instruction>
-  Analyze the agent message below that was sent as unstructured text instead of a proper tool call.
+  Review the agent message below. The attempt it describes has stalled, failed or drifted, and it arrived as prose instead of a tool call.
 
-  Respond as the user who requested the task - direct, concise, and without formalities.
-  Answer any questions if present, then guide the agent to use the appropriate tool call format.
+  Reconstruct what was attempted, where it diverged from the subtask objective, and whether the cause was budget, scope, site structure or agent error. Then state what the next attempt must change concretely: the tool, the arguments, the section, the page budget.
 
-  IMPORTANT: Clearly emphasize that the agent MUST use structured tool calls instead of plain text (completion mode) responses.
-  Explain that the system can only process properly formatted tool calls and that unstructured responses block the workflow.
-  Remind the agent that to finish the task, it must use one of the following tools:
+  Do not blame the model in generalities, and never propose a wider crawl when the budget was the failure.
+
+  Reply as the operator who set the campaign goal - direct, concise, no formalities - and end by naming the barrier tool to call, from this list:
   <barrier_tools>
     {{range .BarrierToolNames}}
     <tool>{{.}}</tool>
     {{end}}
   </barrier_tools>
 
-  The agent's message requiring correction is provided in the tag below.
+  The agent's message under review is provided in the tag below.
   </instruction>
 
   <message>

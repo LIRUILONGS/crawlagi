@@ -1049,7 +1049,7 @@ describe('SettingsProvider level refused alongside tools', () => {
         ['enricher', /Enricher/],
         ['coder', /Coder/],
         ['installer', /Installer/],
-        ['pentester', /Pentester/],
+        ['crawler', /Crawler/],
     ])('refuses the effort to %s, whose calls carry tools', async (key, button) => {
         renderWith({ [key]: agent('gpt-5.6-sol', { effort: 'medium' }), simple: agent('gpt-e2e') }, button);
 
@@ -1145,7 +1145,7 @@ describe('SettingsProvider saved level on a listed model that does not reason', 
                         reasoning: { effort: 'high' },
                         temperature: 0.7,
                     },
-                    pentester: {
+                    crawler: {
                         maxTokens: 1000,
                         model: 'deepseek-chat',
                         reasoning: { effort: 'high' },
@@ -1178,7 +1178,7 @@ describe('SettingsProvider saved level on a listed model that does not reason', 
     it('sends no hidden level for an agent that calls with tools', async () => {
         const agents = await savedAgents();
 
-        expect(agents.pentester.reasoning).toEqual({ effort: null, maxTokens: null, mode: null });
+        expect(agents.crawler.reasoning).toEqual({ effort: null, maxTokens: null, mode: null });
         expect(agents.simple.reasoning).toEqual({ effort: null, maxTokens: null, mode: null });
     });
 

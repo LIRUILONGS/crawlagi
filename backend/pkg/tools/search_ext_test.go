@@ -1,4 +1,4 @@
-// External: it drives the GraphQL resolver, and pentagi/pkg/graph depends on this package.
+// External: it drives the GraphQL resolver, and crawlagi/pkg/graph depends on this package.
 package tools_test
 
 import (
@@ -9,13 +9,13 @@ import (
 	"strings"
 	"testing"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/database/knowledge"
-	"pentagi/pkg/database/knowledge/limits"
-	"pentagi/pkg/graph"
-	"pentagi/pkg/graph/model"
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/database/knowledge"
+	"crawlagi/pkg/database/knowledge/limits"
+	"crawlagi/pkg/graph"
+	"crawlagi/pkg/graph/model"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/tools"
 
 	"github.com/sirupsen/logrus"
 	"github.com/vxcontrol/langchaingo/vectorstores/pgvector"

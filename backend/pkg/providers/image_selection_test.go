@@ -3,7 +3,7 @@ package providers
 import (
 	"testing"
 
-	"pentagi/pkg/config"
+	"crawlagi/pkg/config"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -12,14 +12,14 @@ func TestImageSelection_Resolve_FallsBackUnlessTheAnswerIsAnAllowedImage(t *test
 	t.Parallel()
 
 	kali := &config.Config{
-		DockerDefaultImageForPentest: "vxcontrol/kali-linux",
-		DockerAllowedImages:          "vxcontrol/kali-linux, debian:latest",
+		DockerDefaultImageForPentest: "crawlagi/toolbox:latest",
+		DockerAllowedImages:          "crawlagi/toolbox:latest, debian:latest",
 	}
 	private := &config.Config{
-		DockerDefaultImageForPentest: "vxcontrol/kali-linux",
+		DockerDefaultImageForPentest: "crawlagi/toolbox:latest",
 		DockerAllowedImages:          "registry.internal:5000/kali, docker.io/library/debian",
 	}
-	open := &config.Config{DockerDefaultImageForPentest: "vxcontrol/kali-linux"}
+	open := &config.Config{DockerDefaultImageForPentest: "crawlagi/toolbox:latest"}
 
 	tests := []struct {
 		name         string
@@ -30,22 +30,22 @@ func TestImageSelection_Resolve_FallsBackUnlessTheAnswerIsAnAllowedImage(t *test
 		rejected     bool
 	}{
 		{"a listed image passes", kali, "debian:latest", "debian:latest", "debian:latest", false},
-		{"a listed repository admits any tag", kali, "debian:latest", "vxcontrol/kali-linux:2026.1", "vxcontrol/kali-linux:2026.1", false},
-		{"an unlisted image falls back", kali, "debian:latest", "node:latest", "vxcontrol/kali-linux", true},
-		{"prose instead of a name falls back", kali, "debian:latest", "I would use kali linux here", "vxcontrol/kali-linux", true},
-		{"an empty answer falls back", kali, "debian:latest", "   ", "vxcontrol/kali-linux", true},
+		{"a listed repository admits any tag", kali, "debian:latest", "crawlagi/toolbox:latest:2026.1", "crawlagi/toolbox:latest:2026.1", false},
+		{"an unlisted image falls back", kali, "debian:latest", "node:latest", "crawlagi/toolbox:latest", true},
+		{"prose instead of a name falls back", kali, "debian:latest", "I would use kali linux here", "crawlagi/toolbox:latest", true},
+		{"an empty answer falls back", kali, "debian:latest", "   ", "crawlagi/toolbox:latest", true},
 		{"case and spacing are normalized", kali, "debian:latest", "  Debian:Latest\n", "debian:latest", false},
 		{"a repository behind a port admits its tags", private, "debian:latest", "registry.internal:5000/kali:2026.1", "registry.internal:5000/kali:2026.1", false},
 		{"the same repository untagged passes", private, "debian:latest", "registry.internal:5000/kali", "registry.internal:5000/kali", false},
 		{"a fully qualified entry admits the familiar name", private, "debian:latest", "debian:latest", "debian:latest", false},
-		{"another repository on the same registry falls back", private, "debian:latest", "registry.internal:5000/other:1", "vxcontrol/kali-linux", true},
+		{"another repository on the same registry falls back", private, "debian:latest", "registry.internal:5000/other:1", "crawlagi/toolbox:latest", true},
 		{
 			"an allow-list entry that is not an image reference admits nothing",
-			&config.Config{DockerDefaultImageForPentest: "vxcontrol/kali-linux", DockerAllowedImages: "Not An Image!"},
-			"debian:latest", "node:latest", "vxcontrol/kali-linux", true,
+			&config.Config{DockerDefaultImageForPentest: "crawlagi/toolbox:latest", DockerAllowedImages: "Not An Image!"},
+			"debian:latest", "node:latest", "crawlagi/toolbox:latest", true,
 		},
 		{"no allow-list admits any image", open, "debian:latest", "python:latest", "python:latest", false},
-		{"no allow-list still refuses what is not an image", open, "debian:latest", "not an image reference at all", "vxcontrol/kali-linux", true},
+		{"no allow-list still refuses what is not an image", open, "debian:latest", "not an image reference at all", "crawlagi/toolbox:latest", true},
 		{
 			"without a pentest image the default image is the fallback",
 			&config.Config{DockerAllowedImages: "debian:latest"},
@@ -75,9 +75,9 @@ func TestImageSelection_PentestImage_PrefersTheConfiguredImageToTheDefault(t *te
 	}{
 		{
 			name:         "a configured pentest image",
-			cfg:          &config.Config{DockerImageSelectionMode: ImageSelectionModeFixed, DockerDefaultImageForPentest: "vxcontrol/kali-linux"},
+			cfg:          &config.Config{DockerImageSelectionMode: ImageSelectionModeFixed, DockerDefaultImageForPentest: "crawlagi/toolbox:latest"},
 			defaultImage: "debian:latest",
-			want:         "vxcontrol/kali-linux",
+			want:         "crawlagi/toolbox:latest",
 		},
 		{
 			name:         "no pentest image falls back to the normalized default",
@@ -115,7 +115,7 @@ func TestImageSelection_SkipsModel_OnlyInFixedMode(t *testing.T) {
 
 			policy := newImagePolicy(&config.Config{
 				DockerImageSelectionMode:     tt.mode,
-				DockerDefaultImageForPentest: "vxcontrol/kali-linux",
+				DockerDefaultImageForPentest: "crawlagi/toolbox:latest",
 			}, "debian:latest")
 
 			assert.Equal(t, tt.want, policy.skipsModel())
@@ -135,8 +135,8 @@ func TestImageSelection_IsPentestImage_FollowsTheConfiguredImage(t *testing.T) {
 		want  bool
 	}{
 		{"a configured pentest image is recognised", "registry.example.com/security/hardened-kali:2026", hardened, true},
-		{"the built-in name does not win over configuration", "vxcontrol/kali-linux", hardened, false},
-		{"without configuration the built-in name applies", "vxcontrol/kali-linux:2026", nil, true},
+		{"the built-in name does not win over configuration", "crawlagi/toolbox:latest", hardened, false},
+		{"without configuration the built-in name applies", "crawlagi/toolbox:latest:2026", nil, true},
 	}
 
 	for _, tt := range tests {

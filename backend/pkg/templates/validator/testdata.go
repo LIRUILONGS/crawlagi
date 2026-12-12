@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"time"
 
-	"pentagi/pkg/cast"
-	"pentagi/pkg/csum"
-	"pentagi/pkg/database"
-	"pentagi/pkg/providers"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/cast"
+	"crawlagi/pkg/csum"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/providers"
+	"crawlagi/pkg/tools"
 )
 
 // CreateDummyTemplateData creates realistic test data that matches the actual data types used in production
@@ -27,7 +27,7 @@ func CreateDummyTemplateData() map[string]any {
 		// Tool names - exact values from tools package constants
 		"FinalyToolName":             tools.FinalyToolName,
 		"SearchToolName":             tools.SearchToolName,
-		"PentesterToolName":          tools.PentesterToolName,
+		"CrawlerToolName":          tools.CrawlerToolName,
 		"CoderToolName":              tools.CoderToolName,
 		"AdviceToolName":             tools.AdviceToolName,
 		"MemoristToolName":           tools.MemoristToolName,
@@ -51,7 +51,7 @@ func CreateDummyTemplateData() map[string]any {
 		"MemoristResultToolName":     tools.MemoristResultToolName,
 		"MaintenanceResultToolName":  tools.MaintenanceResultToolName,
 		"CodeResultToolName":         tools.CodeResultToolName,
-		"HackResultToolName":         tools.HackResultToolName,
+		"CollectResultToolName":         tools.CollectResultToolName,
 		"EnricherResultToolName":     tools.EnricherResultToolName,
 		"ReportResultToolName":       tools.ReportResultToolName,
 		"SubtaskListToolName":        tools.SubtaskListToolName,
@@ -74,7 +74,7 @@ func CreateDummyTemplateData() map[string]any {
 		"FlowManagerEnabled":   true,
 
 		// Docker and environment
-		"DockerImage": "vxcontrol/kali-linux:latest",
+		"DockerImage": "crawlagi/toolbox:latest:latest",
 		"Cwd":         "/workspace",
 		"ContainerPorts": `This container has the following ports which bind to the host:
 		* 0.0.0.0:8080 -> 8080/tcp (in container)
@@ -114,7 +114,7 @@ func CreateDummyTemplateData() map[string]any {
 
 		// Image and model selection
 		"DefaultImage":           "ubuntu:latest",
-		"DefaultImageForPentest": "vxcontrol/kali-linux:latest",
+		"DefaultImageForPentest": "crawlagi/toolbox:latest:latest",
 
 		// Database entities - using proper structures with correct types and all fields
 		"Task": database.Task{
@@ -312,7 +312,7 @@ func CreateDummyTemplateData() map[string]any {
 
 		// New variables for execution monitor and task planner
 		"SubtaskDescription": "Test subtask description for execution monitoring",
-		"AgentType":          "pentester",
+		"AgentType":          "crawler",
 		"AgentPrompt":        "Test agent system prompt",
 		"RecentMessages": []map[string]string{
 			{
@@ -333,7 +333,7 @@ func CreateDummyTemplateData() map[string]any {
 		"TaskQuestion":    "Test task question for planning",
 		"OriginalRequest": "Test original request for task assignment",
 		"ExecutionPlan":   "1. First step\n2. Second step\n3. Third step",
-		"InitiatorAgent":  database.MsgchainTypePentester,
+		"InitiatorAgent":  database.MsgchainTypeCrawler,
 	}
 }
 

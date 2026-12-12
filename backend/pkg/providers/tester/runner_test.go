@@ -15,15 +15,15 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/providers/custom"
-	"pentagi/pkg/providers/openai"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/providers/tester/cases"
-	"pentagi/pkg/providers/tester/mock"
-	"pentagi/pkg/templates"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/providers/custom"
+	"crawlagi/pkg/providers/openai"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/providers/tester/cases"
+	"crawlagi/pkg/providers/tester/mock"
+	"crawlagi/pkg/templates"
+	"crawlagi/pkg/tools"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -82,7 +82,7 @@ func TestRunner_GroupResults_FilesEachAgentsResultsUnderItsOwnField(t *testing.T
 			pconfig.OptionsTypeEnricher:     r.Enricher,
 			pconfig.OptionsTypeCoder:        r.Coder,
 			pconfig.OptionsTypeInstaller:    r.Installer,
-			pconfig.OptionsTypePentester:    r.Pentester,
+			pconfig.OptionsTypeCrawler:    r.Crawler,
 		}
 	}
 
@@ -270,7 +270,7 @@ func TestRunner_CollectTestRequests_BuildsARegistryCaseAfreshForEachAgent(t *tes
 func TestRunner_CollectTestRequests_BuildsTheFileEditCaseAfreshForEachAgent(t *testing.T) {
 	emptyRegistry := testerRegistry(t, "[]")
 	config := &testConfig{
-		agentTypes:     []pconfig.ProviderOptionsType{pconfig.OptionsTypePrimaryAgent, pconfig.OptionsTypeCoder, pconfig.OptionsTypePentester},
+		agentTypes:     []pconfig.ProviderOptionsType{pconfig.OptionsTypePrimaryAgent, pconfig.OptionsTypeCoder, pconfig.OptionsTypeCrawler},
 		groups:         []cases.TestGroup{cases.TestGroupAdvanced},
 		customRegistry: emptyRegistry,
 	}

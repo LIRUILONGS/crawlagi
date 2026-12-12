@@ -4,14 +4,14 @@ import (
 	"encoding/json"
 	"time"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/graph/model"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/providers/tester"
-	"pentagi/pkg/providers/tester/cases"
-	"pentagi/pkg/templates"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/graph/model"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/providers/tester"
+	"crawlagi/pkg/providers/tester/cases"
+	"crawlagi/pkg/templates"
+	"crawlagi/pkg/tools"
 
 	"github.com/vxcontrol/langchaingo/llms"
 	"github.com/vxcontrol/langchaingo/llms/reasoning"
@@ -393,7 +393,7 @@ func ConvertDefaultPrompts(prompts *templates.DefaultPrompts) *model.DefaultProm
 		Agents: &model.AgentsPrompts{
 			PrimaryAgent:  ConvertAgentPrompt(&prompts.AgentsPrompts.PrimaryAgent),
 			Assistant:     ConvertAgentPrompt(&prompts.AgentsPrompts.Assistant),
-			Pentester:     ConvertAgentPrompts(&prompts.AgentsPrompts.Pentester),
+			Crawler:     ConvertAgentPrompts(&prompts.AgentsPrompts.Crawler),
 			Coder:         ConvertAgentPrompts(&prompts.AgentsPrompts.Coder),
 			Installer:     ConvertAgentPrompts(&prompts.AgentsPrompts.Installer),
 			Searcher:      ConvertAgentPrompts(&prompts.AgentsPrompts.Searcher),
@@ -692,7 +692,7 @@ func ConvertProviderConfigToGqlModel(cfg *pconfig.ProviderConfig) *model.AgentsC
 		Enricher:     ConvertAgentConfigToGqlModel(cfg.Enricher),
 		Coder:        ConvertAgentConfigToGqlModel(cfg.Coder),
 		Installer:    ConvertAgentConfigToGqlModel(cfg.Installer),
-		Pentester:    ConvertAgentConfigToGqlModel(cfg.Pentester),
+		Crawler:    ConvertAgentConfigToGqlModel(cfg.Crawler),
 	}
 }
 
@@ -797,7 +797,7 @@ func ConvertAgentsConfigFromGqlModel(cfg *model.AgentsConfig) *pconfig.ProviderC
 		Enricher:     ConvertAgentConfigFromGqlModel(cfg.Enricher),
 		Coder:        ConvertAgentConfigFromGqlModel(cfg.Coder),
 		Installer:    ConvertAgentConfigFromGqlModel(cfg.Installer),
-		Pentester:    ConvertAgentConfigFromGqlModel(cfg.Pentester),
+		Crawler:    ConvertAgentConfigFromGqlModel(cfg.Crawler),
 	}
 
 	rawConfig, err := json.Marshal(pc)
@@ -954,7 +954,7 @@ func ConvertProviderTestResults(results tester.ProviderTestResults) *model.Provi
 		Enricher:     ConvertTestResults(results.Enricher),
 		Coder:        ConvertTestResults(results.Coder),
 		Installer:    ConvertTestResults(results.Installer),
-		Pentester:    ConvertTestResults(results.Pentester),
+		Crawler:    ConvertTestResults(results.Crawler),
 	}
 }
 

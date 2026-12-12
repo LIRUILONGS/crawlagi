@@ -10,10 +10,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/database/knowledge/limits"
-	"pentagi/pkg/flowfiles"
-	"pentagi/pkg/graph/model"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/database/knowledge/limits"
+	"crawlagi/pkg/flowfiles"
+	"crawlagi/pkg/graph/model"
 )
 
 // This file will not be regenerated automatically.

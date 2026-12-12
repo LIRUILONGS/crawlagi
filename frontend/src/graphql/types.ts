@@ -27,10 +27,10 @@ export enum AgentConfigType {
     Adviser = 'adviser',
     Assistant = 'assistant',
     Coder = 'coder',
+    Crawler = 'crawler',
     Enricher = 'enricher',
     Generator = 'generator',
     Installer = 'installer',
-    Pentester = 'pentester',
     PrimaryAgent = 'primary_agent',
     Refiner = 'refiner',
     Reflector = 'reflector',
@@ -43,11 +43,11 @@ export enum AgentType {
     Adviser = 'adviser',
     Assistant = 'assistant',
     Coder = 'coder',
+    Crawler = 'crawler',
     Enricher = 'enricher',
     Generator = 'generator',
     Installer = 'installer',
     Memorist = 'memorist',
-    Pentester = 'pentester',
     PrimaryAgent = 'primary_agent',
     Refiner = 'refiner',
     Reflector = 'reflector',
@@ -61,10 +61,10 @@ export type AgentsConfigInput = {
     adviser: AgentConfigInput;
     assistant: AgentConfigInput;
     coder: AgentConfigInput;
+    crawler: AgentConfigInput;
     enricher: AgentConfigInput;
     generator: AgentConfigInput;
     installer: AgentConfigInput;
-    pentester: AgentConfigInput;
     primaryAgent: AgentConfigInput;
     refiner: AgentConfigInput;
     reflector: AgentConfigInput;
@@ -156,6 +156,7 @@ export enum PromptType {
     Adviser = 'adviser',
     Assistant = 'assistant',
     Coder = 'coder',
+    Crawler = 'crawler',
     Enricher = 'enricher',
     ExecutionLogs = 'execution_logs',
     FlowDescriptor = 'flow_descriptor',
@@ -166,15 +167,14 @@ export enum PromptType {
     Installer = 'installer',
     LanguageChooser = 'language_chooser',
     Memorist = 'memorist',
-    Pentester = 'pentester',
     PrimaryAgent = 'primary_agent',
     QuestionAdviser = 'question_adviser',
     QuestionCoder = 'question_coder',
+    QuestionCrawler = 'question_crawler',
     QuestionEnricher = 'question_enricher',
     QuestionExecutionMonitor = 'question_execution_monitor',
     QuestionInstaller = 'question_installer',
     QuestionMemorist = 'question_memorist',
-    QuestionPentester = 'question_pentester',
     QuestionReflector = 'question_reflector',
     QuestionSearcher = 'question_searcher',
     QuestionTaskPlanner = 'question_task_planner',
@@ -521,7 +521,7 @@ export type ProviderTestResultFragmentFragment = {
     enricher: AgentTestResultFragmentFragment;
     coder: AgentTestResultFragmentFragment;
     installer: AgentTestResultFragmentFragment;
-    pentester: AgentTestResultFragmentFragment;
+    crawler: AgentTestResultFragmentFragment;
 };
 
 export type ModelConfigFragmentFragment = {
@@ -564,7 +564,7 @@ export type AgentsConfigFragmentFragment = {
     enricher: AgentConfigFragmentFragment;
     coder: AgentConfigFragmentFragment;
     installer: AgentConfigFragmentFragment;
-    pentester: AgentConfigFragmentFragment;
+    crawler: AgentConfigFragmentFragment;
 };
 
 export type AgentConfigFragmentFragment = {
@@ -811,7 +811,7 @@ export type SettingsPromptsQuery = {
             agents: {
                 primaryAgent: { system: DefaultPromptFragmentFragment };
                 assistant: { system: DefaultPromptFragmentFragment };
-                pentester: { system: DefaultPromptFragmentFragment; human: DefaultPromptFragmentFragment };
+                crawler: { system: DefaultPromptFragmentFragment; human: DefaultPromptFragmentFragment };
                 coder: { system: DefaultPromptFragmentFragment; human: DefaultPromptFragmentFragment };
                 installer: { system: DefaultPromptFragmentFragment; human: DefaultPromptFragmentFragment };
                 searcher: { system: DefaultPromptFragmentFragment; human: DefaultPromptFragmentFragment };
@@ -2118,7 +2118,7 @@ export const ProviderTestResultFragmentFragmentDoc = {
                     },
                     {
                         kind: 'Field',
-                        name: { kind: 'Name', value: 'pentester' },
+                        name: { kind: 'Name', value: 'crawler' },
                         selectionSet: {
                             kind: 'SelectionSet',
                             selections: [
@@ -2402,7 +2402,7 @@ export const AgentsConfigFragmentFragmentDoc = {
                     },
                     {
                         kind: 'Field',
-                        name: { kind: 'Name', value: 'pentester' },
+                        name: { kind: 'Name', value: 'crawler' },
                         selectionSet: {
                             kind: 'SelectionSet',
                             selections: [
@@ -2672,7 +2672,7 @@ export const ProviderConfigFragmentFragmentDoc = {
                     },
                     {
                         kind: 'Field',
-                        name: { kind: 'Name', value: 'pentester' },
+                        name: { kind: 'Name', value: 'crawler' },
                         selectionSet: {
                             kind: 'SelectionSet',
                             selections: [
@@ -4224,7 +4224,7 @@ export const SettingsProvidersDocument = {
                     },
                     {
                         kind: 'Field',
-                        name: { kind: 'Name', value: 'pentester' },
+                        name: { kind: 'Name', value: 'crawler' },
                         selectionSet: {
                             kind: 'SelectionSet',
                             selections: [
@@ -4384,7 +4384,7 @@ export const SettingsPromptsDocument = {
                                                         },
                                                         {
                                                             kind: 'Field',
-                                                            name: { kind: 'Name', value: 'pentester' },
+                                                            name: { kind: 'Name', value: 'crawler' },
                                                             selectionSet: {
                                                                 kind: 'SelectionSet',
                                                                 selections: [
@@ -8936,7 +8936,7 @@ export const TestProviderDocument = {
                     },
                     {
                         kind: 'Field',
-                        name: { kind: 'Name', value: 'pentester' },
+                        name: { kind: 'Name', value: 'crawler' },
                         selectionSet: {
                             kind: 'SelectionSet',
                             selections: [
@@ -9191,7 +9191,7 @@ export const CreateProviderDocument = {
                     },
                     {
                         kind: 'Field',
-                        name: { kind: 'Name', value: 'pentester' },
+                        name: { kind: 'Name', value: 'crawler' },
                         selectionSet: {
                             kind: 'SelectionSet',
                             selections: [
@@ -9468,7 +9468,7 @@ export const UpdateProviderDocument = {
                     },
                     {
                         kind: 'Field',
-                        name: { kind: 'Name', value: 'pentester' },
+                        name: { kind: 'Name', value: 'crawler' },
                         selectionSet: {
                             kind: 'SelectionSet',
                             selections: [
@@ -11715,7 +11715,7 @@ export const ProviderCreatedDocument = {
                     },
                     {
                         kind: 'Field',
-                        name: { kind: 'Name', value: 'pentester' },
+                        name: { kind: 'Name', value: 'crawler' },
                         selectionSet: {
                             kind: 'SelectionSet',
                             selections: [
@@ -11955,7 +11955,7 @@ export const ProviderUpdatedDocument = {
                     },
                     {
                         kind: 'Field',
-                        name: { kind: 'Name', value: 'pentester' },
+                        name: { kind: 'Name', value: 'crawler' },
                         selectionSet: {
                             kind: 'SelectionSet',
                             selections: [
@@ -12195,7 +12195,7 @@ export const ProviderDeletedDocument = {
                     },
                     {
                         kind: 'Field',
-                        name: { kind: 'Name', value: 'pentester' },
+                        name: { kind: 'Name', value: 'crawler' },
                         selectionSet: {
                             kind: 'SelectionSet',
                             selections: [

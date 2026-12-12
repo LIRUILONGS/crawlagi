@@ -147,7 +147,7 @@ installer:
     output: 0.60
     cache_read: 0.015
 
-pentester:
+crawler:
   model: mistral-large-latest
   temperature: 0.7
   top_p: 0.95

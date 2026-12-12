@@ -1,19 +1,19 @@
 volumes:
-  pentagi-data:
+  crawlagi-data:
     driver: local
-  pentagi-ssl:
+  crawlagi-ssl:
     driver: local
-  pentagi-ollama:
+  crawlagi-ollama:
     driver: local
   scraper-ssl:
     driver: local
-  pentagi-postgres-data:
+  crawlagi-postgres-data:
     driver: local
 
 networks:
-  pentagi-network:
+  crawlagi-network:
     driver: bridge
-    name: pentagi-network
+    name: crawlagi-network
   observability-network:
     driver: bridge
     name: observability-network
@@ -22,15 +22,15 @@ networks:
     name: langfuse-network
 
 services:
-  pentagi:
-    image: ${PENTAGI_IMAGE:-vxcontrol/pentagi:latest}
+  crawlagi:
+    image: ${CRAWLAGI_IMAGE:-crawlagi/crawlagi:latest}
     restart: unless-stopped
-    container_name: pentagi
-    hostname: pentagi
+    container_name: crawlagi
+    hostname: crawlagi
     expose:
       - 8443/tcp
     ports:
-      - ${PENTAGI_LISTEN_IP:-127.0.0.1}:${PENTAGI_LISTEN_PORT:-8443}:8443
+      - ${CRAWLAGI_LISTEN_IP:-127.0.0.1}:${CRAWLAGI_LISTEN_PORT:-8443}:8443
     depends_on:
       pgvector:
         condition: service_healthy
@@ -149,9 +149,6 @@ services:
       - NEO4J_USER=${NEO4J_USER:-}
       - NEO4J_PASSWORD=${NEO4J_PASSWORD:-}
       - NEO4J_DATABASE=${NEO4J_DATABASE:-}
-      - NEO4J_POLL_INTERVAL=${NEO4J_POLL_INTERVAL:-}
-      - NEO4J_IDLE_TIMEOUT=${NEO4J_IDLE_TIMEOUT:-}
-      - NEO4J_QUERIES_FILE=${NEO4J_QUERIES_FILE:-}
       - PUBLIC_URL=${PUBLIC_URL:-}
       - STATIC_DIR=${STATIC_DIR:-}
       - STATIC_URL=${STATIC_URL:-}
@@ -164,7 +161,7 @@ services:
       - OAUTH_GOOGLE_CLIENT_SECRET=${OAUTH_GOOGLE_CLIENT_SECRET:-}
       - OAUTH_GITHUB_CLIENT_ID=${OAUTH_GITHUB_CLIENT_ID:-}
       - OAUTH_GITHUB_CLIENT_SECRET=${OAUTH_GITHUB_CLIENT_SECRET:-}
-      - DATABASE_URL=postgres://${PENTAGI_POSTGRES_USER:-postgres}:${PENTAGI_POSTGRES_PASSWORD:-postgres}@pgvector:5432/${PENTAGI_POSTGRES_DB:-pentagidb}?sslmode=disable
+      - DATABASE_URL=postgres://${CRAWLAGI_POSTGRES_USER:-postgres}:${CRAWLAGI_POSTGRES_PASSWORD:-postgres}@pgvector:5432/${CRAWLAGI_POSTGRES_DB:-crawlagidb}?sslmode=disable
       - DATABASE_EXTENSIONS_SCHEMA=${DATABASE_EXTENSIONS_SCHEMA:-}
       - DATABASE_SEARCH_PATH_VIA_OPTIONS=${DATABASE_SEARCH_PATH_VIA_OPTIONS:-}
       - DATABASE_MAX_OPEN_CONNS=${DATABASE_MAX_OPEN_CONNS:-}
@@ -224,17 +221,17 @@ services:
         max-size: 50m
         max-file: "7"
     volumes:
-      - ${PENTAGI_DATA_DIR:-pentagi-data}:/opt/pentagi/data
-      - ${PENTAGI_SSL_DIR:-pentagi-ssl}:/opt/pentagi/ssl
-      - ${PENTAGI_OLLAMA_DIR:-pentagi-ollama}:/root/.ollama
-      - ${PENTAGI_DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
-      - ${PENTAGI_LLM_SERVER_CONFIG_PATH:-./example.custom.provider.yml}:/opt/pentagi/conf/custom.provider.yml
-      - ${PENTAGI_OLLAMA_SERVER_CONFIG_PATH:-./example.ollama.provider.yml}:/opt/pentagi/conf/ollama.provider.yml
-      - ${PENTAGI_BEDROCK_CONFIG_PATH:-./example.bedrock.provider.yml}:/opt/pentagi/conf/bedrock.provider.yml
-      - ${PENTAGI_DOCKER_CERT_PATH:-./docker-ssl}:/opt/pentagi/docker/ssl
+      - ${CRAWLAGI_DATA_DIR:-crawlagi-data}:/opt/crawlagi/data
+      - ${CRAWLAGI_SSL_DIR:-crawlagi-ssl}:/opt/crawlagi/ssl
+      - ${CRAWLAGI_OLLAMA_DIR:-crawlagi-ollama}:/root/.ollama
+      - ${CRAWLAGI_DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+      - ${CRAWLAGI_LLM_SERVER_CONFIG_PATH:-./example.custom.provider.yml}:/opt/crawlagi/conf/custom.provider.yml
+      - ${CRAWLAGI_OLLAMA_SERVER_CONFIG_PATH:-./example.ollama.provider.yml}:/opt/crawlagi/conf/ollama.provider.yml
+      - ${CRAWLAGI_BEDROCK_CONFIG_PATH:-./example.bedrock.provider.yml}:/opt/crawlagi/conf/bedrock.provider.yml
+      - ${CRAWLAGI_DOCKER_CERT_PATH:-./docker-ssl}:/opt/crawlagi/docker/ssl
     user: root:root # while using docker.sock
     networks:
-      - pentagi-network
+      - crawlagi-network
       - observability-network
       - langfuse-network
 
@@ -248,23 +245,23 @@ services:
     ports:
       - ${PGVECTOR_LISTEN_IP:-127.0.0.1}:${PGVECTOR_LISTEN_PORT:-5432}:5432
     environment:
-      POSTGRES_USER: ${PENTAGI_POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${PENTAGI_POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${PENTAGI_POSTGRES_DB:-pentagidb}
+      POSTGRES_USER: ${CRAWLAGI_POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${CRAWLAGI_POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${CRAWLAGI_POSTGRES_DB:-crawlagidb}
     logging:
       options:
         max-size: 50m
         max-file: "7"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${PENTAGI_POSTGRES_USER:-postgres}"]
+      test: ["CMD-SHELL", "pg_isready -U $${CRAWLAGI_POSTGRES_USER:-postgres}"]
       interval: 3s
       timeout: 3s
       retries: 10
       start_period: 5s
     volumes:
-      - pentagi-postgres-data:/var/lib/postgresql/data
+      - crawlagi-postgres-data:/var/lib/postgresql/data
     networks:
-      - pentagi-network
+      - crawlagi-network
 
   pgexporter:
     image: ${PGEXPORTER_IMAGE:-quay.io/prometheuscommunity/postgres-exporter:v0.16.0}
@@ -279,13 +276,13 @@ services:
     ports:
       - ${POSTGRES_EXPORTER_LISTEN_IP:-127.0.0.1}:${POSTGRES_EXPORTER_LISTEN_PORT:-9187}:9187
     environment:
-      - DATA_SOURCE_NAME=postgresql://${PENTAGI_POSTGRES_USER:-postgres}:${PENTAGI_POSTGRES_PASSWORD:-postgres}@pgvector:5432/${PENTAGI_POSTGRES_DB:-pentagidb}?sslmode=disable
+      - DATA_SOURCE_NAME=postgresql://${CRAWLAGI_POSTGRES_USER:-postgres}:${CRAWLAGI_POSTGRES_PASSWORD:-postgres}@pgvector:5432/${CRAWLAGI_POSTGRES_DB:-crawlagidb}?sslmode=disable
     logging:
       options:
         max-size: 50m
         max-file: "7"
     networks:
-      - pentagi-network
+      - crawlagi-network
 
   scraper:
     image: ${SCRAPER_IMAGE:-vxcontrol/scraper:latest}
@@ -307,5 +304,5 @@ services:
     volumes:
       - scraper-ssl:/usr/src/app/ssl
     networks:
-      - pentagi-network
+      - crawlagi-network
     shm_size: 2g

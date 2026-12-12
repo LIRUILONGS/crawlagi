@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
 
 	"github.com/vxcontrol/langchaingo/llms"
 )
@@ -79,7 +79,7 @@ func TestGemini_BundledRolesUseTheReplayedModelsAndPrices(t *testing.T) {
 		pconfig.OptionsTypeEnricher:     "gemini-3.1-flash-lite",
 		pconfig.OptionsTypeCoder:        "gemini-3.5-flash-lite",
 		pconfig.OptionsTypeInstaller:    "gemini-3.5-flash-lite",
-		pconfig.OptionsTypePentester:    "gemini-3.5-flash-lite",
+		pconfig.OptionsTypeCrawler:    "gemini-3.5-flash-lite",
 	}
 	if len(wantModels) != len(pconfig.AllAgentTypes) {
 		t.Fatalf("test covers %d bundled roles, want %d", len(wantModels), len(pconfig.AllAgentTypes))

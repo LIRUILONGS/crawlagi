@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"pentagi/pkg/config"
+	"crawlagi/pkg/config"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"pentagi/pkg/database"
-	"pentagi/pkg/graph/subscriptions"
-	"pentagi/pkg/providers"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/graph/subscriptions"
+	"crawlagi/pkg/providers"
 
 	lru "github.com/hashicorp/golang-lru/v2"
 	"github.com/vxcontrol/langchaingo/llms/reasoning"

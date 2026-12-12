@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"pentagi/pkg/database"
+	"crawlagi/pkg/database"
 )
 
 func TestRegistry_ToolType_StringNamesEveryType(t *testing.T) {
@@ -58,7 +58,7 @@ func TestRegistry_GetToolType_ClassifiesEachTool(t *testing.T) {
 		{name: "the search agent is an agent", toolName: SearchToolName, want: AgentToolType},
 		{name: "the maintenance agent is an agent", toolName: MaintenanceToolName, want: AgentToolType},
 		{name: "the coder is an agent", toolName: CoderToolName, want: AgentToolType},
-		{name: "the pentester is an agent", toolName: PentesterToolName, want: AgentToolType},
+		{name: "the crawler is an agent", toolName: CrawlerToolName, want: AgentToolType},
 		{name: "finishing is a barrier", toolName: FinalyToolName, want: BarrierToolType},
 		{name: "asking the user is a barrier", toolName: AskUserToolName, want: BarrierToolType},
 		{name: "reporting the code result stores an agent result", toolName: CodeResultToolName, want: StoreAgentResultToolType},

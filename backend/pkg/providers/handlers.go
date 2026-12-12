@@ -8,15 +8,15 @@ import (
 	"fmt"
 	"strings"
 
-	"pentagi/pkg/cast"
-	"pentagi/pkg/csum"
-	"pentagi/pkg/database"
-	"pentagi/pkg/docker"
-	obs "pentagi/pkg/observability"
-	"pentagi/pkg/observability/langfuse"
-	"pentagi/pkg/schema"
-	"pentagi/pkg/templates"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/cast"
+	"crawlagi/pkg/csum"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/docker"
+	obs "crawlagi/pkg/observability"
+	"crawlagi/pkg/observability/langfuse"
+	"crawlagi/pkg/schema"
+	"crawlagi/pkg/templates"
+	"crawlagi/pkg/tools"
 
 	"github.com/sirupsen/logrus"
 )
@@ -175,8 +175,8 @@ func (fp *flowProvider) GetAskAdviceHandler(ctx context.Context, taskID, subtask
 				"ExecutionContext":          executionContext,
 				"CurrentTime":               getCurrentTime(),
 				"FinalyToolName":            tools.FinalyToolName,
-				"PentesterToolName":         tools.PentesterToolName,
-				"HackResultToolName":        tools.HackResultToolName,
+				"CrawlerToolName":         tools.CrawlerToolName,
+				"CollectResultToolName":        tools.CollectResultToolName,
 				"CoderToolName":             tools.CoderToolName,
 				"CodeResultToolName":        tools.CodeResultToolName,
 				"MaintenanceToolName":       tools.MaintenanceToolName,
@@ -593,7 +593,7 @@ func (fp *flowProvider) GetMemoristHandler(ctx context.Context, taskID, subtaskI
 	}, nil
 }
 
-func (fp *flowProvider) GetPentesterHandler(ctx context.Context, taskID, subtaskID *int64) (tools.ExecutorHandler, error) {
+func (fp *flowProvider) GetCrawlerHandler(ctx context.Context, taskID, subtaskID *int64) (tools.ExecutorHandler, error) {
 	ptrTask, ptrSubtask, err := fp.getTaskAndSubtask(ctx, taskID, subtaskID)
 	if err != nil {
 		return nil, err
@@ -604,13 +604,14 @@ func (fp *flowProvider) GetPentesterHandler(ctx context.Context, taskID, subtask
 		return nil, fmt.Errorf("failed to get execution context: %w", err)
 	}
 
-	pentesterHandler := func(ctx context.Context, action tools.PentesterAction) (string, error) {
-		pentesterContext := map[string]map[string]any{
+	crawlerHandler := func(ctx context.Context, action tools.CrawlerAction) (string, error) {
+		crawlerContext := map[string]map[string]any{
 			"user": {
 				"Question": action.Question,
 			},
 			"system": {
-				"HackResultToolName":      tools.HackResultToolName,
+				"CollectResultToolName":      tools.CollectResultToolName,
+				"CrawlToolName":              tools.CrawlToolName,
 				"WebSearchToolName":       tools.WebSearchToolName,
 				"SearchGuideToolName":     tools.SearchGuideToolName,
 				"StoreGuideToolName":      tools.StoreGuideToolName,
@@ -637,62 +638,62 @@ func (fp *flowProvider) GetPentesterHandler(ctx context.Context, taskID, subtask
 			},
 		}
 
-		pentesterCtx, observation := obs.Observer.NewObservation(ctx)
-		pentesterEvaluator := observation.Evaluator(
-			langfuse.WithEvaluatorName("render pentester agent prompts"),
-			langfuse.WithEvaluatorInput(pentesterContext),
+		crawlerCtx, observation := obs.Observer.NewObservation(ctx)
+		crawlerEvaluator := observation.Evaluator(
+			langfuse.WithEvaluatorName("render crawler agent prompts"),
+			langfuse.WithEvaluatorInput(crawlerContext),
 			langfuse.WithEvaluatorMetadata(langfuse.Metadata{
-				"user_context":   pentesterContext["user"],
-				"system_context": pentesterContext["system"],
+				"user_context":   crawlerContext["user"],
+				"system_context": crawlerContext["system"],
 				"task":           ptrTask,
 				"subtask":        ptrSubtask,
 				"lang":           fp.language,
 			}),
 		)
 
-		userPentesterTmpl, err := fp.prompter.RenderTemplate(templates.PromptTypeQuestionPentester, pentesterContext["user"])
+		userCrawlerTmpl, err := fp.prompter.RenderTemplate(templates.PromptTypeQuestionCrawler, crawlerContext["user"])
 		if err != nil {
-			return "", wrapErrorEndEvaluatorSpan(pentesterCtx, pentesterEvaluator, "failed to get user pentester template", err)
+			return "", wrapErrorEndEvaluatorSpan(crawlerCtx, crawlerEvaluator, "failed to get user crawler template", err)
 		}
 
-		systemPentesterTmpl, err := fp.prompter.RenderTemplate(templates.PromptTypePentester, pentesterContext["system"])
+		systemCrawlerTmpl, err := fp.prompter.RenderTemplate(templates.PromptTypeCrawler, crawlerContext["system"])
 		if err != nil {
-			return "", wrapErrorEndEvaluatorSpan(pentesterCtx, pentesterEvaluator, "failed to get system pentester template", err)
+			return "", wrapErrorEndEvaluatorSpan(crawlerCtx, crawlerEvaluator, "failed to get system crawler template", err)
 		}
 
-		pentesterEvaluator.End(
+		crawlerEvaluator.End(
 			langfuse.WithEvaluatorOutput(map[string]any{
-				"user_template":   userPentesterTmpl,
-				"system_template": systemPentesterTmpl,
+				"user_template":   userCrawlerTmpl,
+				"system_template": systemCrawlerTmpl,
 			}),
 			langfuse.WithEvaluatorStatus("success"),
 			langfuse.WithEvaluatorLevel(langfuse.ObservationLevelDebug),
 		)
 
-		pentesterResult, err := fp.performPentester(ctx, taskID, subtaskID, systemPentesterTmpl, userPentesterTmpl, action.Question)
+		crawlerResult, err := fp.performCrawler(ctx, taskID, subtaskID, systemCrawlerTmpl, userCrawlerTmpl, action.Question)
 		if err != nil {
-			return "", wrapError(ctx, "failed to get pentester result", err)
+			return "", wrapError(ctx, "failed to get crawler result", err)
 		}
 
-		return pentesterResult, nil
+		return crawlerResult, nil
 	}
 
 	return func(ctx context.Context, name string, args json.RawMessage) (string, error) {
-		ctx, span := obs.Observer.NewSpan(ctx, obs.SpanKindInternal, "providers.flowProvider.getPentesterHandler")
+		ctx, span := obs.Observer.NewSpan(ctx, obs.SpanKindInternal, "providers.flowProvider.getCrawlerHandler")
 		defer span.End()
 
-		var action tools.PentesterAction
+		var action tools.CrawlerAction
 		if err := json.Unmarshal(args, &action); err != nil {
-			logrus.WithContext(ctx).WithError(err).Error("failed to unmarshal pentester payload")
-			return "", fmt.Errorf("failed to unmarshal pentester payload: %w", err)
+			logrus.WithContext(ctx).WithError(err).Error("failed to unmarshal crawler payload")
+			return "", fmt.Errorf("failed to unmarshal crawler payload: %w", err)
 		}
 
-		pentesterResult, err := pentesterHandler(ctx, action)
+		crawlerResult, err := crawlerHandler(ctx, action)
 		if err != nil {
 			return "", err
 		}
 
-		return pentesterResult, nil
+		return crawlerResult, nil
 	}, nil
 }
 

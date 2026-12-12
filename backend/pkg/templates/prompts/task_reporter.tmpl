@@ -1,5 +1,5 @@
 <task_report_context>
-  <instruction>Generate a comprehensive evaluation report for the user's task</instruction>
+  <instruction>Write the campaign report for this collection task from the evidence the subtasks recorded</instruction>
 
   <user_task>
     <input>{{.Task.Input}}</input>
@@ -44,7 +44,7 @@
   </planned_subtasks>
   {{else}}
   <planned_subtasks status="empty">
-    <message>All subtasks have been completed. Review their statuses and results to prepare your report.</message>
+    <message>Every planned collection subtask is finished. Read their statuses and results to reconstruct what was covered, which keywords the pages support, and what remains unknown before writing the report.</message>
   </planned_subtasks>
   {{end}}
 

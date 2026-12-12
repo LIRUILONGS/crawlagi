@@ -3,10 +3,10 @@ package providers
 import (
 	"context"
 
-	"pentagi/pkg/csum"
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/providers/provider"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/csum"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/tools"
 
 	"github.com/vxcontrol/langchaingo/llms"
 )

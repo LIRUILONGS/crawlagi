@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
 )
 
 func TestSploitus_Handle_PostsTheSearchAndFormatsTheExploits(t *testing.T) {

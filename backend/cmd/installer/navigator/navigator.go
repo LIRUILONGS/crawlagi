@@ -3,10 +3,10 @@ package navigator
 import (
 	"strings"
 
-	"pentagi/cmd/installer/checker"
-	"pentagi/cmd/installer/state"
-	"pentagi/cmd/installer/wizard/logger"
-	"pentagi/cmd/installer/wizard/models"
+	"crawlagi/cmd/installer/checker"
+	"crawlagi/cmd/installer/state"
+	"crawlagi/cmd/installer/wizard/logger"
+	"crawlagi/cmd/installer/wizard/models"
 )
 
 type Navigator interface {

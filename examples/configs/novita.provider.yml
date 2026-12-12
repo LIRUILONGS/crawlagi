@@ -133,7 +133,7 @@ installer:
     input: 0.57
     output: 2.3
 
-pentester:
+crawler:
   model: "moonshotai/kimi-k2.5"
   temperature: 1.0
   n: 1

@@ -5,6 +5,7 @@ import {
     Brain,
     Code2,
     FileText,
+    Globe,
     HardDrive,
     HardDriveDownload,
     HelpCircle,
@@ -14,7 +15,6 @@ import {
     Search,
     Settings,
     Sigma,
-    Skull,
     Wrench,
 } from 'lucide-react';
 
@@ -33,11 +33,11 @@ const icons: Record<AgentType, LucideIcon> = {
     [AgentType.Adviser]: HelpCircle,
     [AgentType.Assistant]: Bot,
     [AgentType.Coder]: Code2,
+    [AgentType.Crawler]: Globe,
     [AgentType.Enricher]: HardDriveDownload,
     [AgentType.Generator]: LayoutList,
     [AgentType.Installer]: Settings,
     [AgentType.Memorist]: HardDrive,
-    [AgentType.Pentester]: Skull,
     [AgentType.PrimaryAgent]: Brain,
     [AgentType.Refiner]: RefreshCw,
     [AgentType.Reflector]: MessagesSquare,

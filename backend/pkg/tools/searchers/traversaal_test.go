@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
 )
 
 func TestTraversaal_Handle_PostsTheQueryAndReturnsItsOutcome(t *testing.T) {

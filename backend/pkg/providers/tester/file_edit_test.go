@@ -5,13 +5,13 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/pkg/providers/tester/cases"
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/providers/tester/cases"
+	"crawlagi/pkg/tools"
 
 	"github.com/vxcontrol/langchaingo/llms"
 )
 
-func TestFileEdit_NewFileEditTestCase_DeclaresPentAGIsOwnFileTool(t *testing.T) {
+func TestFileEdit_NewFileEditTestCase_DeclaresCrawlAGIsOwnFileTool(t *testing.T) {
 	t.Parallel()
 
 	tc, err := newFileEditTestCase()

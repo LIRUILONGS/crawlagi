@@ -87,7 +87,7 @@ GraphQL API for system analytics and statistics monitoring. This document covers
 - `refiner`: Updates subtask plans (runs between subtasks, can run multiple times)
 - `reporter`: Generates final task reports
 - `assistant`: Interactive mode (can have long idle periods)
-- Specialist agents: `coder`, `pentester`, `installer`, `searcher`, `memorist`, `adviser`
+- Specialist agents: `coder`, `crawler`, `installer`, `searcher`, `memorist`, `adviser`
 
 **Usage interpretation:**
 - High `generator` usage = complex task decomposition
@@ -99,11 +99,11 @@ GraphQL API for system analytics and statistics monitoring. This document covers
 The `isAgent` field in `FunctionToolcallsStats` categorizes tools into two types:
 
 **Agent Tools (`isAgent: true`):**
-- Delegation to AI agents (e.g., `coder`, `pentester`, `searcher`)
+- Delegation to AI agents (e.g., `coder`, `crawler`, `searcher`)
 - Store results from agent execution (e.g., `coder_result`, `hack_result`)
 - Execution time represents delegation overhead + agent decision time
 - Does NOT include nested tool calls made by the agent
-- Examples: `coder`, `pentester`, `installer`, `searcher`, `memorist`, `adviser`
+- Examples: `coder`, `crawler`, `installer`, `searcher`, `memorist`, `adviser`
 
 **Non-Agent Tools (`isAgent: false`):**
 - Direct tool execution (e.g., `terminal`, `browser`, `file`)
@@ -339,7 +339,7 @@ query SystemOverview {
 **Tool Usage Patterns:**
 - `toolcallsStatsByFunction`: Top tool functions by usage and duration
 - **Agent Classification:** The `isAgent` field indicates if the function is an agent delegation tool
-  - Agent tools (e.g., `coder`, `pentester`) show their own execution time
+  - Agent tools (e.g., `coder`, `crawler`) show their own execution time
   - Does NOT include time of nested calls they make
   - Example: `coder` toolcall = time for Coder Agent to decide + delegate, not terminal commands
   - Non-agent tools (e.g., `terminal`, `browser`) show direct execution time
@@ -721,7 +721,7 @@ query CostAttribution {
 - `primary_agent`: Orchestration overhead
 - `generator`: Planning cost (usually low, runs once per task)
 - `refiner`: Replanning cost (high value = many adjustments)
-- `pentester`: Security testing operations
+- `crawler`: Security testing operations
 - `coder`: Development work
 - `searcher`: Research and information gathering
 
@@ -754,7 +754,7 @@ query DetectInefficiency {
 - High `terminal` avg → long commands, consider timeout tuning
 - High `browser` avg → slow websites, consider caching
 - High `tavily`/`perplexity` avg → deep research, optimize queries
-- High agent tools (`coder`, `pentester`) avg → complex delegated work
+- High agent tools (`coder`, `crawler`) avg → complex delegated work
 
 ### Example 4: Understanding Task Complexity
 

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"testing"
 
-	"pentagi/pkg/providers/pconfig"
-	"pentagi/pkg/templates"
+	"crawlagi/pkg/providers/pconfig"
+	"crawlagi/pkg/templates"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

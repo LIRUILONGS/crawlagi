@@ -3,7 +3,7 @@ package validator
 import (
 	"testing"
 
-	"pentagi/pkg/templates"
+	"crawlagi/pkg/templates"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -87,7 +87,7 @@ func TestValidator_ValidatePrompt_ClassifiesEveryFailure(t *testing.T) {
 			template: `You are an assistant with the following tools:
 {{if .UseAgents}}
 - {{.SearchToolName}}
-- {{.PentesterToolName}}
+- {{.CrawlerToolName}}
 - {{.CoderToolName}}
 {{end}}
 Current time: {{.CurrentTime}}
@@ -100,9 +100,9 @@ Language: {{.Lang}}`,
 			template:   defaultPrompts.AgentsPrompts.Assistant.System.Template,
 		},
 		{
-			name:       "the shipped pentester prompt",
-			promptType: templates.PromptTypePentester,
-			template:   defaultPrompts.AgentsPrompts.Pentester.System.Template,
+			name:       "the shipped crawler prompt",
+			promptType: templates.PromptTypeCrawler,
+			template:   defaultPrompts.AgentsPrompts.Crawler.System.Template,
 		},
 		{
 			name:        "an empty template",

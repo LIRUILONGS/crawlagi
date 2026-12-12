@@ -22,12 +22,12 @@ import (
 	"testing"
 	"time"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/database"
-	"pentagi/pkg/database/knowledge/limits"
-	"pentagi/pkg/flowfiles"
-	"pentagi/pkg/graphiti"
-	"pentagi/pkg/providers/embeddings"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/database/knowledge/limits"
+	"crawlagi/pkg/flowfiles"
+	"crawlagi/pkg/graphiti"
+	"crawlagi/pkg/providers/embeddings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/moby/moby/client"
@@ -37,7 +37,7 @@ import (
 )
 
 // toolsUnreachableDB refuses every connection at once, so a store opened on it fails as on a database that is down.
-const toolsUnreachableDB = "postgres://pentagi@127.0.0.1:1/none?sslmode=disable&connect_timeout=2"
+const toolsUnreachableDB = "postgres://crawlagi@127.0.0.1:1/none?sslmode=disable&connect_timeout=2"
 
 // toolsSharedPool stands in for the one pgxpool every flow's store shares; it never connects until used.
 func toolsSharedPool(t *testing.T) *pgxpool.Pool {
@@ -56,7 +56,7 @@ func TestTools_Prepare_KeepsOrReplacesTheSandbox(t *testing.T) {
 	errProbe := errors.New("Cannot connect to the Docker daemon")
 	errUpdate := errors.New("connection reset by peer")
 	errRemove := errors.New("removal of container primary is already in progress")
-	errLaunch := errors.New("No such image: vxcontrol/kali-linux")
+	errLaunch := errors.New("No such image: crawlagi/toolbox:latest")
 
 	cases := []struct {
 		name        string
@@ -128,7 +128,7 @@ func TestTools_Prepare_KeepsOrReplacesTheSandbox(t *testing.T) {
 			row:         toolsSandboxRow(database.ContainerStatusRunning, "primary"),
 			probeErr:    errProbe,
 			wantErr:     errProbe,
-			wantErrText: "failed to inspect container 'pentagi-terminal-42'",
+			wantErrText: "failed to inspect container 'crawlagi-terminal-42'",
 		},
 		{
 			name:        "a sandbox that cannot be marked running is not used",
@@ -136,7 +136,7 @@ func TestTools_Prepare_KeepsOrReplacesTheSandbox(t *testing.T) {
 			running:     true,
 			updateErr:   errUpdate,
 			wantErr:     errUpdate,
-			wantErrText: "failed to mark container 'pentagi-terminal-42' running",
+			wantErrText: "failed to mark container 'crawlagi-terminal-42' running",
 			wantUpdates: []database.UpdateContainerStatusParams{{Status: database.ContainerStatusRunning, ID: 7}},
 		},
 		{
@@ -153,7 +153,7 @@ func TestTools_Prepare_KeepsOrReplacesTheSandbox(t *testing.T) {
 			name:        "a sandbox that cannot be launched fails the preparation",
 			launchErr:   errLaunch,
 			wantErr:     errLaunch,
-			wantErrText: "failed to launch container 'pentagi-terminal-42'",
+			wantErrText: "failed to launch container 'crawlagi-terminal-42'",
 			wantLaunch:  true,
 		},
 	}
@@ -199,12 +199,12 @@ func TestTools_Prepare_LaunchesTheSandboxWithTheCapabilityAllowList(t *testing.T
 		wantName string
 		wantCaps []string
 	}{
-		{name: "the default allow-list", wantName: "pentagi-terminal-42", wantCaps: allowList},
+		{name: "the default allow-list", wantName: "crawlagi-terminal-42", wantCaps: allowList},
 		{
 			name:     "a tenant that allows NET_ADMIN",
 			tenant:   "acme",
 			netAdmin: true,
-			wantName: "acme-pentagi-terminal-42",
+			wantName: "acme-crawlagi-terminal-42",
 			wantCaps: append(slices.Clone(allowList), "NET_ADMIN"),
 		},
 	}
@@ -215,7 +215,7 @@ func TestTools_Prepare_LaunchesTheSandboxWithTheCapabilityAllowList(t *testing.T
 			cfg := &config.Config{DataDir: t.TempDir(), TenantID: tc.tenant, DockerNetAdmin: tc.netAdmin}
 			executor, err := NewFlowToolsExecutor(&fakeContainerDB{}, cfg, docker, nil, 1, 42)
 			require.NoError(t, err)
-			executor.SetImage("vxcontrol/kali-linux:test")
+			executor.SetImage("crawlagi/toolbox:latest")
 
 			require.NoError(t, executor.Prepare(t.Context()))
 
@@ -224,7 +224,7 @@ func TestTools_Prepare_LaunchesTheSandboxWithTheCapabilityAllowList(t *testing.T
 			assert.Equal(t, tc.wantName, launch.name)
 			assert.Equal(t, database.ContainerTypePrimary, launch.kind)
 			assert.Equal(t, int64(42), launch.flowID)
-			assert.Equal(t, "vxcontrol/kali-linux:test", launch.config.Image)
+			assert.Equal(t, "crawlagi/toolbox:latest", launch.config.Image)
 			assert.Equal(t, []string{"tail", "-f", "/dev/null"}, launch.config.Entrypoint)
 			assert.Equal(t, []string{"ALL"}, launch.hostConfig.CapDrop)
 			assert.ElementsMatch(t, tc.wantCaps, launch.hostConfig.CapAdd)
@@ -251,7 +251,7 @@ func toolsWriteFlowFiles(t *testing.T, dataDir string) {
 
 // One exec lists what is missing, one archive carries only that, and a symlink never leaves the host.
 func TestTools_Prepare_SyncsTheFilesTheSandboxLacks(t *testing.T) {
-	errCreate := errors.New("container pentagi-terminal-42 is not running")
+	errCreate := errors.New("container crawlagi-terminal-42 is not running")
 	errAttach := errors.New("hijack: connection refused")
 	errInspect := errors.New("No such exec instance: file-check")
 	errCopy := errors.New("Error response from daemon: no space left on device")
@@ -305,14 +305,14 @@ func TestTools_Prepare_SyncsTheFilesTheSandboxLacks(t *testing.T) {
 			row:         kept,
 			output:      "sh: 1: printf: not found\n",
 			exitCode:    2,
-			wantErrText: []string{"failed to sync missing files to container 'pentagi-terminal-42'", "exit code 2", "printf: not found"},
+			wantErrText: []string{"failed to sync missing files to container 'crawlagi-terminal-42'", "exit code 2", "printf: not found"},
 			wantChecked: true,
 		},
 		{
 			name:        "a replaced sandbox whose file check fails fails the preparation",
 			output:      "sh: 1: printf: not found\n",
 			exitCode:    2,
-			wantErrText: []string{"failed to sync files to container 'pentagi-terminal-42'", "exit code 2"},
+			wantErrText: []string{"failed to sync files to container 'crawlagi-terminal-42'", "exit code 2"},
 			wantChecked: true,
 		},
 		{
@@ -392,7 +392,7 @@ func TestTools_Prepare_SyncsTheFilesTheSandboxLacks(t *testing.T) {
 			}
 
 			if tc.wantChecked {
-				assert.Equal(t, "pentagi-terminal-42", docker.execContainer)
+				assert.Equal(t, "crawlagi-terminal-42", docker.execContainer)
 				check := docker.execCreated.Cmd
 				require.GreaterOrEqual(t, len(check), 4, "the check: %q", check)
 				assert.Equal(t, []string{"sh", "-c"}, check[:2])
@@ -405,7 +405,7 @@ func TestTools_Prepare_SyncsTheFilesTheSandboxLacks(t *testing.T) {
 			assert.Equal(t, tc.wantCopies, docker.copies)
 			assert.Equal(t, tc.wantCopied, docker.copied)
 			if tc.wantCopies > 0 {
-				assert.Equal(t, "pentagi-terminal-42", docker.copiedInto)
+				assert.Equal(t, "crawlagi-terminal-42", docker.copiedInto)
 				assert.Equal(t, "/work", docker.copiedTo)
 			}
 		})
@@ -428,7 +428,7 @@ func TestTools_Release_RemovesTheSandboxAndClosesOnlyAStoreItOwns(t *testing.T) 
 			name:        "a sandbox it cannot remove is reported",
 			removeErr:   errRemove,
 			wantClosed:  1,
-			wantErrText: "failed to purge container 'pentagi-terminal-42'",
+			wantErrText: "failed to purge container 'crawlagi-terminal-42'",
 		},
 	}
 
@@ -577,7 +577,7 @@ func toolsAgentExecutorCases() ([]toolsAgentExecutorCase, func(ExecutorHandler) 
 			cfg := AssistantExecutorConfig{
 				UseAgents: useAgents,
 				Adviser:   h("Adviser"), Coder: h("Coder"), Installer: h("Installer"),
-				Memorist: h("Memorist"), Pentester: h("Pentester"), Searcher: h("Searcher"),
+				Memorist: h("Memorist"), Crawler: h("Crawler"), Searcher: h("Searcher"),
 			}
 			if everyService {
 				cfg.FlowManager = flowManager
@@ -599,7 +599,7 @@ func toolsAgentExecutorCases() ([]toolsAgentExecutorCase, func(ExecutorHandler) 
 				"browser", "web_search", "search_in_memory", "search_guide", "search_answer", "search_code",
 				"stop_flow", "submit_flow_input", "patch_flow_subtasks", "wait_flow_completion",
 			},
-			required: []string{"Adviser", "Coder", "Installer", "Memorist", "Pentester", "Searcher"},
+			required: []string{"Adviser", "Coder", "Installer", "Memorist", "Crawler", "Searcher"},
 			sandbox:  true,
 		},
 		{
@@ -609,7 +609,7 @@ func toolsAgentExecutorCases() ([]toolsAgentExecutorCase, func(ExecutorHandler) 
 			tools: map[string]string{
 				"terminal": "", "file": "", "browser": "", "web_search": "",
 				"advice": "Adviser", "coder": "Coder", "maintenance": "Installer",
-				"memorist": "Memorist", "pentester": "Pentester", "search": "Searcher",
+				"memorist": "Memorist", "crawler": "Crawler", "search": "Searcher",
 				"get_flow_status": "", "stop_flow": "", "submit_flow_input": "", "patch_flow_subtasks": "", "wait_flow_completion": "",
 			},
 			optional: []string{
@@ -623,16 +623,16 @@ func toolsAgentExecutorCases() ([]toolsAgentExecutorCase, func(ExecutorHandler) 
 				return fte.GetPrimaryExecutor(toolsWithout(PrimaryExecutorConfig{
 					TaskID: task, SubtaskID: subtask,
 					Barrier: h("Barrier"), Adviser: h("Adviser"), Coder: h("Coder"), Installer: h("Installer"),
-					Memorist: h("Memorist"), Pentester: h("Pentester"), Searcher: h("Searcher"),
+					Memorist: h("Memorist"), Crawler: h("Crawler"), Searcher: h("Searcher"),
 				}, without))
 			},
 			tools: map[string]string{
 				"done": "Barrier", "ask": "Barrier", "advice": "Adviser", "coder": "Coder",
-				"maintenance": "Installer", "memorist": "Memorist", "pentester": "Pentester", "search": "Searcher",
+				"maintenance": "Installer", "memorist": "Memorist", "crawler": "Crawler", "search": "Searcher",
 			},
 			optional: []string{"ask"},
 			barriers: []string{"done", "ask"},
-			required: []string{"Barrier", "Adviser", "Coder", "Installer", "Memorist", "Pentester", "Searcher"},
+			required: []string{"Barrier", "Adviser", "Coder", "Installer", "Memorist", "Crawler", "Searcher"},
 			task:     task, subtask: subtask,
 		},
 		{
@@ -675,23 +675,23 @@ func toolsAgentExecutorCases() ([]toolsAgentExecutorCase, func(ExecutorHandler) 
 			task:     task, subtask: subtask,
 		},
 		{
-			factory: "GetPentesterExecutor",
+			factory: "GetCrawlerExecutor",
 			build: func(fte *flowToolsExecutor, _ bool, without string) (ContextToolsExecutor, error) {
-				return fte.GetPentesterExecutor(toolsWithout(PentesterExecutorConfig{
+				return fte.GetCrawlerExecutor(toolsWithout(CrawlerExecutorConfig{
 					TaskID: &task, SubtaskID: &subtask,
-					HackResult: h("HackResult"), Adviser: h("Adviser"), Coder: h("Coder"),
+					CollectResult: h("CollectResult"), Adviser: h("Adviser"), Coder: h("Coder"),
 					Installer: h("Installer"), Memorist: h("Memorist"), Searcher: h("Searcher"),
 				}, without))
 			},
 			tools: map[string]string{
-				"hack_result": "HackResult", "advice": "Adviser", "coder": "Coder", "maintenance": "Installer",
+				"collect_result": "CollectResult", "advice": "Adviser", "coder": "Coder", "maintenance": "Installer",
 				"memorist": "Memorist", "search": "Searcher",
-				"terminal": "", "file": "", "browser": "", "store_guide": "", "search_guide": "",
+				"terminal": "", "file": "", "browser": "", "crawl": "", "store_guide": "", "search_guide": "",
 				"graphiti_search": "", "web_search": "",
 			},
-			optional: []string{"browser", "store_guide", "search_guide", "graphiti_search", "web_search"},
-			barriers: []string{"hack_result"},
-			required: []string{"HackResult", "Adviser", "Coder", "Installer", "Memorist", "Searcher"},
+			optional: []string{"browser", "crawl", "store_guide", "search_guide", "graphiti_search", "web_search"},
+			barriers: []string{"collect_result"},
+			required: []string{"CollectResult", "Adviser", "Coder", "Installer", "Memorist", "Searcher"},
 			sandbox:  true,
 			task:     task, subtask: subtask,
 		},
@@ -929,7 +929,7 @@ func TestTools_GetExecutors_BindTheTerminalToTheFlowSandbox(t *testing.T) {
 			assert.Contains(t, ran, "uid=0(root)")
 			assert.Equal(t, "10.0.0.7 target", read)
 			assert.Equal(t, []string{"primary", "primary"}, docker.probed, "each tool checks the flow's own container")
-			assert.Equal(t, "acme-pentagi-terminal-42", docker.execContainer)
+			assert.Equal(t, "acme-crawlagi-terminal-42", docker.execContainer)
 			// 0: the write is not attributed to a task or subtask
 			type filedUnder struct{ container, task, subtask int64 }
 			entries := termLog.all()
@@ -951,11 +951,11 @@ func TestTools_GetExecutors_RequireWhatTheyUse(t *testing.T) {
 		"Coder":             "coder handler is required",
 		"Installer":         "installer handler is required",
 		"Memorist":          "memorist handler is required",
-		"Pentester":         "pentester handler is required",
+		"Crawler":         "crawler handler is required",
 		"Searcher":          "searcher handler is required",
 		"MaintenanceResult": "maintenance result handler is required",
 		"CodeResult":        "code result handler is required",
-		"HackResult":        "hack result handler is required",
+		"CollectResult":     "collect result handler is required",
 		"SearchResult":      "search result handler is required",
 		"SubtaskList":       "subtask list handler is required",
 		"SubtaskPatch":      "subtask patch handler is required",

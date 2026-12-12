@@ -1,6 +1,6 @@
-# Flow Execution in PentAGI
+# Flow Execution in CrawlAGI
 
-This document describes the internal architecture and execution workflow of Flow in PentAGI, an autonomous penetration testing system that leverages AI agents to perform complex security testing workflows.
+This document describes the internal architecture and execution workflow of Flow in CrawlAGI, an autonomous penetration testing system that leverages AI agents to perform complex security testing workflows.
 
 ## 1. Core Concepts and Terminology
 
@@ -27,7 +27,7 @@ This document describes the internal architecture and execution workflow of Flow
 - **Refiner Agent** - Reviews and updates planned Subtask list after each Subtask completion (can add/remove/modify planned Subtasks)
 - **Reporter Agent** - Creates comprehensive final reports for completed Tasks
 - **Coder Agent** - Writes and maintains code for specific requirements
-- **Pentester Agent** - Performs penetration testing and vulnerability assessment
+- **Crawler Agent** - Performs penetration testing and vulnerability assessment
 - **Installer Agent** - Manages environment setup and tool installation
 - **Memorist Agent** - Handles long-term memory storage and retrieval
 - **Searcher Agent** - Conducts internet research and information gathering
@@ -61,7 +61,7 @@ This document describes the internal architecture and execution workflow of Flow
   - `search_code` / `store_code` - Code samples (doc_type: code)
   
 - **Agent Tools** - Delegation to specialist agents
-  - `search`, `maintenance`, `coder`, `pentester`, `advice`, `memorist`
+  - `search`, `maintenance`, `coder`, `crawler`, `advice`, `memorist`
   
 - **Result Storage Tools** - Agent result delivery
   - `maintenance_result`, `code_result`, `hack_result`, `memorist_result`
@@ -136,8 +136,8 @@ sequenceDiagram
         PA->>PA: Evaluate Subtask requirements
         
         alt Needs specialist agent
-            PA->>Coder/Pentester/etc: Delegate specialized work
-            Coder/Pentester/etc-->>PA: Return results
+            PA->>Coder/Crawler/etc: Delegate specialized work
+            Coder/Crawler/etc-->>PA: Return results
         end
         
         alt Agent returns unstructured text
@@ -182,7 +182,7 @@ sequenceDiagram
 graph TD
     subgraph "Primary Execution Flow"
         PA[Primary Agent<br/>Orchestrator] --> Coder[Coder Agent<br/>Development Specialist]
-        PA --> Pentester[Pentester Agent<br/>Security Testing Specialist]
+        PA --> Crawler[Crawler Agent<br/>Security Testing Specialist]
         PA --> Installer[Installer Agent<br/>Infrastructure Maintenance]
         PA --> Memorist[Memorist Agent<br/>Long-term Memory Specialist]
         PA --> Searcher[Searcher Agent<br/>Information Retrieval Specialist]
@@ -191,7 +191,7 @@ graph TD
     
     subgraph "Assistant Modes"
         AssistantUA[Assistant Agent<br/>UseAgents=true] --> Coder
-        AssistantUA --> Pentester
+        AssistantUA --> Crawler
         AssistantUA --> Installer
         AssistantUA --> Memorist
         AssistantUA --> Searcher
@@ -207,10 +207,10 @@ graph TD
         Coder --> File[File Tool]
         Coder --> CodeSearch[Search/Store Code]
         
-        Pentester --> Terminal
-        Pentester --> File
-        Pentester --> Browser[Browser Tool]
-        Pentester --> GuideSearch[Search/Store Guides]
+        Crawler --> Terminal
+        Crawler --> File
+        Crawler --> Browser[Browser Tool]
+        Crawler --> GuideSearch[Search/Store Guides]
         
         Installer --> Terminal
         Installer --> File
@@ -293,7 +293,7 @@ sequenceDiagram
     
     alt UseAgents = true
         Note over AA,Specialists: Full agent delegation enabled
-        AA->>Specialists: search, pentester, coder, advice, memorist, maintenance
+        AA->>Specialists: search, crawler, coder, advice, memorist, maintenance
         Specialists-->>AA: Structured agent responses
         AA->>DirectTools: terminal, file, browser
         DirectTools-->>AA: Direct tool responses
@@ -341,7 +341,7 @@ graph LR
     subgraph "Auto-Storage Tools"
         EnvTools[terminal, file]
         SearchEngines[web_search]
-        AgentTools[search, maintenance, coder,<br/>pentester, advice]
+        AgentTools[search, maintenance, coder,<br/>crawler, advice]
     end
     
     SearchOps --> Guides
@@ -395,7 +395,7 @@ graph TD
         Enricher[Enricher Agent]
         Coder[Coder Agent]
         Installer[Installer Agent]
-        Pentester[Pentester Agent]
+        Crawler[Crawler Agent]
     end
     
     OpenAI --> Simple
@@ -410,9 +410,9 @@ graph TD
     OpenAI --> Enricher
     OpenAI --> Coder
     OpenAI --> Installer
-    OpenAI --> Pentester
+    OpenAI --> Crawler
     
-    Note1[Each provider supports 13 agent types:<br/>Simple, SimpleJSON, PrimaryAgent, Assistant<br/>Generator, Refiner, Adviser, Reflector<br/>Searcher, Enricher, Coder, Installer, Pentester]
+    Note1[Each provider supports 13 agent types:<br/>Simple, SimpleJSON, PrimaryAgent, Assistant<br/>Generator, Refiner, Adviser, Reflector<br/>Searcher, Enricher, Coder, Installer, Crawler]
 ```
 
 ### Tool Execution and Context Management
@@ -620,7 +620,7 @@ Each AI agent interaction is managed through typed message chains that maintain 
 - `MsgchainTypeRefiner` - Subtask refinement chains
 - `MsgchainTypeReporter` - Final report generation chains
 - `MsgchainTypeCoder` - Code development chains
-- `MsgchainTypePentester` - Security testing chains
+- `MsgchainTypeCrawler` - Security testing chains
 - `MsgchainTypeInstaller` - Infrastructure maintenance chains
 - `MsgchainTypeMemorist` - Memory operation chains
 - `MsgchainTypeSearcher` - Information retrieval chains
@@ -651,7 +651,7 @@ The system maintains agent execution context through the call chain:
 
 **Message Chain Types** (tracks agent interactions):
 - `MsgchainTypePrimaryAgent`, `MsgchainTypeGenerator`, `MsgchainTypeRefiner`
-- `MsgchainTypeReporter`, `MsgchainTypeCoder`, `MsgchainTypePentester` 
+- `MsgchainTypeReporter`, `MsgchainTypeCoder`, `MsgchainTypeCrawler` 
 - `MsgchainTypeInstaller`, `MsgchainTypeMemorist`, `MsgchainTypeSearcher`
 - `MsgchainTypeAdviser`, `MsgchainTypeReflector`, `MsgchainTypeEnricher`
 - `MsgchainTypeAssistant`, `MsgchainTypeSummarizer`, `MsgchainTypeToolCallFixer`
@@ -847,7 +847,7 @@ The architecture supports multiple users with isolation:
 The system uses 25+ dedicated prompt types for specific functions:
 
 **System Function Prompts**:
-- **Image Chooser** - Selects optimal Docker image, fallback to `vxcontrol/kali-linux` for pentest
+- **Image Chooser** - Selects optimal Docker image, fallback to `crawlagi/toolbox:latest` for pentest
 - **Language Chooser** - Detects user's preferred language for responses  
 - **Flow Descriptor** - Generates concise Flow titles (max 20 characters)
 - **Task Descriptor** - Creates descriptive Task titles (max 150 characters)  
@@ -858,7 +858,7 @@ The system uses 25+ dedicated prompt types for specific functions:
 **Agent System Prompts** (13 types):
 - **Primary Agent** - Team orchestration with delegation capabilities
 - **Assistant** - Interactive mode with UseAgents flag configuration
-- **Specialist Agents** - Pentester, Coder, Installer, Searcher, Memorist, Adviser
+- **Specialist Agents** - Crawler, Coder, Installer, Searcher, Memorist, Adviser
 - **Meta Agents** - Generator, Refiner, Reporter, Enricher, Reflector, Summarizer
 
 **Question Templates** (13 types):
@@ -947,7 +947,7 @@ The browser tool provides advanced web interaction capabilities:
 
 ## Advanced Agent Supervision
 
-PentAGI implements a sophisticated multi-layered agent supervision system to ensure efficient task execution, prevent infinite loops, and provide intelligent recovery from stuck states.
+CrawlAGI implements a sophisticated multi-layered agent supervision system to ensure efficient task execution, prevent infinite loops, and provide intelligent recovery from stuck states.
 
 ### Execution Monitoring System
 
@@ -1006,7 +1006,7 @@ When LLM fails to generate valid tool calls after 3 attempts in `callWithRetries
 To prevent runaway executions, each agent has a hard limit on tool calls. The limit varies by agent type to balance capabilities with efficiency:
 
 **Agent Types and Limits**:
-- **General Agents** (Assistant, Primary Agent, Pentester, Coder, Installer):
+- **General Agents** (Assistant, Primary Agent, Crawler, Coder, Installer):
   - Default: 100 tool calls
   - Configurable via `MAX_GENERAL_AGENT_TOOL_CALLS`
   - Designed for complex, multi-step workflows requiring extensive tool usage
@@ -1038,7 +1038,7 @@ To prevent runaway executions, each agent has a hard limit on tool calls. The li
 
 **Planner-Generated Execution Plans**:
 
-When specialist agents (Pentester, Coder, Installer) are invoked, the Planner (adviser in planning mode) optionally generates a structured execution plan before task execution:
+When specialist agents (Crawler, Coder, Installer) are invoked, the Planner (adviser in planning mode) optionally generates a structured execution plan before task execution:
 
 **Planning Process**:
 1. **Context Analysis**: Planner analyzes full execution context via enricher agent
@@ -1074,7 +1074,7 @@ When specialist agents (Pentester, Coder, Installer) are invoked, the Planner (a
 
 ### Mentor Supervision Protocol
 
-All agents with adviser handler access (Primary, Pentester, Coder, Installer, Assistant) now include explicit awareness of mentor supervision in their system prompts:
+All agents with adviser handler access (Primary, Crawler, Coder, Installer, Assistant) now include explicit awareness of mentor supervision in their system prompts:
 
 **Enhanced Response Format**:
 Agents are instructed to expect tool responses containing both:
@@ -1164,7 +1164,7 @@ graph TB
 - `execToolCall`: Integrated execution monitor checks before tool execution
 - `callWithRetries`: Calls reflector on max retries instead of returning error
 - `performAgentChain`: Checks hard limit and invokes reflector for graceful termination
-- `performPentester/Coder/Installer`: Apply task planning before execution
+- `performCrawler/Coder/Installer`: Apply task planning before execution
 
 **Execution Limits Updated**:
 - **Repeating Tool Threshold**: 3 identical calls (existing)

@@ -14,22 +14,22 @@ import (
 	"strings"
 	"time"
 
-	"pentagi/pkg/config"
-	"pentagi/pkg/controller"
-	"pentagi/pkg/database"
-	"pentagi/pkg/database/knowledge"
-	"pentagi/pkg/database/knowledge/vectorstore"
-	"pentagi/pkg/docker"
-	"pentagi/pkg/graph/subscriptions"
-	"pentagi/pkg/providers"
-	"pentagi/pkg/server/auth"
-	"pentagi/pkg/server/logger"
-	"pentagi/pkg/server/oauth"
-	"pentagi/pkg/server/services"
-	"pentagi/pkg/server/update"
-	"pentagi/pkg/timezone"
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/controller"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/database/knowledge"
+	"crawlagi/pkg/database/knowledge/vectorstore"
+	"crawlagi/pkg/docker"
+	"crawlagi/pkg/graph/subscriptions"
+	"crawlagi/pkg/providers"
+	"crawlagi/pkg/server/auth"
+	"crawlagi/pkg/server/logger"
+	"crawlagi/pkg/server/oauth"
+	"crawlagi/pkg/server/services"
+	"crawlagi/pkg/server/update"
+	"crawlagi/pkg/timezone"
 
-	_ "pentagi/pkg/server/docs" // swagger docs
+	_ "crawlagi/pkg/server/docs" // swagger docs
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-contrib/sessions"
@@ -69,13 +69,13 @@ var frontendRoutes = []string{
 	"/dashboard",
 }
 
-// @title PentAGI Swagger API
+// @title CrawlAGI Swagger API
 // @version 1.0
-// @description Swagger API for Penetration Testing Advanced General Intelligence PentAGI.
+// @description Swagger API for CrawlAGI, an autonomous web collection and hot-keyword analysis platform.
 // @termsOfService http://swagger.io/terms/
 
 // @contact.url https://pentagi.com
-// @contact.name PentAGI Development Team
+// @contact.name CrawlAGI Development Team
 // @contact.email team@pentagi.com
 
 // @license.name MIT
@@ -264,7 +264,7 @@ func NewRouter(
 	}
 
 	router.Use(gin.Recovery())
-	router.Use(logger.WithGinLogger("pentagi-api"))
+	router.Use(logger.WithGinLogger("crawlagi-api"))
 	router.Use(compressionMiddleware())
 
 	// AuthSalt mixes TENANT_ID into the key derivation so a session minted by one

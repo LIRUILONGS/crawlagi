@@ -147,7 +147,7 @@ installer:
     output: 0.60
     cache_read: 0.003
 
-pentester:
+crawler:
   model: "deepseek/deepseek-v4.1-flash"
   n: 1
   max_tokens: 16384

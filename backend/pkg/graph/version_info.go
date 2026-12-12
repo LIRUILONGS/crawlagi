@@ -1,9 +1,9 @@
 package graph
 
 import (
-	"pentagi/pkg/graph/model"
-	"pentagi/pkg/server/update"
-	"pentagi/pkg/version"
+	"crawlagi/pkg/graph/model"
+	"crawlagi/pkg/server/update"
+	"crawlagi/pkg/version"
 )
 
 // versionInfoFromStatus is the GraphQL shape of what the update service knows.

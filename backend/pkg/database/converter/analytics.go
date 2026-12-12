@@ -2,8 +2,8 @@ package converter
 
 import (
 	"math"
-	"pentagi/pkg/database"
-	"pentagi/pkg/graph/model"
+	"crawlagi/pkg/database"
+	"crawlagi/pkg/graph/model"
 	"sort"
 	"time"
 )

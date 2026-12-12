@@ -119,7 +119,7 @@ installer:
     input: 2.0
     output: 8.0
 
-pentester:
+crawler:
   model: "o3-mini" # o4-mini
   n: 1
   max_tokens: 4000

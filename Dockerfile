@@ -30,9 +30,13 @@ COPY ./backend/pkg/graph/schema.graphqls ../backend/pkg/graph/
 # Application source code
 COPY frontend/ .
 
-# Install dependencies
+# Install dependencies. NODE_ENV=production makes pnpm skip devDependencies, and vite
+# plus rolldown live there, so the build would run without a bundler. Install every
+# dependency explicitly, then make sure the platform binding rolldown loads at run time
+# is present: an optional dependency that pnpm can legitimately elide on another OS.
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile
+    NODE_ENV=development pnpm install --frozen-lockfile --prod=false && \
+    pnpm add -D @rolldown/binding-linux-x64-gnu@1.0.3 --prod=false
 
 # Generate license report for frontend dependencies
 RUN pnpm add -g license-checker && \
@@ -92,42 +96,42 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 # Generate license reports for backend dependencies
 RUN mkdir -p /licenses/backend && \
     go list -m all > /licenses/backend/dependencies.txt && \
-    GOROOT=$(go env GOROOT) GOTOOLCHAIN=auto go-licenses csv ./cmd/pentagi > /licenses/backend/licenses.csv 2>/dev/null || true
+    GOROOT=$(go env GOROOT) GOTOOLCHAIN=auto go-licenses csv ./cmd/crawlagi > /licenses/backend/licenses.csv 2>/dev/null || true
 
 # Compile main application binary with embedded version metadata
 RUN go build -trimpath \
     -ldflags "\
-        -X pentagi/pkg/version.PackageName=pentagi \
-        -X pentagi/pkg/version.PackageVer=${PACKAGE_VER} \
-        -X pentagi/pkg/version.PackageRev=${PACKAGE_REV} \
-        -X pentagi/pkg/version.Edition=${PACKAGE_EDITION}" \
-    -o /pentagi ./cmd/pentagi
+        -X crawlagi/pkg/version.PackageName=crawlagi \
+        -X crawlagi/pkg/version.PackageVer=${PACKAGE_VER} \
+        -X crawlagi/pkg/version.PackageRev=${PACKAGE_REV} \
+        -X crawlagi/pkg/version.Edition=${PACKAGE_EDITION}" \
+    -o /crawlagi ./cmd/crawlagi
 
 # Build ctester utility
 RUN go build -trimpath \
     -ldflags "\
-        -X pentagi/pkg/version.PackageName=ctester \
-        -X pentagi/pkg/version.PackageVer=${PACKAGE_VER} \
-        -X pentagi/pkg/version.PackageRev=${PACKAGE_REV} \
-        -X pentagi/pkg/version.Edition=${PACKAGE_EDITION}" \
+        -X crawlagi/pkg/version.PackageName=ctester \
+        -X crawlagi/pkg/version.PackageVer=${PACKAGE_VER} \
+        -X crawlagi/pkg/version.PackageRev=${PACKAGE_REV} \
+        -X crawlagi/pkg/version.Edition=${PACKAGE_EDITION}" \
     -o /ctester ./cmd/ctester
 
 # Build ftester utility
 RUN go build -trimpath \
     -ldflags "\
-        -X pentagi/pkg/version.PackageName=ftester \
-        -X pentagi/pkg/version.PackageVer=${PACKAGE_VER} \
-        -X pentagi/pkg/version.PackageRev=${PACKAGE_REV} \
-        -X pentagi/pkg/version.Edition=${PACKAGE_EDITION}" \
+        -X crawlagi/pkg/version.PackageName=ftester \
+        -X crawlagi/pkg/version.PackageVer=${PACKAGE_VER} \
+        -X crawlagi/pkg/version.PackageRev=${PACKAGE_REV} \
+        -X crawlagi/pkg/version.Edition=${PACKAGE_EDITION}" \
     -o /ftester ./cmd/ftester
 
 # Build etester utility
 RUN go build -trimpath \
     -ldflags "\
-        -X pentagi/pkg/version.PackageName=etester \
-        -X pentagi/pkg/version.PackageVer=${PACKAGE_VER} \
-        -X pentagi/pkg/version.PackageRev=${PACKAGE_REV} \
-        -X pentagi/pkg/version.Edition=${PACKAGE_EDITION}" \
+        -X crawlagi/pkg/version.PackageName=etester \
+        -X crawlagi/pkg/version.PackageVer=${PACKAGE_VER} \
+        -X crawlagi/pkg/version.PackageRev=${PACKAGE_REV} \
+        -X crawlagi/pkg/version.Edition=${PACKAGE_EDITION}" \
     -o /etester ./cmd/etester
 
 # ========================================
@@ -137,79 +141,79 @@ FROM alpine:3.23.5
 
 # Establish non-privileged execution context with docker socket access
 RUN addgroup -g 998 docker && \
-    addgroup -S pentagi && \
-    adduser -S pentagi -G pentagi && \
-    addgroup pentagi docker
+    addgroup -S crawlagi && \
+    adduser -S crawlagi -G crawlagi && \
+    addgroup crawlagi docker
 
 # Install required packages
 RUN apk --no-cache add ca-certificates openssl openssh-keygen shadow
 
-ADD scripts/entrypoint.sh /opt/pentagi/bin/
+ADD scripts/entrypoint.sh /opt/crawlagi/bin/
 
-RUN sed -i 's/\r//' /opt/pentagi/bin/entrypoint.sh && \
-    chmod +x /opt/pentagi/bin/entrypoint.sh
+RUN sed -i 's/\r//' /opt/crawlagi/bin/entrypoint.sh && \
+    chmod +x /opt/crawlagi/bin/entrypoint.sh
 
 RUN mkdir -p \
     /root/.ollama \
-    /opt/pentagi/bin \
-    /opt/pentagi/ssl \
-    /opt/pentagi/fe \
-    /opt/pentagi/logs \
-    /opt/pentagi/data \
-    /opt/pentagi/conf && \
+    /opt/crawlagi/bin \
+    /opt/crawlagi/ssl \
+    /opt/crawlagi/fe \
+    /opt/crawlagi/logs \
+    /opt/crawlagi/data \
+    /opt/crawlagi/conf && \
     chmod 777 /root/.ollama
 
-COPY --from=api-builder /pentagi /opt/pentagi/bin/pentagi
-COPY --from=api-builder /ctester /opt/pentagi/bin/ctester
-COPY --from=api-builder /ftester /opt/pentagi/bin/ftester
-COPY --from=api-builder /etester /opt/pentagi/bin/etester
-COPY --from=frontend-compiler /app/ui/dist /opt/pentagi/fe
-COPY --from=api-builder /licenses/backend /opt/pentagi/licenses/backend
-COPY --from=frontend-compiler /licenses/frontend /opt/pentagi/licenses/frontend
+COPY --from=api-builder /crawlagi /opt/crawlagi/bin/crawlagi
+COPY --from=api-builder /ctester /opt/crawlagi/bin/ctester
+COPY --from=api-builder /ftester /opt/crawlagi/bin/ftester
+COPY --from=api-builder /etester /opt/crawlagi/bin/etester
+COPY --from=frontend-compiler /app/ui/dist /opt/crawlagi/fe
+COPY --from=api-builder /licenses/backend /opt/crawlagi/licenses/backend
+COPY --from=frontend-compiler /licenses/frontend /opt/crawlagi/licenses/frontend
 
 # Copy provider configuration files
-COPY examples/configs/atlas.provider.yml /opt/pentagi/conf/
-COPY examples/configs/azure-openai.provider.yml /opt/pentagi/conf/
-COPY examples/configs/bedrock-glm-flash.provider.yml /opt/pentagi/conf/
-COPY examples/configs/custom-openai.provider.yml /opt/pentagi/conf/
-COPY examples/configs/deepinfra.provider.yml /opt/pentagi/conf/
-COPY examples/configs/deepseek.provider.yml /opt/pentagi/conf/
-COPY examples/configs/hcnsec.provider.yml /opt/pentagi/conf/
-COPY examples/configs/moonshot.provider.yml /opt/pentagi/conf/
-COPY examples/configs/novita.provider.yml /opt/pentagi/conf/
-COPY examples/configs/nvidia-glm-5.1.provider.yml /opt/pentagi/conf/
-COPY examples/configs/ollama-cloud.provider.yml /opt/pentagi/conf/
-COPY examples/configs/ollama-llama318b-instruct.provider.yml /opt/pentagi/conf/
-COPY examples/configs/ollama-llama318b.provider.yml /opt/pentagi/conf/
-COPY examples/configs/ollama-qwen332b-fp16-tc.provider.yml /opt/pentagi/conf/
-COPY examples/configs/ollama-qwq32b-fp16-tc.provider.yml /opt/pentagi/conf/
-COPY examples/configs/opencode.provider.yml /opt/pentagi/conf/
-COPY examples/configs/openrouter.provider.yml /opt/pentagi/conf/
-COPY examples/configs/orcarouter.provider.yml /opt/pentagi/conf/
-COPY examples/configs/vllm-mixed.provider.yml /opt/pentagi/conf/
-COPY examples/configs/vllm-qwen3.5-27b-fp8-no-think.provider.yml /opt/pentagi/conf/
-COPY examples/configs/vllm-qwen3.5-27b-fp8.provider.yml /opt/pentagi/conf/
-COPY examples/configs/vllm-qwen3.6-27b-fp8-no-think.provider.yml /opt/pentagi/conf/
-COPY examples/configs/vllm-qwen3.6-27b-fp8.provider.yml /opt/pentagi/conf/
-COPY examples/configs/vllm-qwen3.8-27b-fp8-no-think.provider.yml /opt/pentagi/conf/
-COPY examples/configs/vllm-qwen3.8-27b-fp8.provider.yml /opt/pentagi/conf/
-COPY examples/configs/vllm-qwen3.6-35b-a3b-fp8-no-think.provider.yml /opt/pentagi/conf/
-COPY examples/configs/vllm-qwen3.6-35b-a3b-fp8.provider.yml /opt/pentagi/conf/
-COPY examples/configs/vllm-qwen332b-fp16.provider.yml /opt/pentagi/conf/
-COPY examples/configs/xai.provider.yml /opt/pentagi/conf/
+COPY examples/configs/atlas.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/azure-openai.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/bedrock-glm-flash.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/custom-openai.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/deepinfra.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/deepseek.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/hcnsec.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/moonshot.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/novita.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/nvidia-glm-5.1.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/ollama-cloud.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/ollama-llama318b-instruct.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/ollama-llama318b.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/ollama-qwen332b-fp16-tc.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/ollama-qwq32b-fp16-tc.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/opencode.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/openrouter.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/orcarouter.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-mixed.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen3.5-27b-fp8-no-think.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen3.5-27b-fp8.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen3.6-27b-fp8-no-think.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen3.6-27b-fp8.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen3.8-27b-fp8-no-think.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen3.8-27b-fp8.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen3.6-35b-a3b-fp8-no-think.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen3.6-35b-a3b-fp8.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/vllm-qwen332b-fp16.provider.yml /opt/crawlagi/conf/
+COPY examples/configs/xai.provider.yml /opt/crawlagi/conf/
 
-COPY LICENSE /opt/pentagi/LICENSE
-COPY NOTICE /opt/pentagi/NOTICE
-COPY EULA.md /opt/pentagi/EULA
-COPY EULA.md /opt/pentagi/fe/EULA.md
+COPY LICENSE /opt/crawlagi/LICENSE
+COPY NOTICE /opt/crawlagi/NOTICE
+COPY EULA.md /opt/crawlagi/EULA
+COPY EULA.md /opt/crawlagi/fe/EULA.md
 
-RUN chown -R pentagi:pentagi /opt/pentagi
+RUN chown -R crawlagi:crawlagi /opt/crawlagi
 
-WORKDIR /opt/pentagi
+WORKDIR /opt/crawlagi
 
-USER pentagi
+USER crawlagi
 
-ENTRYPOINT ["/opt/pentagi/bin/entrypoint.sh", "/opt/pentagi/bin/pentagi"]
+ENTRYPOINT ["/opt/crawlagi/bin/entrypoint.sh", "/opt/crawlagi/bin/crawlagi"]
 
 # Mirrors GetBinaryVersion in backend/pkg/version: "<edition>", "<edition>.h<rev>",
 # "<ver>-<edition>" or "<ver>-<edition>.h<rev>". The "h" keeps the revision an
@@ -229,10 +233,10 @@ ARG PACKAGE_REV
 ARG PACKAGE_EDITION=ce
 ARG VER_PART=${PACKAGE_VER:+${PACKAGE_VER}-}${PACKAGE_EDITION}
 ARG PACKAGE_VERSION_FULL=${VER_PART}${PACKAGE_REV:+.h${PACKAGE_REV}}
-LABEL com.pentagi.version="${PACKAGE_VERSION_FULL}"
+LABEL com.crawlagi.version="${PACKAGE_VERSION_FULL}"
 
 # Image Metadata
-LABEL org.opencontainers.image.source="https://github.com/vxcontrol/pentagi"
+LABEL org.opencontainers.image.source="https://github.com/crawlagi/crawlagi"
 LABEL org.opencontainers.image.description="Fully autonomous AI Agents system capable of performing complex penetration testing tasks"
-LABEL org.opencontainers.image.authors="PentAGI Development Team"
+LABEL org.opencontainers.image.authors="CrawlAGI Development Team"
 LABEL org.opencontainers.image.licenses="MIT License"

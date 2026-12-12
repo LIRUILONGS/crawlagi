@@ -1,0 +1,485 @@
+package crawl
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+)
+
+func runCrawl(t *testing.T, engine *Engine, req Request) Result {
+	t.Helper()
+
+	result, err := engine.Run(context.Background(), req)
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	return result
+}
+
+func pageWith(t *testing.T, pages []Page, url, reason string) Page {
+	t.Helper()
+
+	for _, page := range pages {
+		if page.URL == url && page.SkippedReason == reason {
+			return page
+		}
+	}
+	t.Fatalf("no page %q with skipped reason %q among %+v", url, reason, pages)
+	return Page{}
+}
+
+func countPages(pages []Page, url, reason string) int {
+	count := 0
+	for _, page := range pages {
+		if page.URL == url && page.SkippedReason == reason {
+			count++
+		}
+	}
+	return count
+}
+
+func TestCrawl_Run_FetchesSeedAndFollowsLinks(t *testing.T) {
+	const seed = "https://site.example"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = []string{"/alpha", "https://site.example/beta#frag"}
+	fetcher.markdown[seed] = "# Root\nbody"
+	fetcher.links["https://site.example/alpha"] = nil
+	fetcher.markdown["https://site.example/alpha"] = "# Alpha\n\nfirst body"
+	fetcher.links["https://site.example/beta"] = nil
+	fetcher.markdown["https://site.example/beta"] = "plain"
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs:       []string{seed + "/"},
+		MaxDepth:       1,
+		MaxPages:       10,
+		RespectRobots:  boolPtr(false),
+		IncludeContent: true,
+	})
+
+	if result.Fetched != 3 {
+		t.Errorf("Fetched = %d, want 3", result.Fetched)
+	}
+	if result.Skipped != 0 {
+		t.Errorf("Skipped = %d, want 0", result.Skipped)
+	}
+	if result.Truncated {
+		t.Error("Truncated = true, want false")
+	}
+	if result.LinksSeen != 2 {
+		t.Errorf("LinksSeen = %d, want 2", result.LinksSeen)
+	}
+
+	root := pageWith(t, result.Pages, seed, "")
+	if root.Depth != 0 {
+		t.Errorf("root Depth = %d, want 0", root.Depth)
+	}
+	if root.Status != http.StatusOK {
+		t.Errorf("root Status = %d, want 200", root.Status)
+	}
+	if root.Title != "Root" {
+		t.Errorf("root Title = %q, want %q", root.Title, "Root")
+	}
+	if root.Content != "# Root\nbody" {
+		t.Errorf("root Content = %q, want %q", root.Content, "# Root\nbody")
+	}
+	const rootHash = "sha256:641ded9a5e112181738bd038a92ef3ef724ba560aefe7e9ccfb4e5f0cb66e405"
+	if root.ContentHash != rootHash {
+		t.Errorf("root ContentHash = %q, want %q", root.ContentHash, rootHash)
+	}
+	if root.Bytes != len("# Root\nbody") {
+		t.Errorf("root Bytes = %d, want %d", root.Bytes, len("# Root\nbody"))
+	}
+
+	alpha := pageWith(t, result.Pages, "https://site.example/alpha", "")
+	const alphaHash = "sha256:77669fdff960bfab1a0a0d916c7b6bc53ec97b9f7e26d8a823bb69a1fac66002"
+	if alpha.ContentHash != alphaHash {
+		t.Errorf("alpha ContentHash = %q, want %q", alpha.ContentHash, alphaHash)
+	}
+
+	beta := pageWith(t, result.Pages, "https://site.example/beta", "")
+	if beta.Title != "" {
+		t.Errorf("beta Title = %q, want empty", beta.Title)
+	}
+}
+
+func TestCrawl_Run_SkipsRobotsDisallowedPath(t *testing.T) {
+	server := robotsServer(t, "User-agent: *\nDisallow: /private\n", http.StatusOK)
+	seed := server.URL
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = []string{"/private/report", "/public/report"}
+	fetcher.links[server.URL+"/public/report"] = nil
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs: []string{seed + "/"},
+		MaxDepth: 1,
+		MaxPages: 10,
+		DelayMS:  500,
+	})
+
+	refused := pageWith(t, result.Pages, server.URL+"/private/report", SkipRobots)
+	if refused.Status != 0 {
+		t.Errorf("refused Status = %d, want 0", refused.Status)
+	}
+	if result.Fetched != 2 {
+		t.Errorf("Fetched = %d, want 2", result.Fetched)
+	}
+	if result.Skipped != 1 {
+		t.Errorf("Skipped = %d, want 1", result.Skipped)
+	}
+	if got := fetcher.linkCallCount(server.URL + "/private/report"); got != 0 {
+		t.Errorf("disallowed path fetched %d times, want 0", got)
+	}
+}
+
+func TestCrawl_Run_SkipsOffHostLink(t *testing.T) {
+	const seed = "https://site.example"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = []string{"https://other.example/page", "/local"}
+	fetcher.links["https://site.example/local"] = nil
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs:      []string{seed},
+		MaxDepth:      1,
+		MaxPages:      10,
+		RespectRobots: boolPtr(false),
+	})
+
+	pageWith(t, result.Pages, "https://other.example/page", SkipOffHost)
+	if result.Fetched != 2 {
+		t.Errorf("Fetched = %d, want 2", result.Fetched)
+	}
+	if result.Skipped != 1 {
+		t.Errorf("Skipped = %d, want 1", result.Skipped)
+	}
+	if got := fetcher.linkCallCount("https://other.example/page"); got != 0 {
+		t.Errorf("off-host link fetched %d times, want 0", got)
+	}
+}
+
+func TestCrawl_Run_AllowsOffHostWhenSameHostDisabled(t *testing.T) {
+	const seed = "https://site.example"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = []string{"https://other.example/page"}
+	fetcher.links["https://other.example/page"] = nil
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs:      []string{seed},
+		MaxDepth:      1,
+		MaxPages:      10,
+		SameHost:      boolPtr(false),
+		RespectRobots: boolPtr(false),
+	})
+
+	if result.Budget.SameHost {
+		t.Error("Budget.SameHost = true, want the explicit false to survive")
+	}
+	if result.Fetched != 2 {
+		t.Errorf("Fetched = %d, want 2", result.Fetched)
+	}
+	if got := fetcher.linkCallCount("https://other.example/page"); got != 1 {
+		t.Errorf("off-host link fetched %d times with same_host disabled, want 1", got)
+	}
+}
+
+func TestCrawl_Run_FetchesDuplicateURLOnce(t *testing.T) {
+	const seed = "https://site.example"
+	const page = "https://site.example/page"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = []string{"/page", "/page?utm_source=newsletter", page + "#frag"}
+	fetcher.links[page] = nil
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs:      []string{seed},
+		MaxDepth:      1,
+		MaxPages:      10,
+		RespectRobots: boolPtr(false),
+	})
+
+	if result.Fetched != 2 {
+		t.Errorf("Fetched = %d, want 2", result.Fetched)
+	}
+	if got := fetcher.linkCallCount(page); got != 1 {
+		t.Errorf("duplicate url fetched %d times, want 1", got)
+	}
+	if got := countPages(result.Pages, page, SkipDuplicate); got != 1 {
+		t.Errorf("duplicate skip entries = %d, want 1", got)
+	}
+	if result.Skipped != 1 {
+		t.Errorf("Skipped = %d, want 1", result.Skipped)
+	}
+}
+
+func TestCrawl_Run_WaitsBetweenSameHostRequests(t *testing.T) {
+	const seed = "https://site.example"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = []string{"/a", "/b"}
+	fetcher.links["https://site.example/a"] = nil
+	fetcher.links["https://site.example/b"] = nil
+
+	clock := newFakeClock()
+	engine := newTestEngine(t, fetcher, clock)
+	result := runCrawl(t, engine, Request{
+		SeedURLs:      []string{seed},
+		MaxDepth:      1,
+		MaxPages:      10,
+		RespectRobots: boolPtr(false),
+	})
+
+	if result.Fetched != 3 {
+		t.Fatalf("Fetched = %d, want 3", result.Fetched)
+	}
+	slept := clock.slept()
+	if len(slept) != 2 {
+		t.Fatalf("slept %d times, want 2 (one per later request)", len(slept))
+	}
+	for i, duration := range slept {
+		if duration != 1000*time.Millisecond {
+			t.Errorf("sleep %d = %v, want 1s", i, duration)
+		}
+	}
+}
+
+func TestCrawl_Run_ClampsDelayToMinimum(t *testing.T) {
+	const seed = "https://site.example"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = []string{"/a"}
+	fetcher.links["https://site.example/a"] = nil
+
+	clock := newFakeClock()
+	engine := newTestEngine(t, fetcher, clock)
+	result := runCrawl(t, engine, Request{
+		SeedURLs:      []string{seed},
+		MaxDepth:      1,
+		MaxPages:      10,
+		RespectRobots: boolPtr(false),
+		DelayMS:       100,
+	})
+
+	if result.Budget.DelayMS != 500 {
+		t.Errorf("Budget.DelayMS = %d, want 500", result.Budget.DelayMS)
+	}
+	if !result.Clamped {
+		t.Error("Clamped = false, want true for a delay under the minimum")
+	}
+	slept := clock.slept()
+	if len(slept) != 1 || slept[0] != 500*time.Millisecond {
+		t.Errorf("slept = %v, want [500ms]", slept)
+	}
+}
+
+func TestCrawl_Run_TruncatesAtMaxPages(t *testing.T) {
+	const seed = "https://site.example"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = []string{"/p1", "/p2", "/p3", "/p4", "/p5"}
+	fetcher.links["https://site.example/p1"] = nil
+	fetcher.links["https://site.example/p2"] = nil
+	fetcher.links["https://site.example/p3"] = nil
+	fetcher.links["https://site.example/p4"] = nil
+	fetcher.links["https://site.example/p5"] = nil
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs:      []string{seed},
+		MaxDepth:      1,
+		MaxPages:      3,
+		RespectRobots: boolPtr(false),
+		DelayMS:       500,
+	})
+
+	if result.Fetched != 3 {
+		t.Errorf("Fetched = %d, want exactly 3", result.Fetched)
+	}
+	if !result.Truncated {
+		t.Error("Truncated = false, want true while URLs remain queued")
+	}
+
+	fetched := 0
+	for _, page := range result.Pages {
+		if page.Status == http.StatusOK {
+			fetched++
+		}
+	}
+	if fetched != 3 {
+		t.Errorf("pages with status 200 = %d, want 3", fetched)
+	}
+}
+
+func TestCrawl_Run_ClampsRequestBudget(t *testing.T) {
+	const seed = "https://site.example"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = nil
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs:      []string{seed},
+		MaxDepth:      9,
+		MaxPages:      999,
+		RespectRobots: boolPtr(false),
+		DelayMS:       100,
+	})
+
+	if !result.Clamped {
+		t.Error("Clamped = false, want true")
+	}
+	if result.Budget.MaxPages != 200 {
+		t.Errorf("Budget.MaxPages = %d, want 200", result.Budget.MaxPages)
+	}
+	if result.Budget.MaxDepth != 5 {
+		t.Errorf("Budget.MaxDepth = %d, want 5", result.Budget.MaxDepth)
+	}
+	if result.Budget.DelayMS != 500 {
+		t.Errorf("Budget.DelayMS = %d, want 500", result.Budget.DelayMS)
+	}
+}
+
+func TestCrawl_Run_SkipsBinaryAndDeniedPaths(t *testing.T) {
+	const seed = "https://site.example"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = []string{"/files/report.pdf", "/logout", "/ok"}
+	fetcher.links["https://site.example/ok"] = nil
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs:      []string{seed},
+		MaxDepth:      1,
+		MaxPages:      10,
+		RespectRobots: boolPtr(false),
+		DenyPaths:     []string{"^/logout"},
+	})
+
+	pageWith(t, result.Pages, "https://site.example/files/report.pdf", SkipBinary)
+	pageWith(t, result.Pages, "https://site.example/logout", SkipDenyPath)
+	if result.Fetched != 2 {
+		t.Errorf("Fetched = %d, want 2", result.Fetched)
+	}
+	if result.Skipped != 2 {
+		t.Errorf("Skipped = %d, want 2", result.Skipped)
+	}
+	if got := fetcher.linkCallCount("https://site.example/files/report.pdf"); got != 0 {
+		t.Errorf("binary url fetched %d times, want 0", got)
+	}
+	if got := fetcher.linkCallCount("https://site.example/logout"); got != 0 {
+		t.Errorf("denied url fetched %d times, want 0", got)
+	}
+}
+
+func TestCrawl_Run_EnforcesAllowList(t *testing.T) {
+	const seed = "https://site.example"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = []string{"/blog/a", "/news/b"}
+	fetcher.links["https://site.example/blog/a"] = nil
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs:      []string{seed},
+		MaxDepth:      1,
+		MaxPages:      10,
+		RespectRobots: boolPtr(false),
+		AllowPaths:    []string{"^/blog/"},
+	})
+
+	pageWith(t, result.Pages, "https://site.example/news/b", SkipDenyPath)
+	if result.Fetched != 2 {
+		t.Errorf("Fetched = %d, want 2", result.Fetched)
+	}
+	if got := fetcher.linkCallCount("https://site.example/news/b"); got != 0 {
+		t.Errorf("path outside the allow list fetched %d times, want 0", got)
+	}
+}
+
+func TestCrawl_Run_RecordsFetchFailure(t *testing.T) {
+	const seed = "https://site.example"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = []string{"/broken", "/ok"}
+	fetcher.linksErr["https://site.example/broken"] = errors.New("boom")
+	fetcher.links["https://site.example/ok"] = nil
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs:      []string{seed},
+		MaxDepth:      1,
+		MaxPages:      10,
+		RespectRobots: boolPtr(false),
+	})
+
+	failed := pageWith(t, result.Pages, "https://site.example/broken", SkipError)
+	if failed.Status != 0 {
+		t.Errorf("failed Status = %d, want 0", failed.Status)
+	}
+	if result.Fetched != 2 {
+		t.Errorf("Fetched = %d, want 2", result.Fetched)
+	}
+	if result.Skipped != 1 {
+		t.Errorf("Skipped = %d, want 1", result.Skipped)
+	}
+}
+
+func TestCrawl_Run_SkipsMarkdownWhenContentNotRequested(t *testing.T) {
+	const seed = "https://site.example"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = nil
+	fetcher.markdown[seed] = "# Should Not Be Read\nbody"
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs:      []string{seed},
+		MaxDepth:      1,
+		MaxPages:      10,
+		RespectRobots: boolPtr(false),
+	})
+
+	page := pageWith(t, result.Pages, seed, "")
+	if page.Content != "" {
+		t.Errorf("Content = %q, want empty", page.Content)
+	}
+	if page.ContentHash != "" {
+		t.Errorf("ContentHash = %q, want empty", page.ContentHash)
+	}
+	if got := fetcher.markdownCallCount(seed); got != 0 {
+		t.Errorf("markdown fetched %d times, want 0", got)
+	}
+}
+
+func TestCrawl_Run_RejectsInvalidPathPattern(t *testing.T) {
+	fetcher := newFakeFetcher()
+	engine := newTestEngine(t, fetcher, newFakeClock())
+
+	_, err := engine.Run(context.Background(), Request{
+		SeedURLs:   []string{"https://site.example"},
+		AllowPaths: []string{"("},
+	})
+	if err == nil || !strings.Contains(err.Error(), "invalid path pattern") {
+		t.Errorf("Run error = %v, want an invalid path pattern error", err)
+	}
+}
+
+func TestCrawl_Run_RejectsRequestWithoutValidSeeds(t *testing.T) {
+	fetcher := newFakeFetcher()
+	engine := newTestEngine(t, fetcher, newFakeClock())
+
+	_, err := engine.Run(context.Background(), Request{SeedURLs: []string{"mailto:someone@example.com"}})
+	if err == nil || !strings.Contains(err.Error(), "no valid seed urls") {
+		t.Errorf("Run error = %v, want a no-valid-seeds error", err)
+	}
+}

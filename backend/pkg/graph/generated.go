@@ -9,7 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"pentagi/pkg/graph/model"
+	"crawlagi/pkg/graph/model"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -132,7 +132,7 @@ type ComplexityRoot struct {
 		Enricher     func(childComplexity int) int
 		Generator    func(childComplexity int) int
 		Installer    func(childComplexity int) int
-		Pentester    func(childComplexity int) int
+		Crawler    func(childComplexity int) int
 		PrimaryAgent func(childComplexity int) int
 		Refiner      func(childComplexity int) int
 		Reflector    func(childComplexity int) int
@@ -149,7 +149,7 @@ type ComplexityRoot struct {
 		Generator     func(childComplexity int) int
 		Installer     func(childComplexity int) int
 		Memorist      func(childComplexity int) int
-		Pentester     func(childComplexity int) int
+		Crawler     func(childComplexity int) int
 		PrimaryAgent  func(childComplexity int) int
 		Refiner       func(childComplexity int) int
 		Reflector     func(childComplexity int) int
@@ -436,7 +436,7 @@ type ComplexityRoot struct {
 		Enricher     func(childComplexity int) int
 		Generator    func(childComplexity int) int
 		Installer    func(childComplexity int) int
-		Pentester    func(childComplexity int) int
+		Crawler    func(childComplexity int) int
 		PrimaryAgent func(childComplexity int) int
 		Refiner      func(childComplexity int) int
 		Reflector    func(childComplexity int) int
@@ -1315,12 +1315,12 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.AgentsConfig.Installer(childComplexity), true
 
-	case "AgentsConfig.pentester":
-		if e.complexity.AgentsConfig.Pentester == nil {
+	case "AgentsConfig.crawler":
+		if e.complexity.AgentsConfig.Crawler == nil {
 			break
 		}
 
-		return e.complexity.AgentsConfig.Pentester(childComplexity), true
+		return e.complexity.AgentsConfig.Crawler(childComplexity), true
 
 	case "AgentsConfig.primaryAgent":
 		if e.complexity.AgentsConfig.PrimaryAgent == nil {
@@ -1413,12 +1413,12 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.AgentsPrompts.Memorist(childComplexity), true
 
-	case "AgentsPrompts.pentester":
-		if e.complexity.AgentsPrompts.Pentester == nil {
+	case "AgentsPrompts.crawler":
+		if e.complexity.AgentsPrompts.Crawler == nil {
 			break
 		}
 
-		return e.complexity.AgentsPrompts.Pentester(childComplexity), true
+		return e.complexity.AgentsPrompts.Crawler(childComplexity), true
 
 	case "AgentsPrompts.primaryAgent":
 		if e.complexity.AgentsPrompts.PrimaryAgent == nil {
@@ -2952,12 +2952,12 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.ProviderTestResult.Installer(childComplexity), true
 
-	case "ProviderTestResult.pentester":
-		if e.complexity.ProviderTestResult.Pentester == nil {
+	case "ProviderTestResult.crawler":
+		if e.complexity.ProviderTestResult.Crawler == nil {
 			break
 		}
 
-		return e.complexity.ProviderTestResult.Pentester(childComplexity), true
+		return e.complexity.ProviderTestResult.Crawler(childComplexity), true
 
 	case "ProviderTestResult.primaryAgent":
 		if e.complexity.ProviderTestResult.PrimaryAgent == nil {
@@ -5381,7 +5381,7 @@ func (ec *executionContext) field_Mutation_createAPIToken_argsInput(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("input"))
 	if tmp, ok := rawArgs["input"]; ok {
-		return ec.unmarshalNCreateAPITokenInput2pentagiᚋpkgᚋgraphᚋmodelᚐCreateAPITokenInput(ctx, tmp)
+		return ec.unmarshalNCreateAPITokenInput2crawlagiᚋpkgᚋgraphᚋmodelᚐCreateAPITokenInput(ctx, tmp)
 	}
 
 	var zeroVal model.CreateAPITokenInput
@@ -5553,7 +5553,7 @@ func (ec *executionContext) field_Mutation_createFlowTemplate_argsInput(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("input"))
 	if tmp, ok := rawArgs["input"]; ok {
-		return ec.unmarshalNCreateFlowTemplateInput2pentagiᚋpkgᚋgraphᚋmodelᚐCreateFlowTemplateInput(ctx, tmp)
+		return ec.unmarshalNCreateFlowTemplateInput2crawlagiᚋpkgᚋgraphᚋmodelᚐCreateFlowTemplateInput(ctx, tmp)
 	}
 
 	var zeroVal model.CreateFlowTemplateInput
@@ -5671,7 +5671,7 @@ func (ec *executionContext) field_Mutation_createKnowledgeDocument_argsInput(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("input"))
 	if tmp, ok := rawArgs["input"]; ok {
-		return ec.unmarshalNCreateKnowledgeDocumentInput2pentagiᚋpkgᚋgraphᚋmodelᚐCreateKnowledgeDocumentInput(ctx, tmp)
+		return ec.unmarshalNCreateKnowledgeDocumentInput2crawlagiᚋpkgᚋgraphᚋmodelᚐCreateKnowledgeDocumentInput(ctx, tmp)
 	}
 
 	var zeroVal model.CreateKnowledgeDocumentInput
@@ -5708,7 +5708,7 @@ func (ec *executionContext) field_Mutation_createPrompt_argsType(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("type"))
 	if tmp, ok := rawArgs["type"]; ok {
-		return ec.unmarshalNPromptType2pentagiᚋpkgᚋgraphᚋmodelᚐPromptType(ctx, tmp)
+		return ec.unmarshalNPromptType2crawlagiᚋpkgᚋgraphᚋmodelᚐPromptType(ctx, tmp)
 	}
 
 	var zeroVal model.PromptType
@@ -5794,7 +5794,7 @@ func (ec *executionContext) field_Mutation_createProvider_argsType(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("type"))
 	if tmp, ok := rawArgs["type"]; ok {
-		return ec.unmarshalNProviderType2pentagiᚋpkgᚋgraphᚋmodelᚐProviderType(ctx, tmp)
+		return ec.unmarshalNProviderType2crawlagiᚋpkgᚋgraphᚋmodelᚐProviderType(ctx, tmp)
 	}
 
 	var zeroVal model.ProviderType
@@ -5816,7 +5816,7 @@ func (ec *executionContext) field_Mutation_createProvider_argsAgents(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("agents"))
 	if tmp, ok := rawArgs["agents"]; ok {
-		return ec.unmarshalNAgentsConfigInput2pentagiᚋpkgᚋgraphᚋmodelᚐAgentsConfig(ctx, tmp)
+		return ec.unmarshalNAgentsConfigInput2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentsConfig(ctx, tmp)
 	}
 
 	var zeroVal model.AgentsConfig
@@ -6500,7 +6500,7 @@ func (ec *executionContext) field_Mutation_testAgent_argsType(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("type"))
 	if tmp, ok := rawArgs["type"]; ok {
-		return ec.unmarshalNProviderType2pentagiᚋpkgᚋgraphᚋmodelᚐProviderType(ctx, tmp)
+		return ec.unmarshalNProviderType2crawlagiᚋpkgᚋgraphᚋmodelᚐProviderType(ctx, tmp)
 	}
 
 	var zeroVal model.ProviderType
@@ -6522,7 +6522,7 @@ func (ec *executionContext) field_Mutation_testAgent_argsAgentType(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("agentType"))
 	if tmp, ok := rawArgs["agentType"]; ok {
-		return ec.unmarshalNAgentConfigType2pentagiᚋpkgᚋgraphᚋmodelᚐAgentConfigType(ctx, tmp)
+		return ec.unmarshalNAgentConfigType2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfigType(ctx, tmp)
 	}
 
 	var zeroVal model.AgentConfigType
@@ -6544,7 +6544,7 @@ func (ec *executionContext) field_Mutation_testAgent_argsAgent(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("agent"))
 	if tmp, ok := rawArgs["agent"]; ok {
-		return ec.unmarshalNAgentConfigInput2pentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, tmp)
+		return ec.unmarshalNAgentConfigInput2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, tmp)
 	}
 
 	var zeroVal model.AgentConfig
@@ -6566,7 +6566,7 @@ func (ec *executionContext) field_Mutation_testAgent_argsSimple(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("simple"))
 	if tmp, ok := rawArgs["simple"]; ok {
-		return ec.unmarshalOAgentConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, tmp)
+		return ec.unmarshalOAgentConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, tmp)
 	}
 
 	var zeroVal *model.AgentConfig
@@ -6603,7 +6603,7 @@ func (ec *executionContext) field_Mutation_testProvider_argsType(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("type"))
 	if tmp, ok := rawArgs["type"]; ok {
-		return ec.unmarshalNProviderType2pentagiᚋpkgᚋgraphᚋmodelᚐProviderType(ctx, tmp)
+		return ec.unmarshalNProviderType2crawlagiᚋpkgᚋgraphᚋmodelᚐProviderType(ctx, tmp)
 	}
 
 	var zeroVal model.ProviderType
@@ -6625,7 +6625,7 @@ func (ec *executionContext) field_Mutation_testProvider_argsAgents(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("agents"))
 	if tmp, ok := rawArgs["agents"]; ok {
-		return ec.unmarshalNAgentsConfigInput2pentagiᚋpkgᚋgraphᚋmodelᚐAgentsConfig(ctx, tmp)
+		return ec.unmarshalNAgentsConfigInput2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentsConfig(ctx, tmp)
 	}
 
 	var zeroVal model.AgentsConfig
@@ -6684,7 +6684,7 @@ func (ec *executionContext) field_Mutation_updateAPIToken_argsInput(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("input"))
 	if tmp, ok := rawArgs["input"]; ok {
-		return ec.unmarshalNUpdateAPITokenInput2pentagiᚋpkgᚋgraphᚋmodelᚐUpdateAPITokenInput(ctx, tmp)
+		return ec.unmarshalNUpdateAPITokenInput2crawlagiᚋpkgᚋgraphᚋmodelᚐUpdateAPITokenInput(ctx, tmp)
 	}
 
 	var zeroVal model.UpdateAPITokenInput
@@ -6743,7 +6743,7 @@ func (ec *executionContext) field_Mutation_updateFlowTemplate_argsInput(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("input"))
 	if tmp, ok := rawArgs["input"]; ok {
-		return ec.unmarshalNUpdateFlowTemplateInput2pentagiᚋpkgᚋgraphᚋmodelᚐUpdateFlowTemplateInput(ctx, tmp)
+		return ec.unmarshalNUpdateFlowTemplateInput2crawlagiᚋpkgᚋgraphᚋmodelᚐUpdateFlowTemplateInput(ctx, tmp)
 	}
 
 	var zeroVal model.UpdateFlowTemplateInput
@@ -6802,7 +6802,7 @@ func (ec *executionContext) field_Mutation_updateKnowledgeDocument_argsInput(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("input"))
 	if tmp, ok := rawArgs["input"]; ok {
-		return ec.unmarshalNUpdateKnowledgeDocumentInput2pentagiᚋpkgᚋgraphᚋmodelᚐUpdateKnowledgeDocumentInput(ctx, tmp)
+		return ec.unmarshalNUpdateKnowledgeDocumentInput2crawlagiᚋpkgᚋgraphᚋmodelᚐUpdateKnowledgeDocumentInput(ctx, tmp)
 	}
 
 	var zeroVal model.UpdateKnowledgeDocumentInput
@@ -6947,7 +6947,7 @@ func (ec *executionContext) field_Mutation_updateProvider_argsAgents(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("agents"))
 	if tmp, ok := rawArgs["agents"]; ok {
-		return ec.unmarshalNAgentsConfigInput2pentagiᚋpkgᚋgraphᚋmodelᚐAgentsConfig(ctx, tmp)
+		return ec.unmarshalNAgentsConfigInput2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentsConfig(ctx, tmp)
 	}
 
 	var zeroVal model.AgentsConfig
@@ -6984,7 +6984,7 @@ func (ec *executionContext) field_Mutation_validatePrompt_argsType(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("type"))
 	if tmp, ok := rawArgs["type"]; ok {
-		return ec.unmarshalNPromptType2pentagiᚋpkgᚋgraphᚋmodelᚐPromptType(ctx, tmp)
+		return ec.unmarshalNPromptType2crawlagiᚋpkgᚋgraphᚋmodelᚐPromptType(ctx, tmp)
 	}
 
 	var zeroVal model.PromptType
@@ -7358,7 +7358,7 @@ func (ec *executionContext) field_Query_flowsExecutionStatsByPeriod_argsPeriod(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("period"))
 	if tmp, ok := rawArgs["period"]; ok {
-		return ec.unmarshalNUsageStatsPeriod2pentagiᚋpkgᚋgraphᚋmodelᚐUsageStatsPeriod(ctx, tmp)
+		return ec.unmarshalNUsageStatsPeriod2crawlagiᚋpkgᚋgraphᚋmodelᚐUsageStatsPeriod(ctx, tmp)
 	}
 
 	var zeroVal model.UsageStatsPeriod
@@ -7417,7 +7417,7 @@ func (ec *executionContext) field_Query_flowsStatsByPeriod_argsPeriod(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("period"))
 	if tmp, ok := rawArgs["period"]; ok {
-		return ec.unmarshalNUsageStatsPeriod2pentagiᚋpkgᚋgraphᚋmodelᚐUsageStatsPeriod(ctx, tmp)
+		return ec.unmarshalNUsageStatsPeriod2crawlagiᚋpkgᚋgraphᚋmodelᚐUsageStatsPeriod(ctx, tmp)
 	}
 
 	var zeroVal model.UsageStatsPeriod
@@ -7508,7 +7508,7 @@ func (ec *executionContext) field_Query_knowledgeDocuments_argsFilter(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("filter"))
 	if tmp, ok := rawArgs["filter"]; ok {
-		return ec.unmarshalOKnowledgeFilter2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeFilter(ctx, tmp)
+		return ec.unmarshalOKnowledgeFilter2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeFilter(ctx, tmp)
 	}
 
 	var zeroVal *model.KnowledgeFilter
@@ -7717,7 +7717,7 @@ func (ec *executionContext) field_Query_searchKnowledge_argsFilter(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("filter"))
 	if tmp, ok := rawArgs["filter"]; ok {
-		return ec.unmarshalOKnowledgeFilter2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeFilter(ctx, tmp)
+		return ec.unmarshalOKnowledgeFilter2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeFilter(ctx, tmp)
 	}
 
 	var zeroVal *model.KnowledgeFilter
@@ -7968,7 +7968,7 @@ func (ec *executionContext) field_Query_toolcallsStatsByPeriod_argsPeriod(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("period"))
 	if tmp, ok := rawArgs["period"]; ok {
-		return ec.unmarshalNUsageStatsPeriod2pentagiᚋpkgᚋgraphᚋmodelᚐUsageStatsPeriod(ctx, tmp)
+		return ec.unmarshalNUsageStatsPeriod2crawlagiᚋpkgᚋgraphᚋmodelᚐUsageStatsPeriod(ctx, tmp)
 	}
 
 	var zeroVal model.UsageStatsPeriod
@@ -8123,7 +8123,7 @@ func (ec *executionContext) field_Query_usageStatsByPeriod_argsPeriod(
 
 	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("period"))
 	if tmp, ok := rawArgs["period"]; ok {
-		return ec.unmarshalNUsageStatsPeriod2pentagiᚋpkgᚋgraphᚋmodelᚐUsageStatsPeriod(ctx, tmp)
+		return ec.unmarshalNUsageStatsPeriod2crawlagiᚋpkgᚋgraphᚋmodelᚐUsageStatsPeriod(ctx, tmp)
 	}
 
 	var zeroVal model.UsageStatsPeriod
@@ -9153,7 +9153,7 @@ func (ec *executionContext) _APIToken_status(ctx context.Context, field graphql.
 	}
 	res := resTmp.(model.TokenStatus)
 	fc.Result = res
-	return ec.marshalNTokenStatus2pentagiᚋpkgᚋgraphᚋmodelᚐTokenStatus(ctx, field.Selections, res)
+	return ec.marshalNTokenStatus2crawlagiᚋpkgᚋgraphᚋmodelᚐTokenStatus(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_APIToken_status(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -9546,7 +9546,7 @@ func (ec *executionContext) _APITokenWithSecret_status(ctx context.Context, fiel
 	}
 	res := resTmp.(model.TokenStatus)
 	fc.Result = res
-	return ec.marshalNTokenStatus2pentagiᚋpkgᚋgraphᚋmodelᚐTokenStatus(ctx, field.Selections, res)
+	return ec.marshalNTokenStatus2crawlagiᚋpkgᚋgraphᚋmodelᚐTokenStatus(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_APITokenWithSecret_status(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -10296,7 +10296,7 @@ func (ec *executionContext) _AgentConfig_reasoning(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.ReasoningConfig)
 	fc.Result = res
-	return ec.marshalOReasoningConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐReasoningConfig(ctx, field.Selections, res)
+	return ec.marshalOReasoningConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐReasoningConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentConfig_reasoning(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -10345,7 +10345,7 @@ func (ec *executionContext) _AgentConfig_price(ctx context.Context, field graphq
 	}
 	res := resTmp.(*model.ModelPrice)
 	fc.Result = res
-	return ec.marshalOModelPrice2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelPrice(ctx, field.Selections, res)
+	return ec.marshalOModelPrice2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelPrice(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentConfig_price(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -10484,7 +10484,7 @@ func (ec *executionContext) _AgentLog_initiator(ctx context.Context, field graph
 	}
 	res := resTmp.(model.AgentType)
 	fc.Result = res
-	return ec.marshalNAgentType2pentagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, field.Selections, res)
+	return ec.marshalNAgentType2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentLog_initiator(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -10528,7 +10528,7 @@ func (ec *executionContext) _AgentLog_executor(ctx context.Context, field graphq
 	}
 	res := resTmp.(model.AgentType)
 	fc.Result = res
-	return ec.marshalNAgentType2pentagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, field.Selections, res)
+	return ec.marshalNAgentType2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentLog_executor(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -10830,7 +10830,7 @@ func (ec *executionContext) _AgentPrompt_system(ctx context.Context, field graph
 	}
 	res := resTmp.(*model.DefaultPrompt)
 	fc.Result = res
-	return ec.marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
+	return ec.marshalNDefaultPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentPrompt_system(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -10882,7 +10882,7 @@ func (ec *executionContext) _AgentPrompts_system(ctx context.Context, field grap
 	}
 	res := resTmp.(*model.DefaultPrompt)
 	fc.Result = res
-	return ec.marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
+	return ec.marshalNDefaultPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentPrompts_system(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -10934,7 +10934,7 @@ func (ec *executionContext) _AgentPrompts_human(ctx context.Context, field graph
 	}
 	res := resTmp.(*model.DefaultPrompt)
 	fc.Result = res
-	return ec.marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
+	return ec.marshalNDefaultPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentPrompts_human(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -10986,7 +10986,7 @@ func (ec *executionContext) _AgentTestResult_tests(ctx context.Context, field gr
 	}
 	res := resTmp.([]*model.TestResult)
 	fc.Result = res
-	return ec.marshalNTestResult2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐTestResultᚄ(ctx, field.Selections, res)
+	return ec.marshalNTestResult2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTestResultᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentTestResult_tests(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -11046,7 +11046,7 @@ func (ec *executionContext) _AgentTypeUsageStats_agentType(ctx context.Context, 
 	}
 	res := resTmp.(model.AgentType)
 	fc.Result = res
-	return ec.marshalNAgentType2pentagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, field.Selections, res)
+	return ec.marshalNAgentType2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentTypeUsageStats_agentType(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -11090,7 +11090,7 @@ func (ec *executionContext) _AgentTypeUsageStats_stats(ctx context.Context, fiel
 	}
 	res := resTmp.(*model.UsageStats)
 	fc.Result = res
-	return ec.marshalNUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx, field.Selections, res)
+	return ec.marshalNUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentTypeUsageStats_stats(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -11148,7 +11148,7 @@ func (ec *executionContext) _AgentsConfig_simple(ctx context.Context, field grap
 	}
 	res := resTmp.(*model.AgentConfig)
 	fc.Result = res
-	return ec.marshalNAgentConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
+	return ec.marshalNAgentConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsConfig_simple(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -11228,7 +11228,7 @@ func (ec *executionContext) _AgentsConfig_simpleJson(ctx context.Context, field 
 	}
 	res := resTmp.(*model.AgentConfig)
 	fc.Result = res
-	return ec.marshalNAgentConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
+	return ec.marshalNAgentConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsConfig_simpleJson(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -11308,7 +11308,7 @@ func (ec *executionContext) _AgentsConfig_primaryAgent(ctx context.Context, fiel
 	}
 	res := resTmp.(*model.AgentConfig)
 	fc.Result = res
-	return ec.marshalNAgentConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
+	return ec.marshalNAgentConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsConfig_primaryAgent(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -11388,7 +11388,7 @@ func (ec *executionContext) _AgentsConfig_assistant(ctx context.Context, field g
 	}
 	res := resTmp.(*model.AgentConfig)
 	fc.Result = res
-	return ec.marshalNAgentConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
+	return ec.marshalNAgentConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsConfig_assistant(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -11468,7 +11468,7 @@ func (ec *executionContext) _AgentsConfig_generator(ctx context.Context, field g
 	}
 	res := resTmp.(*model.AgentConfig)
 	fc.Result = res
-	return ec.marshalNAgentConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
+	return ec.marshalNAgentConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsConfig_generator(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -11548,7 +11548,7 @@ func (ec *executionContext) _AgentsConfig_refiner(ctx context.Context, field gra
 	}
 	res := resTmp.(*model.AgentConfig)
 	fc.Result = res
-	return ec.marshalNAgentConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
+	return ec.marshalNAgentConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsConfig_refiner(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -11628,7 +11628,7 @@ func (ec *executionContext) _AgentsConfig_adviser(ctx context.Context, field gra
 	}
 	res := resTmp.(*model.AgentConfig)
 	fc.Result = res
-	return ec.marshalNAgentConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
+	return ec.marshalNAgentConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsConfig_adviser(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -11708,7 +11708,7 @@ func (ec *executionContext) _AgentsConfig_reflector(ctx context.Context, field g
 	}
 	res := resTmp.(*model.AgentConfig)
 	fc.Result = res
-	return ec.marshalNAgentConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
+	return ec.marshalNAgentConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsConfig_reflector(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -11788,7 +11788,7 @@ func (ec *executionContext) _AgentsConfig_searcher(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.AgentConfig)
 	fc.Result = res
-	return ec.marshalNAgentConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
+	return ec.marshalNAgentConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsConfig_searcher(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -11868,7 +11868,7 @@ func (ec *executionContext) _AgentsConfig_enricher(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.AgentConfig)
 	fc.Result = res
-	return ec.marshalNAgentConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
+	return ec.marshalNAgentConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsConfig_enricher(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -11948,7 +11948,7 @@ func (ec *executionContext) _AgentsConfig_coder(ctx context.Context, field graph
 	}
 	res := resTmp.(*model.AgentConfig)
 	fc.Result = res
-	return ec.marshalNAgentConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
+	return ec.marshalNAgentConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsConfig_coder(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -12028,7 +12028,7 @@ func (ec *executionContext) _AgentsConfig_installer(ctx context.Context, field g
 	}
 	res := resTmp.(*model.AgentConfig)
 	fc.Result = res
-	return ec.marshalNAgentConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
+	return ec.marshalNAgentConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsConfig_installer(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -12080,8 +12080,8 @@ func (ec *executionContext) fieldContext_AgentsConfig_installer(_ context.Contex
 	return fc, nil
 }
 
-func (ec *executionContext) _AgentsConfig_pentester(ctx context.Context, field graphql.CollectedField, obj *model.AgentsConfig) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_AgentsConfig_pentester(ctx, field)
+func (ec *executionContext) _AgentsConfig_crawler(ctx context.Context, field graphql.CollectedField, obj *model.AgentsConfig) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_AgentsConfig_crawler(ctx, field)
 	if err != nil {
 		return graphql.Null
 	}
@@ -12094,7 +12094,7 @@ func (ec *executionContext) _AgentsConfig_pentester(ctx context.Context, field g
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
 		ctx = rctx // use context from middleware stack in children
-		return obj.Pentester, nil
+		return obj.Crawler, nil
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -12108,10 +12108,10 @@ func (ec *executionContext) _AgentsConfig_pentester(ctx context.Context, field g
 	}
 	res := resTmp.(*model.AgentConfig)
 	fc.Result = res
-	return ec.marshalNAgentConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
+	return ec.marshalNAgentConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, field.Selections, res)
 }
 
-func (ec *executionContext) fieldContext_AgentsConfig_pentester(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_AgentsConfig_crawler(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "AgentsConfig",
 		Field:      field,
@@ -12188,7 +12188,7 @@ func (ec *executionContext) _AgentsPrompts_primaryAgent(ctx context.Context, fie
 	}
 	res := resTmp.(*model.AgentPrompt)
 	fc.Result = res
-	return ec.marshalNAgentPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentPrompt(ctx, field.Selections, res)
+	return ec.marshalNAgentPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsPrompts_primaryAgent(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -12236,7 +12236,7 @@ func (ec *executionContext) _AgentsPrompts_assistant(ctx context.Context, field 
 	}
 	res := resTmp.(*model.AgentPrompt)
 	fc.Result = res
-	return ec.marshalNAgentPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentPrompt(ctx, field.Selections, res)
+	return ec.marshalNAgentPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsPrompts_assistant(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -12256,8 +12256,8 @@ func (ec *executionContext) fieldContext_AgentsPrompts_assistant(_ context.Conte
 	return fc, nil
 }
 
-func (ec *executionContext) _AgentsPrompts_pentester(ctx context.Context, field graphql.CollectedField, obj *model.AgentsPrompts) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_AgentsPrompts_pentester(ctx, field)
+func (ec *executionContext) _AgentsPrompts_crawler(ctx context.Context, field graphql.CollectedField, obj *model.AgentsPrompts) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_AgentsPrompts_crawler(ctx, field)
 	if err != nil {
 		return graphql.Null
 	}
@@ -12270,7 +12270,7 @@ func (ec *executionContext) _AgentsPrompts_pentester(ctx context.Context, field 
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
 		ctx = rctx // use context from middleware stack in children
-		return obj.Pentester, nil
+		return obj.Crawler, nil
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -12284,10 +12284,10 @@ func (ec *executionContext) _AgentsPrompts_pentester(ctx context.Context, field 
 	}
 	res := resTmp.(*model.AgentPrompts)
 	fc.Result = res
-	return ec.marshalNAgentPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
+	return ec.marshalNAgentPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
 }
 
-func (ec *executionContext) fieldContext_AgentsPrompts_pentester(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_AgentsPrompts_crawler(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "AgentsPrompts",
 		Field:      field,
@@ -12334,7 +12334,7 @@ func (ec *executionContext) _AgentsPrompts_coder(ctx context.Context, field grap
 	}
 	res := resTmp.(*model.AgentPrompts)
 	fc.Result = res
-	return ec.marshalNAgentPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
+	return ec.marshalNAgentPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsPrompts_coder(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -12384,7 +12384,7 @@ func (ec *executionContext) _AgentsPrompts_installer(ctx context.Context, field 
 	}
 	res := resTmp.(*model.AgentPrompts)
 	fc.Result = res
-	return ec.marshalNAgentPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
+	return ec.marshalNAgentPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsPrompts_installer(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -12434,7 +12434,7 @@ func (ec *executionContext) _AgentsPrompts_searcher(ctx context.Context, field g
 	}
 	res := resTmp.(*model.AgentPrompts)
 	fc.Result = res
-	return ec.marshalNAgentPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
+	return ec.marshalNAgentPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsPrompts_searcher(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -12484,7 +12484,7 @@ func (ec *executionContext) _AgentsPrompts_memorist(ctx context.Context, field g
 	}
 	res := resTmp.(*model.AgentPrompts)
 	fc.Result = res
-	return ec.marshalNAgentPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
+	return ec.marshalNAgentPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsPrompts_memorist(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -12534,7 +12534,7 @@ func (ec *executionContext) _AgentsPrompts_adviser(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.AgentPrompts)
 	fc.Result = res
-	return ec.marshalNAgentPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
+	return ec.marshalNAgentPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsPrompts_adviser(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -12584,7 +12584,7 @@ func (ec *executionContext) _AgentsPrompts_generator(ctx context.Context, field 
 	}
 	res := resTmp.(*model.AgentPrompts)
 	fc.Result = res
-	return ec.marshalNAgentPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
+	return ec.marshalNAgentPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsPrompts_generator(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -12634,7 +12634,7 @@ func (ec *executionContext) _AgentsPrompts_refiner(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.AgentPrompts)
 	fc.Result = res
-	return ec.marshalNAgentPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
+	return ec.marshalNAgentPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsPrompts_refiner(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -12684,7 +12684,7 @@ func (ec *executionContext) _AgentsPrompts_reporter(ctx context.Context, field g
 	}
 	res := resTmp.(*model.AgentPrompts)
 	fc.Result = res
-	return ec.marshalNAgentPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
+	return ec.marshalNAgentPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsPrompts_reporter(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -12734,7 +12734,7 @@ func (ec *executionContext) _AgentsPrompts_reflector(ctx context.Context, field 
 	}
 	res := resTmp.(*model.AgentPrompts)
 	fc.Result = res
-	return ec.marshalNAgentPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
+	return ec.marshalNAgentPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsPrompts_reflector(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -12784,7 +12784,7 @@ func (ec *executionContext) _AgentsPrompts_enricher(ctx context.Context, field g
 	}
 	res := resTmp.(*model.AgentPrompts)
 	fc.Result = res
-	return ec.marshalNAgentPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
+	return ec.marshalNAgentPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsPrompts_enricher(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -12834,7 +12834,7 @@ func (ec *executionContext) _AgentsPrompts_toolCallFixer(ctx context.Context, fi
 	}
 	res := resTmp.(*model.AgentPrompts)
 	fc.Result = res
-	return ec.marshalNAgentPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
+	return ec.marshalNAgentPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsPrompts_toolCallFixer(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -12884,7 +12884,7 @@ func (ec *executionContext) _AgentsPrompts_summarizer(ctx context.Context, field
 	}
 	res := resTmp.(*model.AgentPrompt)
 	fc.Result = res
-	return ec.marshalNAgentPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentPrompt(ctx, field.Selections, res)
+	return ec.marshalNAgentPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AgentsPrompts_summarizer(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -13020,7 +13020,7 @@ func (ec *executionContext) _Assistant_status(ctx context.Context, field graphql
 	}
 	res := resTmp.(model.StatusType)
 	fc.Result = res
-	return ec.marshalNStatusType2pentagiᚋpkgᚋgraphᚋmodelᚐStatusType(ctx, field.Selections, res)
+	return ec.marshalNStatusType2crawlagiᚋpkgᚋgraphᚋmodelᚐStatusType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Assistant_status(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -13064,7 +13064,7 @@ func (ec *executionContext) _Assistant_provider(ctx context.Context, field graph
 	}
 	res := resTmp.(*model.Provider)
 	fc.Result = res
-	return ec.marshalNProvider2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProvider(ctx, field.Selections, res)
+	return ec.marshalNProvider2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProvider(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Assistant_provider(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -13334,7 +13334,7 @@ func (ec *executionContext) _AssistantLog_type(ctx context.Context, field graphq
 	}
 	res := resTmp.(model.MessageLogType)
 	fc.Result = res
-	return ec.marshalNMessageLogType2pentagiᚋpkgᚋgraphᚋmodelᚐMessageLogType(ctx, field.Selections, res)
+	return ec.marshalNMessageLogType2crawlagiᚋpkgᚋgraphᚋmodelᚐMessageLogType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AssistantLog_type(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -13507,7 +13507,7 @@ func (ec *executionContext) _AssistantLog_resultFormat(ctx context.Context, fiel
 	}
 	res := resTmp.(model.ResultFormat)
 	fc.Result = res
-	return ec.marshalNResultFormat2pentagiᚋpkgᚋgraphᚋmodelᚐResultFormat(ctx, field.Selections, res)
+	return ec.marshalNResultFormat2crawlagiᚋpkgᚋgraphᚋmodelᚐResultFormat(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_AssistantLog_resultFormat(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -13771,7 +13771,7 @@ func (ec *executionContext) _DailyFlowsStats_stats(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.FlowsStats)
 	fc.Result = res
-	return ec.marshalNFlowsStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowsStats(ctx, field.Selections, res)
+	return ec.marshalNFlowsStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowsStats(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DailyFlowsStats_stats(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -13869,7 +13869,7 @@ func (ec *executionContext) _DailyToolcallsStats_stats(ctx context.Context, fiel
 	}
 	res := resTmp.(*model.ToolcallsStats)
 	fc.Result = res
-	return ec.marshalNToolcallsStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐToolcallsStats(ctx, field.Selections, res)
+	return ec.marshalNToolcallsStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐToolcallsStats(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DailyToolcallsStats_stats(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -13963,7 +13963,7 @@ func (ec *executionContext) _DailyUsageStats_stats(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.UsageStats)
 	fc.Result = res
-	return ec.marshalNUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx, field.Selections, res)
+	return ec.marshalNUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DailyUsageStats_stats(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -14021,7 +14021,7 @@ func (ec *executionContext) _DefaultPrompt_type(ctx context.Context, field graph
 	}
 	res := resTmp.(model.PromptType)
 	fc.Result = res
-	return ec.marshalNPromptType2pentagiᚋpkgᚋgraphᚋmodelᚐPromptType(ctx, field.Selections, res)
+	return ec.marshalNPromptType2crawlagiᚋpkgᚋgraphᚋmodelᚐPromptType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DefaultPrompt_type(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -14153,7 +14153,7 @@ func (ec *executionContext) _DefaultPrompts_agents(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.AgentsPrompts)
 	fc.Result = res
-	return ec.marshalNAgentsPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentsPrompts(ctx, field.Selections, res)
+	return ec.marshalNAgentsPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentsPrompts(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DefaultPrompts_agents(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -14168,8 +14168,8 @@ func (ec *executionContext) fieldContext_DefaultPrompts_agents(_ context.Context
 				return ec.fieldContext_AgentsPrompts_primaryAgent(ctx, field)
 			case "assistant":
 				return ec.fieldContext_AgentsPrompts_assistant(ctx, field)
-			case "pentester":
-				return ec.fieldContext_AgentsPrompts_pentester(ctx, field)
+			case "crawler":
+				return ec.fieldContext_AgentsPrompts_crawler(ctx, field)
 			case "coder":
 				return ec.fieldContext_AgentsPrompts_coder(ctx, field)
 			case "installer":
@@ -14229,7 +14229,7 @@ func (ec *executionContext) _DefaultPrompts_tools(ctx context.Context, field gra
 	}
 	res := resTmp.(*model.ToolsPrompts)
 	fc.Result = res
-	return ec.marshalNToolsPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐToolsPrompts(ctx, field.Selections, res)
+	return ec.marshalNToolsPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐToolsPrompts(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DefaultPrompts_tools(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -14299,7 +14299,7 @@ func (ec *executionContext) _DefaultProvidersConfig_openai(ctx context.Context, 
 	}
 	res := resTmp.(*model.ProviderConfig)
 	fc.Result = res
-	return ec.marshalNProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
+	return ec.marshalNProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DefaultProvidersConfig_openai(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -14357,7 +14357,7 @@ func (ec *executionContext) _DefaultProvidersConfig_anthropic(ctx context.Contex
 	}
 	res := resTmp.(*model.ProviderConfig)
 	fc.Result = res
-	return ec.marshalNProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
+	return ec.marshalNProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DefaultProvidersConfig_anthropic(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -14412,7 +14412,7 @@ func (ec *executionContext) _DefaultProvidersConfig_gemini(ctx context.Context, 
 	}
 	res := resTmp.(*model.ProviderConfig)
 	fc.Result = res
-	return ec.marshalOProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
+	return ec.marshalOProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DefaultProvidersConfig_gemini(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -14467,7 +14467,7 @@ func (ec *executionContext) _DefaultProvidersConfig_bedrock(ctx context.Context,
 	}
 	res := resTmp.(*model.ProviderConfig)
 	fc.Result = res
-	return ec.marshalOProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
+	return ec.marshalOProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DefaultProvidersConfig_bedrock(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -14522,7 +14522,7 @@ func (ec *executionContext) _DefaultProvidersConfig_ollama(ctx context.Context, 
 	}
 	res := resTmp.(*model.ProviderConfig)
 	fc.Result = res
-	return ec.marshalOProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
+	return ec.marshalOProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DefaultProvidersConfig_ollama(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -14577,7 +14577,7 @@ func (ec *executionContext) _DefaultProvidersConfig_custom(ctx context.Context, 
 	}
 	res := resTmp.(*model.ProviderConfig)
 	fc.Result = res
-	return ec.marshalOProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
+	return ec.marshalOProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DefaultProvidersConfig_custom(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -14632,7 +14632,7 @@ func (ec *executionContext) _DefaultProvidersConfig_deepseek(ctx context.Context
 	}
 	res := resTmp.(*model.ProviderConfig)
 	fc.Result = res
-	return ec.marshalOProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
+	return ec.marshalOProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DefaultProvidersConfig_deepseek(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -14687,7 +14687,7 @@ func (ec *executionContext) _DefaultProvidersConfig_glm(ctx context.Context, fie
 	}
 	res := resTmp.(*model.ProviderConfig)
 	fc.Result = res
-	return ec.marshalOProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
+	return ec.marshalOProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DefaultProvidersConfig_glm(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -14742,7 +14742,7 @@ func (ec *executionContext) _DefaultProvidersConfig_kimi(ctx context.Context, fi
 	}
 	res := resTmp.(*model.ProviderConfig)
 	fc.Result = res
-	return ec.marshalOProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
+	return ec.marshalOProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DefaultProvidersConfig_kimi(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -14797,7 +14797,7 @@ func (ec *executionContext) _DefaultProvidersConfig_qwen(ctx context.Context, fi
 	}
 	res := resTmp.(*model.ProviderConfig)
 	fc.Result = res
-	return ec.marshalOProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
+	return ec.marshalOProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DefaultProvidersConfig_qwen(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -14852,7 +14852,7 @@ func (ec *executionContext) _DefaultProvidersConfig_minimax(ctx context.Context,
 	}
 	res := resTmp.(*model.ProviderConfig)
 	fc.Result = res
-	return ec.marshalOProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
+	return ec.marshalOProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DefaultProvidersConfig_minimax(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -14907,7 +14907,7 @@ func (ec *executionContext) _DefaultProvidersConfig_mistral(ctx context.Context,
 	}
 	res := resTmp.(*model.ProviderConfig)
 	fc.Result = res
-	return ec.marshalOProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
+	return ec.marshalOProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DefaultProvidersConfig_mistral(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -14962,7 +14962,7 @@ func (ec *executionContext) _DefaultProvidersConfig_xai(ctx context.Context, fie
 	}
 	res := resTmp.(*model.ProviderConfig)
 	fc.Result = res
-	return ec.marshalOProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
+	return ec.marshalOProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_DefaultProvidersConfig_xai(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -15152,7 +15152,7 @@ func (ec *executionContext) _Flow_status(ctx context.Context, field graphql.Coll
 	}
 	res := resTmp.(model.StatusType)
 	fc.Result = res
-	return ec.marshalNStatusType2pentagiᚋpkgᚋgraphᚋmodelᚐStatusType(ctx, field.Selections, res)
+	return ec.marshalNStatusType2crawlagiᚋpkgᚋgraphᚋmodelᚐStatusType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Flow_status(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -15193,7 +15193,7 @@ func (ec *executionContext) _Flow_terminals(ctx context.Context, field graphql.C
 	}
 	res := resTmp.([]*model.Terminal)
 	fc.Result = res
-	return ec.marshalOTerminal2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐTerminalᚄ(ctx, field.Selections, res)
+	return ec.marshalOTerminal2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTerminalᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Flow_terminals(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -15251,7 +15251,7 @@ func (ec *executionContext) _Flow_provider(ctx context.Context, field graphql.Co
 	}
 	res := resTmp.(*model.Provider)
 	fc.Result = res
-	return ec.marshalNProvider2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProvider(ctx, field.Selections, res)
+	return ec.marshalNProvider2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProvider(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Flow_provider(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -15389,7 +15389,7 @@ func (ec *executionContext) _FlowAssistant_flow(ctx context.Context, field graph
 	}
 	res := resTmp.(*model.Flow)
 	fc.Result = res
-	return ec.marshalNFlow2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx, field.Selections, res)
+	return ec.marshalNFlow2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_FlowAssistant_flow(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -15451,7 +15451,7 @@ func (ec *executionContext) _FlowAssistant_assistant(ctx context.Context, field 
 	}
 	res := resTmp.(*model.Assistant)
 	fc.Result = res
-	return ec.marshalNAssistant2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAssistant(ctx, field.Selections, res)
+	return ec.marshalNAssistant2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAssistant(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_FlowAssistant_assistant(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -15733,7 +15733,7 @@ func (ec *executionContext) _FlowExecutionStats_tasks(ctx context.Context, field
 	}
 	res := resTmp.([]*model.TaskExecutionStats)
 	fc.Result = res
-	return ec.marshalNTaskExecutionStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐTaskExecutionStatsᚄ(ctx, field.Selections, res)
+	return ec.marshalNTaskExecutionStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTaskExecutionStatsᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_FlowExecutionStats_tasks(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -16933,7 +16933,7 @@ func (ec *executionContext) _KnowledgeDocument_docType(ctx context.Context, fiel
 	}
 	res := resTmp.(model.KnowledgeDocType)
 	fc.Result = res
-	return ec.marshalNKnowledgeDocType2pentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx, field.Selections, res)
+	return ec.marshalNKnowledgeDocType2crawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_KnowledgeDocument_docType(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -17270,7 +17270,7 @@ func (ec *executionContext) _KnowledgeDocument_guideType(ctx context.Context, fi
 	}
 	res := resTmp.(*model.KnowledgeGuideType)
 	fc.Result = res
-	return ec.marshalOKnowledgeGuideType2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx, field.Selections, res)
+	return ec.marshalOKnowledgeGuideType2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_KnowledgeDocument_guideType(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -17311,7 +17311,7 @@ func (ec *executionContext) _KnowledgeDocument_answerType(ctx context.Context, f
 	}
 	res := resTmp.(*model.KnowledgeAnswerType)
 	fc.Result = res
-	return ec.marshalOKnowledgeAnswerType2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx, field.Selections, res)
+	return ec.marshalOKnowledgeAnswerType2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_KnowledgeDocument_answerType(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -17572,7 +17572,7 @@ func (ec *executionContext) _KnowledgeDocumentWithScore_document(ctx context.Con
 	}
 	res := resTmp.(*model.KnowledgeDocument)
 	fc.Result = res
-	return ec.marshalNKnowledgeDocument2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, field.Selections, res)
+	return ec.marshalNKnowledgeDocument2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_KnowledgeDocumentWithScore_document(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -17692,7 +17692,7 @@ func (ec *executionContext) _MessageLog_type(ctx context.Context, field graphql.
 	}
 	res := resTmp.(model.MessageLogType)
 	fc.Result = res
-	return ec.marshalNMessageLogType2pentagiᚋpkgᚋgraphᚋmodelᚐMessageLogType(ctx, field.Selections, res)
+	return ec.marshalNMessageLogType2crawlagiᚋpkgᚋgraphᚋmodelᚐMessageLogType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_MessageLog_type(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -17865,7 +17865,7 @@ func (ec *executionContext) _MessageLog_resultFormat(ctx context.Context, field 
 	}
 	res := resTmp.(model.ResultFormat)
 	fc.Result = res
-	return ec.marshalNResultFormat2pentagiᚋpkgᚋgraphᚋmodelᚐResultFormat(ctx, field.Selections, res)
+	return ec.marshalNResultFormat2crawlagiᚋpkgᚋgraphᚋmodelᚐResultFormat(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_MessageLog_resultFormat(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -18167,7 +18167,7 @@ func (ec *executionContext) _ModelAgentsUsageStats_agentTypes(ctx context.Contex
 	}
 	res := resTmp.([]model.AgentType)
 	fc.Result = res
-	return ec.marshalNAgentType2ᚕpentagiᚋpkgᚋgraphᚋmodelᚐAgentTypeᚄ(ctx, field.Selections, res)
+	return ec.marshalNAgentType2ᚕcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTypeᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ModelAgentsUsageStats_agentTypes(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -18211,7 +18211,7 @@ func (ec *executionContext) _ModelAgentsUsageStats_stats(ctx context.Context, fi
 	}
 	res := resTmp.(*model.UsageStats)
 	fc.Result = res
-	return ec.marshalNUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx, field.Selections, res)
+	return ec.marshalNUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ModelAgentsUsageStats_stats(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -18433,7 +18433,7 @@ func (ec *executionContext) _ModelConfig_reasoning(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.ModelReasoningInfo)
 	fc.Result = res
-	return ec.marshalOModelReasoningInfo2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelReasoningInfo(ctx, field.Selections, res)
+	return ec.marshalOModelReasoningInfo2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelReasoningInfo(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ModelConfig_reasoning(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -18490,7 +18490,7 @@ func (ec *executionContext) _ModelConfig_price(ctx context.Context, field graphq
 	}
 	res := resTmp.(*model.ModelPrice)
 	fc.Result = res
-	return ec.marshalOModelPrice2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelPrice(ctx, field.Selections, res)
+	return ec.marshalOModelPrice2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelPrice(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ModelConfig_price(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -18799,7 +18799,7 @@ func (ec *executionContext) _ModelReasoningInfo_mode(ctx context.Context, field 
 	}
 	res := resTmp.(*model.ModelReasoningMode)
 	fc.Result = res
-	return ec.marshalOModelReasoningMode2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelReasoningMode(ctx, field.Selections, res)
+	return ec.marshalOModelReasoningMode2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelReasoningMode(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ModelReasoningInfo_mode(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -18840,7 +18840,7 @@ func (ec *executionContext) _ModelReasoningInfo_efforts(ctx context.Context, fie
 	}
 	res := resTmp.([]model.ReasoningEffort)
 	fc.Result = res
-	return ec.marshalOReasoningEffort2ᚕpentagiᚋpkgᚋgraphᚋmodelᚐReasoningEffortᚄ(ctx, field.Selections, res)
+	return ec.marshalOReasoningEffort2ᚕcrawlagiᚋpkgᚋgraphᚋmodelᚐReasoningEffortᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ModelReasoningInfo_efforts(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -19177,7 +19177,7 @@ func (ec *executionContext) _ModelUsageStats_stats(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.UsageStats)
 	fc.Result = res
-	return ec.marshalNUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx, field.Selections, res)
+	return ec.marshalNUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ModelUsageStats_stats(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -19235,7 +19235,7 @@ func (ec *executionContext) _Mutation_createFlow(ctx context.Context, field grap
 	}
 	res := resTmp.(*model.Flow)
 	fc.Result = res
-	return ec.marshalNFlow2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx, field.Selections, res)
+	return ec.marshalNFlow2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_createFlow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -19308,7 +19308,7 @@ func (ec *executionContext) _Mutation_putUserInput(ctx context.Context, field gr
 	}
 	res := resTmp.(model.ResultType)
 	fc.Result = res
-	return ec.marshalNResultType2pentagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
+	return ec.marshalNResultType2crawlagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_putUserInput(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -19363,7 +19363,7 @@ func (ec *executionContext) _Mutation_stopFlow(ctx context.Context, field graphq
 	}
 	res := resTmp.(model.ResultType)
 	fc.Result = res
-	return ec.marshalNResultType2pentagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
+	return ec.marshalNResultType2crawlagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_stopFlow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -19418,7 +19418,7 @@ func (ec *executionContext) _Mutation_finishFlow(ctx context.Context, field grap
 	}
 	res := resTmp.(model.ResultType)
 	fc.Result = res
-	return ec.marshalNResultType2pentagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
+	return ec.marshalNResultType2crawlagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_finishFlow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -19473,7 +19473,7 @@ func (ec *executionContext) _Mutation_deleteFlow(ctx context.Context, field grap
 	}
 	res := resTmp.(model.ResultType)
 	fc.Result = res
-	return ec.marshalNResultType2pentagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
+	return ec.marshalNResultType2crawlagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_deleteFlow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -19528,7 +19528,7 @@ func (ec *executionContext) _Mutation_renameFlow(ctx context.Context, field grap
 	}
 	res := resTmp.(model.ResultType)
 	fc.Result = res
-	return ec.marshalNResultType2pentagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
+	return ec.marshalNResultType2crawlagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_renameFlow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -19583,7 +19583,7 @@ func (ec *executionContext) _Mutation_createAssistant(ctx context.Context, field
 	}
 	res := resTmp.(*model.FlowAssistant)
 	fc.Result = res
-	return ec.marshalNFlowAssistant2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowAssistant(ctx, field.Selections, res)
+	return ec.marshalNFlowAssistant2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowAssistant(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_createAssistant(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -19644,7 +19644,7 @@ func (ec *executionContext) _Mutation_callAssistant(ctx context.Context, field g
 	}
 	res := resTmp.(model.ResultType)
 	fc.Result = res
-	return ec.marshalNResultType2pentagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
+	return ec.marshalNResultType2crawlagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_callAssistant(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -19699,7 +19699,7 @@ func (ec *executionContext) _Mutation_stopAssistant(ctx context.Context, field g
 	}
 	res := resTmp.(*model.Assistant)
 	fc.Result = res
-	return ec.marshalNAssistant2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAssistant(ctx, field.Selections, res)
+	return ec.marshalNAssistant2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAssistant(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_stopAssistant(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -19772,7 +19772,7 @@ func (ec *executionContext) _Mutation_deleteAssistant(ctx context.Context, field
 	}
 	res := resTmp.(model.ResultType)
 	fc.Result = res
-	return ec.marshalNResultType2pentagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
+	return ec.marshalNResultType2crawlagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_deleteAssistant(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -19827,7 +19827,7 @@ func (ec *executionContext) _Mutation_testAgent(ctx context.Context, field graph
 	}
 	res := resTmp.(*model.AgentTestResult)
 	fc.Result = res
-	return ec.marshalNAgentTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
+	return ec.marshalNAgentTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_testAgent(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -19886,7 +19886,7 @@ func (ec *executionContext) _Mutation_testProvider(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.ProviderTestResult)
 	fc.Result = res
-	return ec.marshalNProviderTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderTestResult(ctx, field.Selections, res)
+	return ec.marshalNProviderTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderTestResult(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_testProvider(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -19921,8 +19921,8 @@ func (ec *executionContext) fieldContext_Mutation_testProvider(ctx context.Conte
 				return ec.fieldContext_ProviderTestResult_coder(ctx, field)
 			case "installer":
 				return ec.fieldContext_ProviderTestResult_installer(ctx, field)
-			case "pentester":
-				return ec.fieldContext_ProviderTestResult_pentester(ctx, field)
+			case "crawler":
+				return ec.fieldContext_ProviderTestResult_crawler(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type ProviderTestResult", field.Name)
 		},
@@ -19969,7 +19969,7 @@ func (ec *executionContext) _Mutation_createProvider(ctx context.Context, field 
 	}
 	res := resTmp.(*model.ProviderConfig)
 	fc.Result = res
-	return ec.marshalNProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
+	return ec.marshalNProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_createProvider(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -20038,7 +20038,7 @@ func (ec *executionContext) _Mutation_updateProvider(ctx context.Context, field 
 	}
 	res := resTmp.(*model.ProviderConfig)
 	fc.Result = res
-	return ec.marshalNProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
+	return ec.marshalNProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_updateProvider(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -20107,7 +20107,7 @@ func (ec *executionContext) _Mutation_deleteProvider(ctx context.Context, field 
 	}
 	res := resTmp.(model.ResultType)
 	fc.Result = res
-	return ec.marshalNResultType2pentagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
+	return ec.marshalNResultType2crawlagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_deleteProvider(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -20162,7 +20162,7 @@ func (ec *executionContext) _Mutation_validatePrompt(ctx context.Context, field 
 	}
 	res := resTmp.(*model.PromptValidationResult)
 	fc.Result = res
-	return ec.marshalNPromptValidationResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐPromptValidationResult(ctx, field.Selections, res)
+	return ec.marshalNPromptValidationResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐPromptValidationResult(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_validatePrompt(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -20229,7 +20229,7 @@ func (ec *executionContext) _Mutation_createPrompt(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.UserPrompt)
 	fc.Result = res
-	return ec.marshalNUserPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUserPrompt(ctx, field.Selections, res)
+	return ec.marshalNUserPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUserPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_createPrompt(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -20296,7 +20296,7 @@ func (ec *executionContext) _Mutation_updatePrompt(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.UserPrompt)
 	fc.Result = res
-	return ec.marshalNUserPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUserPrompt(ctx, field.Selections, res)
+	return ec.marshalNUserPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUserPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_updatePrompt(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -20363,7 +20363,7 @@ func (ec *executionContext) _Mutation_deletePrompt(ctx context.Context, field gr
 	}
 	res := resTmp.(model.ResultType)
 	fc.Result = res
-	return ec.marshalNResultType2pentagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
+	return ec.marshalNResultType2crawlagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_deletePrompt(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -20418,7 +20418,7 @@ func (ec *executionContext) _Mutation_createAPIToken(ctx context.Context, field 
 	}
 	res := resTmp.(*model.APITokenWithSecret)
 	fc.Result = res
-	return ec.marshalNAPITokenWithSecret2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAPITokenWithSecret(ctx, field.Selections, res)
+	return ec.marshalNAPITokenWithSecret2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAPITokenWithSecret(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_createAPIToken(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -20495,7 +20495,7 @@ func (ec *executionContext) _Mutation_updateAPIToken(ctx context.Context, field 
 	}
 	res := resTmp.(*model.APIToken)
 	fc.Result = res
-	return ec.marshalNAPIToken2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx, field.Selections, res)
+	return ec.marshalNAPIToken2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_updateAPIToken(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -20625,7 +20625,7 @@ func (ec *executionContext) _Mutation_addFavoriteFlow(ctx context.Context, field
 	}
 	res := resTmp.(model.ResultType)
 	fc.Result = res
-	return ec.marshalNResultType2pentagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
+	return ec.marshalNResultType2crawlagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_addFavoriteFlow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -20680,7 +20680,7 @@ func (ec *executionContext) _Mutation_deleteFavoriteFlow(ctx context.Context, fi
 	}
 	res := resTmp.(model.ResultType)
 	fc.Result = res
-	return ec.marshalNResultType2pentagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
+	return ec.marshalNResultType2crawlagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_deleteFavoriteFlow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -20735,7 +20735,7 @@ func (ec *executionContext) _Mutation_createFlowTemplate(ctx context.Context, fi
 	}
 	res := resTmp.(*model.FlowTemplate)
 	fc.Result = res
-	return ec.marshalNFlowTemplate2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx, field.Selections, res)
+	return ec.marshalNFlowTemplate2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_createFlowTemplate(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -20804,7 +20804,7 @@ func (ec *executionContext) _Mutation_updateFlowTemplate(ctx context.Context, fi
 	}
 	res := resTmp.(*model.FlowTemplate)
 	fc.Result = res
-	return ec.marshalNFlowTemplate2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx, field.Selections, res)
+	return ec.marshalNFlowTemplate2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_updateFlowTemplate(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -20873,7 +20873,7 @@ func (ec *executionContext) _Mutation_deleteFlowTemplate(ctx context.Context, fi
 	}
 	res := resTmp.(model.ResultType)
 	fc.Result = res
-	return ec.marshalNResultType2pentagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
+	return ec.marshalNResultType2crawlagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_deleteFlowTemplate(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -20928,7 +20928,7 @@ func (ec *executionContext) _Mutation_createKnowledgeDocument(ctx context.Contex
 	}
 	res := resTmp.(*model.KnowledgeDocument)
 	fc.Result = res
-	return ec.marshalNKnowledgeDocument2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, field.Selections, res)
+	return ec.marshalNKnowledgeDocument2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_createKnowledgeDocument(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -21015,7 +21015,7 @@ func (ec *executionContext) _Mutation_updateKnowledgeDocument(ctx context.Contex
 	}
 	res := resTmp.(*model.KnowledgeDocument)
 	fc.Result = res
-	return ec.marshalNKnowledgeDocument2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, field.Selections, res)
+	return ec.marshalNKnowledgeDocument2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_updateKnowledgeDocument(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -21102,7 +21102,7 @@ func (ec *executionContext) _Mutation_renameKnowledgeDocument(ctx context.Contex
 	}
 	res := resTmp.(*model.KnowledgeDocument)
 	fc.Result = res
-	return ec.marshalNKnowledgeDocument2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, field.Selections, res)
+	return ec.marshalNKnowledgeDocument2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_renameKnowledgeDocument(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -21189,7 +21189,7 @@ func (ec *executionContext) _Mutation_deleteKnowledgeDocument(ctx context.Contex
 	}
 	res := resTmp.(model.ResultType)
 	fc.Result = res
-	return ec.marshalNResultType2pentagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
+	return ec.marshalNResultType2crawlagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Mutation_deleteKnowledgeDocument(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -21299,7 +21299,7 @@ func (ec *executionContext) _PromptValidationResult_result(ctx context.Context, 
 	}
 	res := resTmp.(model.ResultType)
 	fc.Result = res
-	return ec.marshalNResultType2pentagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
+	return ec.marshalNResultType2crawlagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_PromptValidationResult_result(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -21340,7 +21340,7 @@ func (ec *executionContext) _PromptValidationResult_errorType(ctx context.Contex
 	}
 	res := resTmp.(*model.PromptValidationErrorType)
 	fc.Result = res
-	return ec.marshalOPromptValidationErrorType2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐPromptValidationErrorType(ctx, field.Selections, res)
+	return ec.marshalOPromptValidationErrorType2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐPromptValidationErrorType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_PromptValidationResult_errorType(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -21507,7 +21507,7 @@ func (ec *executionContext) _PromptsConfig_default(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.DefaultPrompts)
 	fc.Result = res
-	return ec.marshalNDefaultPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompts(ctx, field.Selections, res)
+	return ec.marshalNDefaultPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompts(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_PromptsConfig_default(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -21554,7 +21554,7 @@ func (ec *executionContext) _PromptsConfig_userDefined(ctx context.Context, fiel
 	}
 	res := resTmp.([]*model.UserPrompt)
 	fc.Result = res
-	return ec.marshalOUserPrompt2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐUserPromptᚄ(ctx, field.Selections, res)
+	return ec.marshalOUserPrompt2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUserPromptᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_PromptsConfig_userDefined(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -21654,7 +21654,7 @@ func (ec *executionContext) _Provider_type(ctx context.Context, field graphql.Co
 	}
 	res := resTmp.(model.ProviderType)
 	fc.Result = res
-	return ec.marshalNProviderType2pentagiᚋpkgᚋgraphᚋmodelᚐProviderType(ctx, field.Selections, res)
+	return ec.marshalNProviderType2crawlagiᚋpkgᚋgraphᚋmodelᚐProviderType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Provider_type(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -21786,7 +21786,7 @@ func (ec *executionContext) _ProviderConfig_type(ctx context.Context, field grap
 	}
 	res := resTmp.(model.ProviderType)
 	fc.Result = res
-	return ec.marshalNProviderType2pentagiᚋpkgᚋgraphᚋmodelᚐProviderType(ctx, field.Selections, res)
+	return ec.marshalNProviderType2crawlagiᚋpkgᚋgraphᚋmodelᚐProviderType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProviderConfig_type(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -21830,7 +21830,7 @@ func (ec *executionContext) _ProviderConfig_agents(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.AgentsConfig)
 	fc.Result = res
-	return ec.marshalNAgentsConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentsConfig(ctx, field.Selections, res)
+	return ec.marshalNAgentsConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentsConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProviderConfig_agents(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -21865,8 +21865,8 @@ func (ec *executionContext) fieldContext_ProviderConfig_agents(_ context.Context
 				return ec.fieldContext_AgentsConfig_coder(ctx, field)
 			case "installer":
 				return ec.fieldContext_AgentsConfig_installer(ctx, field)
-			case "pentester":
-				return ec.fieldContext_AgentsConfig_pentester(ctx, field)
+			case "crawler":
+				return ec.fieldContext_AgentsConfig_crawler(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type AgentsConfig", field.Name)
 		},
@@ -21990,7 +21990,7 @@ func (ec *executionContext) _ProviderTestResult_simple(ctx context.Context, fiel
 	}
 	res := resTmp.(*model.AgentTestResult)
 	fc.Result = res
-	return ec.marshalNAgentTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
+	return ec.marshalNAgentTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProviderTestResult_simple(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22038,7 +22038,7 @@ func (ec *executionContext) _ProviderTestResult_simpleJson(ctx context.Context, 
 	}
 	res := resTmp.(*model.AgentTestResult)
 	fc.Result = res
-	return ec.marshalNAgentTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
+	return ec.marshalNAgentTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProviderTestResult_simpleJson(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22086,7 +22086,7 @@ func (ec *executionContext) _ProviderTestResult_primaryAgent(ctx context.Context
 	}
 	res := resTmp.(*model.AgentTestResult)
 	fc.Result = res
-	return ec.marshalNAgentTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
+	return ec.marshalNAgentTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProviderTestResult_primaryAgent(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22134,7 +22134,7 @@ func (ec *executionContext) _ProviderTestResult_assistant(ctx context.Context, f
 	}
 	res := resTmp.(*model.AgentTestResult)
 	fc.Result = res
-	return ec.marshalNAgentTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
+	return ec.marshalNAgentTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProviderTestResult_assistant(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22182,7 +22182,7 @@ func (ec *executionContext) _ProviderTestResult_generator(ctx context.Context, f
 	}
 	res := resTmp.(*model.AgentTestResult)
 	fc.Result = res
-	return ec.marshalNAgentTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
+	return ec.marshalNAgentTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProviderTestResult_generator(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22230,7 +22230,7 @@ func (ec *executionContext) _ProviderTestResult_refiner(ctx context.Context, fie
 	}
 	res := resTmp.(*model.AgentTestResult)
 	fc.Result = res
-	return ec.marshalNAgentTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
+	return ec.marshalNAgentTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProviderTestResult_refiner(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22278,7 +22278,7 @@ func (ec *executionContext) _ProviderTestResult_adviser(ctx context.Context, fie
 	}
 	res := resTmp.(*model.AgentTestResult)
 	fc.Result = res
-	return ec.marshalNAgentTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
+	return ec.marshalNAgentTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProviderTestResult_adviser(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22326,7 +22326,7 @@ func (ec *executionContext) _ProviderTestResult_reflector(ctx context.Context, f
 	}
 	res := resTmp.(*model.AgentTestResult)
 	fc.Result = res
-	return ec.marshalNAgentTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
+	return ec.marshalNAgentTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProviderTestResult_reflector(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22374,7 +22374,7 @@ func (ec *executionContext) _ProviderTestResult_searcher(ctx context.Context, fi
 	}
 	res := resTmp.(*model.AgentTestResult)
 	fc.Result = res
-	return ec.marshalNAgentTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
+	return ec.marshalNAgentTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProviderTestResult_searcher(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22422,7 +22422,7 @@ func (ec *executionContext) _ProviderTestResult_enricher(ctx context.Context, fi
 	}
 	res := resTmp.(*model.AgentTestResult)
 	fc.Result = res
-	return ec.marshalNAgentTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
+	return ec.marshalNAgentTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProviderTestResult_enricher(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22470,7 +22470,7 @@ func (ec *executionContext) _ProviderTestResult_coder(ctx context.Context, field
 	}
 	res := resTmp.(*model.AgentTestResult)
 	fc.Result = res
-	return ec.marshalNAgentTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
+	return ec.marshalNAgentTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProviderTestResult_coder(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22518,7 +22518,7 @@ func (ec *executionContext) _ProviderTestResult_installer(ctx context.Context, f
 	}
 	res := resTmp.(*model.AgentTestResult)
 	fc.Result = res
-	return ec.marshalNAgentTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
+	return ec.marshalNAgentTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProviderTestResult_installer(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22538,8 +22538,8 @@ func (ec *executionContext) fieldContext_ProviderTestResult_installer(_ context.
 	return fc, nil
 }
 
-func (ec *executionContext) _ProviderTestResult_pentester(ctx context.Context, field graphql.CollectedField, obj *model.ProviderTestResult) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_ProviderTestResult_pentester(ctx, field)
+func (ec *executionContext) _ProviderTestResult_crawler(ctx context.Context, field graphql.CollectedField, obj *model.ProviderTestResult) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_ProviderTestResult_crawler(ctx, field)
 	if err != nil {
 		return graphql.Null
 	}
@@ -22552,7 +22552,7 @@ func (ec *executionContext) _ProviderTestResult_pentester(ctx context.Context, f
 	}()
 	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
 		ctx = rctx // use context from middleware stack in children
-		return obj.Pentester, nil
+		return obj.Crawler, nil
 	})
 	if err != nil {
 		ec.Error(ctx, err)
@@ -22566,10 +22566,10 @@ func (ec *executionContext) _ProviderTestResult_pentester(ctx context.Context, f
 	}
 	res := resTmp.(*model.AgentTestResult)
 	fc.Result = res
-	return ec.marshalNAgentTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
+	return ec.marshalNAgentTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx, field.Selections, res)
 }
 
-func (ec *executionContext) fieldContext_ProviderTestResult_pentester(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_ProviderTestResult_crawler(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "ProviderTestResult",
 		Field:      field,
@@ -22658,7 +22658,7 @@ func (ec *executionContext) _ProviderUsageStats_stats(ctx context.Context, field
 	}
 	res := resTmp.(*model.UsageStats)
 	fc.Result = res
-	return ec.marshalNUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx, field.Selections, res)
+	return ec.marshalNUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProviderUsageStats_stats(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22716,7 +22716,7 @@ func (ec *executionContext) _ProvidersConfig_enabled(ctx context.Context, field 
 	}
 	res := resTmp.(*model.ProvidersReadinessStatus)
 	fc.Result = res
-	return ec.marshalNProvidersReadinessStatus2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProvidersReadinessStatus(ctx, field.Selections, res)
+	return ec.marshalNProvidersReadinessStatus2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProvidersReadinessStatus(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProvidersConfig_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22788,7 +22788,7 @@ func (ec *executionContext) _ProvidersConfig_default(ctx context.Context, field 
 	}
 	res := resTmp.(*model.DefaultProvidersConfig)
 	fc.Result = res
-	return ec.marshalNDefaultProvidersConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultProvidersConfig(ctx, field.Selections, res)
+	return ec.marshalNDefaultProvidersConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultProvidersConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProvidersConfig_default(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22857,7 +22857,7 @@ func (ec *executionContext) _ProvidersConfig_userDefined(ctx context.Context, fi
 	}
 	res := resTmp.([]*model.ProviderConfig)
 	fc.Result = res
-	return ec.marshalOProviderConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfigᚄ(ctx, field.Selections, res)
+	return ec.marshalOProviderConfig2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfigᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProvidersConfig_userDefined(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22915,7 +22915,7 @@ func (ec *executionContext) _ProvidersConfig_models(ctx context.Context, field g
 	}
 	res := resTmp.(*model.ProvidersModelsList)
 	fc.Result = res
-	return ec.marshalNProvidersModelsList2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProvidersModelsList(ctx, field.Selections, res)
+	return ec.marshalNProvidersModelsList2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProvidersModelsList(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProvidersConfig_models(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -22987,7 +22987,7 @@ func (ec *executionContext) _ProvidersModelsList_openai(ctx context.Context, fie
 	}
 	res := resTmp.([]*model.ModelConfig)
 	fc.Result = res
-	return ec.marshalNModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
+	return ec.marshalNModelConfig2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProvidersModelsList_openai(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -23049,7 +23049,7 @@ func (ec *executionContext) _ProvidersModelsList_anthropic(ctx context.Context, 
 	}
 	res := resTmp.([]*model.ModelConfig)
 	fc.Result = res
-	return ec.marshalNModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
+	return ec.marshalNModelConfig2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProvidersModelsList_anthropic(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -23111,7 +23111,7 @@ func (ec *executionContext) _ProvidersModelsList_gemini(ctx context.Context, fie
 	}
 	res := resTmp.([]*model.ModelConfig)
 	fc.Result = res
-	return ec.marshalNModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
+	return ec.marshalNModelConfig2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProvidersModelsList_gemini(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -23170,7 +23170,7 @@ func (ec *executionContext) _ProvidersModelsList_bedrock(ctx context.Context, fi
 	}
 	res := resTmp.([]*model.ModelConfig)
 	fc.Result = res
-	return ec.marshalOModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
+	return ec.marshalOModelConfig2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProvidersModelsList_bedrock(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -23229,7 +23229,7 @@ func (ec *executionContext) _ProvidersModelsList_ollama(ctx context.Context, fie
 	}
 	res := resTmp.([]*model.ModelConfig)
 	fc.Result = res
-	return ec.marshalOModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
+	return ec.marshalOModelConfig2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProvidersModelsList_ollama(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -23288,7 +23288,7 @@ func (ec *executionContext) _ProvidersModelsList_custom(ctx context.Context, fie
 	}
 	res := resTmp.([]*model.ModelConfig)
 	fc.Result = res
-	return ec.marshalOModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
+	return ec.marshalOModelConfig2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProvidersModelsList_custom(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -23347,7 +23347,7 @@ func (ec *executionContext) _ProvidersModelsList_deepseek(ctx context.Context, f
 	}
 	res := resTmp.([]*model.ModelConfig)
 	fc.Result = res
-	return ec.marshalOModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
+	return ec.marshalOModelConfig2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProvidersModelsList_deepseek(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -23406,7 +23406,7 @@ func (ec *executionContext) _ProvidersModelsList_glm(ctx context.Context, field 
 	}
 	res := resTmp.([]*model.ModelConfig)
 	fc.Result = res
-	return ec.marshalOModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
+	return ec.marshalOModelConfig2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProvidersModelsList_glm(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -23465,7 +23465,7 @@ func (ec *executionContext) _ProvidersModelsList_kimi(ctx context.Context, field
 	}
 	res := resTmp.([]*model.ModelConfig)
 	fc.Result = res
-	return ec.marshalOModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
+	return ec.marshalOModelConfig2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProvidersModelsList_kimi(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -23524,7 +23524,7 @@ func (ec *executionContext) _ProvidersModelsList_qwen(ctx context.Context, field
 	}
 	res := resTmp.([]*model.ModelConfig)
 	fc.Result = res
-	return ec.marshalOModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
+	return ec.marshalOModelConfig2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProvidersModelsList_qwen(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -23583,7 +23583,7 @@ func (ec *executionContext) _ProvidersModelsList_minimax(ctx context.Context, fi
 	}
 	res := resTmp.([]*model.ModelConfig)
 	fc.Result = res
-	return ec.marshalOModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
+	return ec.marshalOModelConfig2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProvidersModelsList_minimax(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -23642,7 +23642,7 @@ func (ec *executionContext) _ProvidersModelsList_mistral(ctx context.Context, fi
 	}
 	res := resTmp.([]*model.ModelConfig)
 	fc.Result = res
-	return ec.marshalOModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
+	return ec.marshalOModelConfig2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProvidersModelsList_mistral(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -23701,7 +23701,7 @@ func (ec *executionContext) _ProvidersModelsList_xai(ctx context.Context, field 
 	}
 	res := resTmp.([]*model.ModelConfig)
 	fc.Result = res
-	return ec.marshalOModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
+	return ec.marshalOModelConfig2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ProvidersModelsList_xai(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -24335,7 +24335,7 @@ func (ec *executionContext) _Query_providers(ctx context.Context, field graphql.
 	}
 	res := resTmp.([]*model.Provider)
 	fc.Result = res
-	return ec.marshalNProvider2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderᚄ(ctx, field.Selections, res)
+	return ec.marshalNProvider2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_providers(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -24382,7 +24382,7 @@ func (ec *executionContext) _Query_assistants(ctx context.Context, field graphql
 	}
 	res := resTmp.([]*model.Assistant)
 	fc.Result = res
-	return ec.marshalOAssistant2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐAssistantᚄ(ctx, field.Selections, res)
+	return ec.marshalOAssistant2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAssistantᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_assistants(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -24452,7 +24452,7 @@ func (ec *executionContext) _Query_flows(ctx context.Context, field graphql.Coll
 	}
 	res := resTmp.([]*model.Flow)
 	fc.Result = res
-	return ec.marshalOFlow2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowᚄ(ctx, field.Selections, res)
+	return ec.marshalOFlow2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_flows(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -24514,7 +24514,7 @@ func (ec *executionContext) _Query_flow(ctx context.Context, field graphql.Colle
 	}
 	res := resTmp.(*model.Flow)
 	fc.Result = res
-	return ec.marshalNFlow2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx, field.Selections, res)
+	return ec.marshalNFlow2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_flow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -24584,7 +24584,7 @@ func (ec *executionContext) _Query_tasks(ctx context.Context, field graphql.Coll
 	}
 	res := resTmp.([]*model.Task)
 	fc.Result = res
-	return ec.marshalOTask2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐTaskᚄ(ctx, field.Selections, res)
+	return ec.marshalOTask2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTaskᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_tasks(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -24659,7 +24659,7 @@ func (ec *executionContext) _Query_flowFiles(ctx context.Context, field graphql.
 	}
 	res := resTmp.([]*model.FlowFile)
 	fc.Result = res
-	return ec.marshalNFlowFile2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowFileᚄ(ctx, field.Selections, res)
+	return ec.marshalNFlowFile2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowFileᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_flowFiles(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -24727,7 +24727,7 @@ func (ec *executionContext) _Query_screenshots(ctx context.Context, field graphq
 	}
 	res := resTmp.([]*model.Screenshot)
 	fc.Result = res
-	return ec.marshalOScreenshot2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐScreenshotᚄ(ctx, field.Selections, res)
+	return ec.marshalOScreenshot2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐScreenshotᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_screenshots(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -24795,7 +24795,7 @@ func (ec *executionContext) _Query_terminalLogs(ctx context.Context, field graph
 	}
 	res := resTmp.([]*model.TerminalLog)
 	fc.Result = res
-	return ec.marshalOTerminalLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐTerminalLogᚄ(ctx, field.Selections, res)
+	return ec.marshalOTerminalLog2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTerminalLogᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_terminalLogs(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -24865,7 +24865,7 @@ func (ec *executionContext) _Query_messageLogs(ctx context.Context, field graphq
 	}
 	res := resTmp.([]*model.MessageLog)
 	fc.Result = res
-	return ec.marshalOMessageLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐMessageLogᚄ(ctx, field.Selections, res)
+	return ec.marshalOMessageLog2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐMessageLogᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_messageLogs(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -24939,7 +24939,7 @@ func (ec *executionContext) _Query_agentLogs(ctx context.Context, field graphql.
 	}
 	res := resTmp.([]*model.AgentLog)
 	fc.Result = res
-	return ec.marshalOAgentLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentLogᚄ(ctx, field.Selections, res)
+	return ec.marshalOAgentLog2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentLogᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_agentLogs(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -25011,7 +25011,7 @@ func (ec *executionContext) _Query_searchLogs(ctx context.Context, field graphql
 	}
 	res := resTmp.([]*model.SearchLog)
 	fc.Result = res
-	return ec.marshalOSearchLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐSearchLogᚄ(ctx, field.Selections, res)
+	return ec.marshalOSearchLog2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐSearchLogᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_searchLogs(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -25085,7 +25085,7 @@ func (ec *executionContext) _Query_vectorStoreLogs(ctx context.Context, field gr
 	}
 	res := resTmp.([]*model.VectorStoreLog)
 	fc.Result = res
-	return ec.marshalOVectorStoreLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐVectorStoreLogᚄ(ctx, field.Selections, res)
+	return ec.marshalOVectorStoreLog2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐVectorStoreLogᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_vectorStoreLogs(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -25161,7 +25161,7 @@ func (ec *executionContext) _Query_toolCallLogs(ctx context.Context, field graph
 	}
 	res := resTmp.([]*model.ToolCallLog)
 	fc.Result = res
-	return ec.marshalOToolCallLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐToolCallLogᚄ(ctx, field.Selections, res)
+	return ec.marshalOToolCallLog2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐToolCallLogᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_toolCallLogs(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -25239,7 +25239,7 @@ func (ec *executionContext) _Query_assistantLogs(ctx context.Context, field grap
 	}
 	res := resTmp.([]*model.AssistantLog)
 	fc.Result = res
-	return ec.marshalOAssistantLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐAssistantLogᚄ(ctx, field.Selections, res)
+	return ec.marshalOAssistantLog2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAssistantLogᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_assistantLogs(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -25316,7 +25316,7 @@ func (ec *executionContext) _Query_usageStatsTotal(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.UsageStats)
 	fc.Result = res
-	return ec.marshalNUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx, field.Selections, res)
+	return ec.marshalNUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_usageStatsTotal(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -25374,7 +25374,7 @@ func (ec *executionContext) _Query_usageStatsByPeriod(ctx context.Context, field
 	}
 	res := resTmp.([]*model.DailyUsageStats)
 	fc.Result = res
-	return ec.marshalNDailyUsageStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐDailyUsageStatsᚄ(ctx, field.Selections, res)
+	return ec.marshalNDailyUsageStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDailyUsageStatsᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_usageStatsByPeriod(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -25435,7 +25435,7 @@ func (ec *executionContext) _Query_usageStatsByProvider(ctx context.Context, fie
 	}
 	res := resTmp.([]*model.ProviderUsageStats)
 	fc.Result = res
-	return ec.marshalNProviderUsageStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderUsageStatsᚄ(ctx, field.Selections, res)
+	return ec.marshalNProviderUsageStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderUsageStatsᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_usageStatsByProvider(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -25485,7 +25485,7 @@ func (ec *executionContext) _Query_usageStatsByModel(ctx context.Context, field 
 	}
 	res := resTmp.([]*model.ModelUsageStats)
 	fc.Result = res
-	return ec.marshalNModelUsageStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelUsageStatsᚄ(ctx, field.Selections, res)
+	return ec.marshalNModelUsageStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelUsageStatsᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_usageStatsByModel(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -25537,7 +25537,7 @@ func (ec *executionContext) _Query_usageStatsByAgentType(ctx context.Context, fi
 	}
 	res := resTmp.([]*model.AgentTypeUsageStats)
 	fc.Result = res
-	return ec.marshalNAgentTypeUsageStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTypeUsageStatsᚄ(ctx, field.Selections, res)
+	return ec.marshalNAgentTypeUsageStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTypeUsageStatsᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_usageStatsByAgentType(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -25587,7 +25587,7 @@ func (ec *executionContext) _Query_usageStatsByFlow(ctx context.Context, field g
 	}
 	res := resTmp.(*model.UsageStats)
 	fc.Result = res
-	return ec.marshalNUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx, field.Selections, res)
+	return ec.marshalNUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_usageStatsByFlow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -25656,7 +25656,7 @@ func (ec *executionContext) _Query_usageStatsByAgentTypeForFlow(ctx context.Cont
 	}
 	res := resTmp.([]*model.AgentTypeUsageStats)
 	fc.Result = res
-	return ec.marshalNAgentTypeUsageStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTypeUsageStatsᚄ(ctx, field.Selections, res)
+	return ec.marshalNAgentTypeUsageStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTypeUsageStatsᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_usageStatsByAgentTypeForFlow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -25717,7 +25717,7 @@ func (ec *executionContext) _Query_usageStatsByModelAgentsForFlow(ctx context.Co
 	}
 	res := resTmp.([]*model.ModelAgentsUsageStats)
 	fc.Result = res
-	return ec.marshalNModelAgentsUsageStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelAgentsUsageStatsᚄ(ctx, field.Selections, res)
+	return ec.marshalNModelAgentsUsageStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelAgentsUsageStatsᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_usageStatsByModelAgentsForFlow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -25782,7 +25782,7 @@ func (ec *executionContext) _Query_toolcallsStatsTotal(ctx context.Context, fiel
 	}
 	res := resTmp.(*model.ToolcallsStats)
 	fc.Result = res
-	return ec.marshalNToolcallsStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐToolcallsStats(ctx, field.Selections, res)
+	return ec.marshalNToolcallsStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐToolcallsStats(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_toolcallsStatsTotal(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -25832,7 +25832,7 @@ func (ec *executionContext) _Query_toolcallsStatsByPeriod(ctx context.Context, f
 	}
 	res := resTmp.([]*model.DailyToolcallsStats)
 	fc.Result = res
-	return ec.marshalNDailyToolcallsStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐDailyToolcallsStatsᚄ(ctx, field.Selections, res)
+	return ec.marshalNDailyToolcallsStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDailyToolcallsStatsᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_toolcallsStatsByPeriod(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -25893,7 +25893,7 @@ func (ec *executionContext) _Query_toolcallsStatsByFunction(ctx context.Context,
 	}
 	res := resTmp.([]*model.FunctionToolcallsStats)
 	fc.Result = res
-	return ec.marshalNFunctionToolcallsStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐFunctionToolcallsStatsᚄ(ctx, field.Selections, res)
+	return ec.marshalNFunctionToolcallsStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFunctionToolcallsStatsᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_toolcallsStatsByFunction(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -25949,7 +25949,7 @@ func (ec *executionContext) _Query_toolcallsStatsByFlow(ctx context.Context, fie
 	}
 	res := resTmp.(*model.ToolcallsStats)
 	fc.Result = res
-	return ec.marshalNToolcallsStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐToolcallsStats(ctx, field.Selections, res)
+	return ec.marshalNToolcallsStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐToolcallsStats(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_toolcallsStatsByFlow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -26010,7 +26010,7 @@ func (ec *executionContext) _Query_toolcallsStatsByFunctionForFlow(ctx context.C
 	}
 	res := resTmp.([]*model.FunctionToolcallsStats)
 	fc.Result = res
-	return ec.marshalNFunctionToolcallsStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐFunctionToolcallsStatsᚄ(ctx, field.Selections, res)
+	return ec.marshalNFunctionToolcallsStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFunctionToolcallsStatsᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_toolcallsStatsByFunctionForFlow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -26077,7 +26077,7 @@ func (ec *executionContext) _Query_flowsStatsTotal(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.FlowsStats)
 	fc.Result = res
-	return ec.marshalNFlowsStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowsStats(ctx, field.Selections, res)
+	return ec.marshalNFlowsStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowsStats(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_flowsStatsTotal(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -26131,7 +26131,7 @@ func (ec *executionContext) _Query_flowsStatsByPeriod(ctx context.Context, field
 	}
 	res := resTmp.([]*model.DailyFlowsStats)
 	fc.Result = res
-	return ec.marshalNDailyFlowsStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐDailyFlowsStatsᚄ(ctx, field.Selections, res)
+	return ec.marshalNDailyFlowsStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDailyFlowsStatsᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_flowsStatsByPeriod(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -26192,7 +26192,7 @@ func (ec *executionContext) _Query_flowStatsByFlow(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.FlowStats)
 	fc.Result = res
-	return ec.marshalNFlowStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowStats(ctx, field.Selections, res)
+	return ec.marshalNFlowStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowStats(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_flowStatsByFlow(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -26255,7 +26255,7 @@ func (ec *executionContext) _Query_flowsExecutionStatsByPeriod(ctx context.Conte
 	}
 	res := resTmp.([]*model.FlowExecutionStats)
 	fc.Result = res
-	return ec.marshalNFlowExecutionStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowExecutionStatsᚄ(ctx, field.Selections, res)
+	return ec.marshalNFlowExecutionStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowExecutionStatsᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_flowsExecutionStatsByPeriod(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -26324,7 +26324,7 @@ func (ec *executionContext) _Query_settings(ctx context.Context, field graphql.C
 	}
 	res := resTmp.(*model.Settings)
 	fc.Result = res
-	return ec.marshalNSettings2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐSettings(ctx, field.Selections, res)
+	return ec.marshalNSettings2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐSettings(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_settings(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -26382,7 +26382,7 @@ func (ec *executionContext) _Query_versionInfo(ctx context.Context, field graphq
 	}
 	res := resTmp.(*model.VersionInfo)
 	fc.Result = res
-	return ec.marshalNVersionInfo2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐVersionInfo(ctx, field.Selections, res)
+	return ec.marshalNVersionInfo2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐVersionInfo(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_versionInfo(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -26442,7 +26442,7 @@ func (ec *executionContext) _Query_settingsProviders(ctx context.Context, field 
 	}
 	res := resTmp.(*model.ProvidersConfig)
 	fc.Result = res
-	return ec.marshalNProvidersConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProvidersConfig(ctx, field.Selections, res)
+	return ec.marshalNProvidersConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProvidersConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_settingsProviders(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -26496,7 +26496,7 @@ func (ec *executionContext) _Query_settingsPrompts(ctx context.Context, field gr
 	}
 	res := resTmp.(*model.PromptsConfig)
 	fc.Result = res
-	return ec.marshalNPromptsConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐPromptsConfig(ctx, field.Selections, res)
+	return ec.marshalNPromptsConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐPromptsConfig(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_settingsPrompts(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -26546,7 +26546,7 @@ func (ec *executionContext) _Query_settingsUser(ctx context.Context, field graph
 	}
 	res := resTmp.(*model.UserPreferences)
 	fc.Result = res
-	return ec.marshalNUserPreferences2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUserPreferences(ctx, field.Selections, res)
+	return ec.marshalNUserPreferences2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUserPreferences(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_settingsUser(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -26593,7 +26593,7 @@ func (ec *executionContext) _Query_apiToken(ctx context.Context, field graphql.C
 	}
 	res := resTmp.(*model.APIToken)
 	fc.Result = res
-	return ec.marshalOAPIToken2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx, field.Selections, res)
+	return ec.marshalOAPIToken2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_apiToken(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -26668,7 +26668,7 @@ func (ec *executionContext) _Query_apiTokens(ctx context.Context, field graphql.
 	}
 	res := resTmp.([]*model.APIToken)
 	fc.Result = res
-	return ec.marshalNAPIToken2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐAPITokenᚄ(ctx, field.Selections, res)
+	return ec.marshalNAPIToken2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAPITokenᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_apiTokens(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -26729,7 +26729,7 @@ func (ec *executionContext) _Query_flowTemplate(ctx context.Context, field graph
 	}
 	res := resTmp.(*model.FlowTemplate)
 	fc.Result = res
-	return ec.marshalOFlowTemplate2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx, field.Selections, res)
+	return ec.marshalOFlowTemplate2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_flowTemplate(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -26798,7 +26798,7 @@ func (ec *executionContext) _Query_flowTemplates(ctx context.Context, field grap
 	}
 	res := resTmp.([]*model.FlowTemplate)
 	fc.Result = res
-	return ec.marshalNFlowTemplate2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowTemplateᚄ(ctx, field.Selections, res)
+	return ec.marshalNFlowTemplate2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowTemplateᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_flowTemplates(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -26856,7 +26856,7 @@ func (ec *executionContext) _Query_resources(ctx context.Context, field graphql.
 	}
 	res := resTmp.([]*model.UserResource)
 	fc.Result = res
-	return ec.marshalNUserResource2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐUserResourceᚄ(ctx, field.Selections, res)
+	return ec.marshalNUserResource2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUserResourceᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_resources(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -26929,7 +26929,7 @@ func (ec *executionContext) _Query_knowledgeDocuments(ctx context.Context, field
 	}
 	res := resTmp.([]*model.KnowledgeDocument)
 	fc.Result = res
-	return ec.marshalNKnowledgeDocument2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocumentᚄ(ctx, field.Selections, res)
+	return ec.marshalNKnowledgeDocument2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocumentᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_knowledgeDocuments(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -27016,7 +27016,7 @@ func (ec *executionContext) _Query_knowledgeDocument(ctx context.Context, field 
 	}
 	res := resTmp.(*model.KnowledgeDocument)
 	fc.Result = res
-	return ec.marshalNKnowledgeDocument2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, field.Selections, res)
+	return ec.marshalNKnowledgeDocument2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_knowledgeDocument(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -27103,7 +27103,7 @@ func (ec *executionContext) _Query_searchKnowledge(ctx context.Context, field gr
 	}
 	res := resTmp.([]*model.KnowledgeDocumentWithScore)
 	fc.Result = res
-	return ec.marshalNKnowledgeDocumentWithScore2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocumentWithScoreᚄ(ctx, field.Selections, res)
+	return ec.marshalNKnowledgeDocumentWithScore2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocumentWithScoreᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Query_searchKnowledge(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -27290,7 +27290,7 @@ func (ec *executionContext) _ReasoningConfig_mode(ctx context.Context, field gra
 	}
 	res := resTmp.(*model.ReasoningMode)
 	fc.Result = res
-	return ec.marshalOReasoningMode2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐReasoningMode(ctx, field.Selections, res)
+	return ec.marshalOReasoningMode2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐReasoningMode(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ReasoningConfig_mode(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -27331,7 +27331,7 @@ func (ec *executionContext) _ReasoningConfig_effort(ctx context.Context, field g
 	}
 	res := resTmp.(*model.ReasoningEffort)
 	fc.Result = res
-	return ec.marshalOReasoningEffort2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐReasoningEffort(ctx, field.Selections, res)
+	return ec.marshalOReasoningEffort2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐReasoningEffort(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ReasoningConfig_effort(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -27762,7 +27762,7 @@ func (ec *executionContext) _SearchLog_initiator(ctx context.Context, field grap
 	}
 	res := resTmp.(model.AgentType)
 	fc.Result = res
-	return ec.marshalNAgentType2pentagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, field.Selections, res)
+	return ec.marshalNAgentType2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_SearchLog_initiator(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -27806,7 +27806,7 @@ func (ec *executionContext) _SearchLog_executor(ctx context.Context, field graph
 	}
 	res := resTmp.(model.AgentType)
 	fc.Result = res
-	return ec.marshalNAgentType2pentagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, field.Selections, res)
+	return ec.marshalNAgentType2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_SearchLog_executor(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -28424,7 +28424,7 @@ func (ec *executionContext) _Subscription_flowCreated(ctx context.Context, field
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNFlow2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNFlow2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -28500,7 +28500,7 @@ func (ec *executionContext) _Subscription_flowDeleted(ctx context.Context, field
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNFlow2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNFlow2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -28576,7 +28576,7 @@ func (ec *executionContext) _Subscription_flowUpdated(ctx context.Context, field
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNFlow2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNFlow2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -28652,7 +28652,7 @@ func (ec *executionContext) _Subscription_taskCreated(ctx context.Context, field
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNTask2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐTask(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNTask2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTask(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -28741,7 +28741,7 @@ func (ec *executionContext) _Subscription_taskUpdated(ctx context.Context, field
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNTask2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐTask(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNTask2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTask(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -28830,7 +28830,7 @@ func (ec *executionContext) _Subscription_assistantCreated(ctx context.Context, 
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNAssistant2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAssistant(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNAssistant2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAssistant(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -28917,7 +28917,7 @@ func (ec *executionContext) _Subscription_assistantUpdated(ctx context.Context, 
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNAssistant2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAssistant(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNAssistant2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAssistant(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -29004,7 +29004,7 @@ func (ec *executionContext) _Subscription_assistantDeleted(ctx context.Context, 
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNAssistant2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAssistant(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNAssistant2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAssistant(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -29091,7 +29091,7 @@ func (ec *executionContext) _Subscription_flowFileAdded(ctx context.Context, fie
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNFlowFile2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowFile(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNFlowFile2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowFile(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -29176,7 +29176,7 @@ func (ec *executionContext) _Subscription_flowFileUpdated(ctx context.Context, f
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNFlowFile2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowFile(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNFlowFile2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowFile(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -29261,7 +29261,7 @@ func (ec *executionContext) _Subscription_flowFileDeleted(ctx context.Context, f
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNFlowFile2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowFile(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNFlowFile2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowFile(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -29346,7 +29346,7 @@ func (ec *executionContext) _Subscription_screenshotAdded(ctx context.Context, f
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNScreenshot2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐScreenshot(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNScreenshot2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐScreenshot(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -29431,7 +29431,7 @@ func (ec *executionContext) _Subscription_terminalLogAdded(ctx context.Context, 
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNTerminalLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐTerminalLog(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNTerminalLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTerminalLog(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -29518,7 +29518,7 @@ func (ec *executionContext) _Subscription_messageLogAdded(ctx context.Context, f
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNMessageLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐMessageLog(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNMessageLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐMessageLog(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -29609,7 +29609,7 @@ func (ec *executionContext) _Subscription_messageLogUpdated(ctx context.Context,
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNMessageLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐMessageLog(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNMessageLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐMessageLog(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -29700,7 +29700,7 @@ func (ec *executionContext) _Subscription_agentLogAdded(ctx context.Context, fie
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNAgentLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentLog(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNAgentLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentLog(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -29789,7 +29789,7 @@ func (ec *executionContext) _Subscription_searchLogAdded(ctx context.Context, fi
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNSearchLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐSearchLog(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNSearchLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐSearchLog(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -29880,7 +29880,7 @@ func (ec *executionContext) _Subscription_vectorStoreLogAdded(ctx context.Contex
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNVectorStoreLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐVectorStoreLog(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNVectorStoreLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐVectorStoreLog(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -29973,7 +29973,7 @@ func (ec *executionContext) _Subscription_toolCallLogAdded(ctx context.Context, 
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNToolCallLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐToolCallLog(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNToolCallLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐToolCallLog(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -30068,7 +30068,7 @@ func (ec *executionContext) _Subscription_toolCallLogUpdated(ctx context.Context
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNToolCallLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐToolCallLog(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNToolCallLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐToolCallLog(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -30163,7 +30163,7 @@ func (ec *executionContext) _Subscription_assistantLogAdded(ctx context.Context,
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNAssistantLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAssistantLog(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNAssistantLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAssistantLog(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -30254,7 +30254,7 @@ func (ec *executionContext) _Subscription_assistantLogUpdated(ctx context.Contex
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNAssistantLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAssistantLog(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNAssistantLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAssistantLog(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -30345,7 +30345,7 @@ func (ec *executionContext) _Subscription_providerCreated(ctx context.Context, f
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -30417,7 +30417,7 @@ func (ec *executionContext) _Subscription_providerUpdated(ctx context.Context, f
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -30489,7 +30489,7 @@ func (ec *executionContext) _Subscription_providerDeleted(ctx context.Context, f
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -30561,7 +30561,7 @@ func (ec *executionContext) _Subscription_apiTokenCreated(ctx context.Context, f
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNAPIToken2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNAPIToken2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -30639,7 +30639,7 @@ func (ec *executionContext) _Subscription_apiTokenUpdated(ctx context.Context, f
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNAPIToken2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNAPIToken2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -30717,7 +30717,7 @@ func (ec *executionContext) _Subscription_apiTokenDeleted(ctx context.Context, f
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNAPIToken2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNAPIToken2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -30795,7 +30795,7 @@ func (ec *executionContext) _Subscription_settingsUserUpdated(ctx context.Contex
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNUserPreferences2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUserPreferences(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNUserPreferences2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUserPreferences(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -30859,7 +30859,7 @@ func (ec *executionContext) _Subscription_flowTemplateCreated(ctx context.Contex
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNFlowTemplate2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNFlowTemplate2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -30931,7 +30931,7 @@ func (ec *executionContext) _Subscription_flowTemplateUpdated(ctx context.Contex
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNFlowTemplate2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNFlowTemplate2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -31003,7 +31003,7 @@ func (ec *executionContext) _Subscription_flowTemplateDeleted(ctx context.Contex
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNFlowTemplate2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNFlowTemplate2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -31075,7 +31075,7 @@ func (ec *executionContext) _Subscription_resourceAdded(ctx context.Context, fie
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNUserResource2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUserResource(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNUserResource2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUserResource(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -31151,7 +31151,7 @@ func (ec *executionContext) _Subscription_resourceUpdated(ctx context.Context, f
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNUserResource2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUserResource(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNUserResource2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUserResource(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -31227,7 +31227,7 @@ func (ec *executionContext) _Subscription_resourceDeleted(ctx context.Context, f
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNUserResource2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUserResource(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNUserResource2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUserResource(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -31303,7 +31303,7 @@ func (ec *executionContext) _Subscription_knowledgeDocumentCreated(ctx context.C
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNKnowledgeDocument2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNKnowledgeDocument2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -31393,7 +31393,7 @@ func (ec *executionContext) _Subscription_knowledgeDocumentUpdated(ctx context.C
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNKnowledgeDocument2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNKnowledgeDocument2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -31483,7 +31483,7 @@ func (ec *executionContext) _Subscription_knowledgeDocumentDeleted(ctx context.C
 				w.Write([]byte{'{'})
 				graphql.MarshalString(field.Alias).MarshalGQL(w)
 				w.Write([]byte{':'})
-				ec.marshalNKnowledgeDocument2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, field.Selections, res).MarshalGQL(w)
+				ec.marshalNKnowledgeDocument2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, field.Selections, res).MarshalGQL(w)
 				w.Write([]byte{'}'})
 			})
 		case <-ctx.Done():
@@ -31609,7 +31609,7 @@ func (ec *executionContext) _Subtask_status(ctx context.Context, field graphql.C
 	}
 	res := resTmp.(model.StatusType)
 	fc.Result = res
-	return ec.marshalNStatusType2pentagiᚋpkgᚋgraphᚋmodelᚐStatusType(ctx, field.Selections, res)
+	return ec.marshalNStatusType2crawlagiᚋpkgᚋgraphᚋmodelᚐStatusType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Subtask_status(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -32181,7 +32181,7 @@ func (ec *executionContext) _Task_status(ctx context.Context, field graphql.Coll
 	}
 	res := resTmp.(model.StatusType)
 	fc.Result = res
-	return ec.marshalNStatusType2pentagiᚋpkgᚋgraphᚋmodelᚐStatusType(ctx, field.Selections, res)
+	return ec.marshalNStatusType2crawlagiᚋpkgᚋgraphᚋmodelᚐStatusType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Task_status(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -32354,7 +32354,7 @@ func (ec *executionContext) _Task_subtasks(ctx context.Context, field graphql.Co
 	}
 	res := resTmp.([]*model.Subtask)
 	fc.Result = res
-	return ec.marshalOSubtask2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐSubtaskᚄ(ctx, field.Selections, res)
+	return ec.marshalOSubtask2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐSubtaskᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Task_subtasks(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -32680,7 +32680,7 @@ func (ec *executionContext) _TaskExecutionStats_subtasks(ctx context.Context, fi
 	}
 	res := resTmp.([]*model.SubtaskExecutionStats)
 	fc.Result = res
-	return ec.marshalNSubtaskExecutionStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐSubtaskExecutionStatsᚄ(ctx, field.Selections, res)
+	return ec.marshalNSubtaskExecutionStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐSubtaskExecutionStatsᚄ(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_TaskExecutionStats_subtasks(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -32778,7 +32778,7 @@ func (ec *executionContext) _Terminal_type(ctx context.Context, field graphql.Co
 	}
 	res := resTmp.(model.TerminalType)
 	fc.Result = res
-	return ec.marshalNTerminalType2pentagiᚋpkgᚋgraphᚋmodelᚐTerminalType(ctx, field.Selections, res)
+	return ec.marshalNTerminalType2crawlagiᚋpkgᚋgraphᚋmodelᚐTerminalType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_Terminal_type(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -33168,7 +33168,7 @@ func (ec *executionContext) _TerminalLog_type(ctx context.Context, field graphql
 	}
 	res := resTmp.(model.TerminalLogType)
 	fc.Result = res
-	return ec.marshalNTerminalLogType2pentagiᚋpkgᚋgraphᚋmodelᚐTerminalLogType(ctx, field.Selections, res)
+	return ec.marshalNTerminalLogType2crawlagiᚋpkgᚋgraphᚋmodelᚐTerminalLogType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_TerminalLog_type(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -33734,7 +33734,7 @@ func (ec *executionContext) _ToolCallLog_status(ctx context.Context, field graph
 	}
 	res := resTmp.(model.ToolCallStatus)
 	fc.Result = res
-	return ec.marshalNToolCallStatus2pentagiᚋpkgᚋgraphᚋmodelᚐToolCallStatus(ctx, field.Selections, res)
+	return ec.marshalNToolCallStatus2crawlagiᚋpkgᚋgraphᚋmodelᚐToolCallStatus(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ToolCallLog_status(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -34256,7 +34256,7 @@ func (ec *executionContext) _ToolsPrompts_getFlowDescription(ctx context.Context
 	}
 	res := resTmp.(*model.DefaultPrompt)
 	fc.Result = res
-	return ec.marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
+	return ec.marshalNDefaultPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ToolsPrompts_getFlowDescription(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -34308,7 +34308,7 @@ func (ec *executionContext) _ToolsPrompts_getTaskDescription(ctx context.Context
 	}
 	res := resTmp.(*model.DefaultPrompt)
 	fc.Result = res
-	return ec.marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
+	return ec.marshalNDefaultPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ToolsPrompts_getTaskDescription(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -34360,7 +34360,7 @@ func (ec *executionContext) _ToolsPrompts_getExecutionLogs(ctx context.Context, 
 	}
 	res := resTmp.(*model.DefaultPrompt)
 	fc.Result = res
-	return ec.marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
+	return ec.marshalNDefaultPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ToolsPrompts_getExecutionLogs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -34412,7 +34412,7 @@ func (ec *executionContext) _ToolsPrompts_getFullExecutionContext(ctx context.Co
 	}
 	res := resTmp.(*model.DefaultPrompt)
 	fc.Result = res
-	return ec.marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
+	return ec.marshalNDefaultPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ToolsPrompts_getFullExecutionContext(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -34464,7 +34464,7 @@ func (ec *executionContext) _ToolsPrompts_getShortExecutionContext(ctx context.C
 	}
 	res := resTmp.(*model.DefaultPrompt)
 	fc.Result = res
-	return ec.marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
+	return ec.marshalNDefaultPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ToolsPrompts_getShortExecutionContext(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -34516,7 +34516,7 @@ func (ec *executionContext) _ToolsPrompts_chooseDockerImage(ctx context.Context,
 	}
 	res := resTmp.(*model.DefaultPrompt)
 	fc.Result = res
-	return ec.marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
+	return ec.marshalNDefaultPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ToolsPrompts_chooseDockerImage(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -34568,7 +34568,7 @@ func (ec *executionContext) _ToolsPrompts_chooseUserLanguage(ctx context.Context
 	}
 	res := resTmp.(*model.DefaultPrompt)
 	fc.Result = res
-	return ec.marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
+	return ec.marshalNDefaultPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ToolsPrompts_chooseUserLanguage(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -34620,7 +34620,7 @@ func (ec *executionContext) _ToolsPrompts_collectToolCallId(ctx context.Context,
 	}
 	res := resTmp.(*model.DefaultPrompt)
 	fc.Result = res
-	return ec.marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
+	return ec.marshalNDefaultPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ToolsPrompts_collectToolCallId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -34672,7 +34672,7 @@ func (ec *executionContext) _ToolsPrompts_detectToolCallIdPattern(ctx context.Co
 	}
 	res := resTmp.(*model.DefaultPrompt)
 	fc.Result = res
-	return ec.marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
+	return ec.marshalNDefaultPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ToolsPrompts_detectToolCallIdPattern(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -34724,7 +34724,7 @@ func (ec *executionContext) _ToolsPrompts_monitorAgentExecution(ctx context.Cont
 	}
 	res := resTmp.(*model.DefaultPrompt)
 	fc.Result = res
-	return ec.marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
+	return ec.marshalNDefaultPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ToolsPrompts_monitorAgentExecution(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -34776,7 +34776,7 @@ func (ec *executionContext) _ToolsPrompts_planAgentTask(ctx context.Context, fie
 	}
 	res := resTmp.(*model.DefaultPrompt)
 	fc.Result = res
-	return ec.marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
+	return ec.marshalNDefaultPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ToolsPrompts_planAgentTask(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -34828,7 +34828,7 @@ func (ec *executionContext) _ToolsPrompts_wrapAgentTask(ctx context.Context, fie
 	}
 	res := resTmp.(*model.DefaultPrompt)
 	fc.Result = res
-	return ec.marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
+	return ec.marshalNDefaultPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_ToolsPrompts_wrapAgentTask(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -35276,7 +35276,7 @@ func (ec *executionContext) _UserPrompt_type(ctx context.Context, field graphql.
 	}
 	res := resTmp.(model.PromptType)
 	fc.Result = res
-	return ec.marshalNPromptType2pentagiᚋpkgᚋgraphᚋmodelᚐPromptType(ctx, field.Selections, res)
+	return ec.marshalNPromptType2crawlagiᚋpkgᚋgraphᚋmodelᚐPromptType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_UserPrompt_type(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -35848,7 +35848,7 @@ func (ec *executionContext) _VectorStoreLog_initiator(ctx context.Context, field
 	}
 	res := resTmp.(model.AgentType)
 	fc.Result = res
-	return ec.marshalNAgentType2pentagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, field.Selections, res)
+	return ec.marshalNAgentType2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_VectorStoreLog_initiator(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -35892,7 +35892,7 @@ func (ec *executionContext) _VectorStoreLog_executor(ctx context.Context, field 
 	}
 	res := resTmp.(model.AgentType)
 	fc.Result = res
-	return ec.marshalNAgentType2pentagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, field.Selections, res)
+	return ec.marshalNAgentType2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_VectorStoreLog_executor(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -36024,7 +36024,7 @@ func (ec *executionContext) _VectorStoreLog_action(ctx context.Context, field gr
 	}
 	res := resTmp.(model.VectorStoreAction)
 	fc.Result = res
-	return ec.marshalNVectorStoreAction2pentagiᚋpkgᚋgraphᚋmodelᚐVectorStoreAction(ctx, field.Selections, res)
+	return ec.marshalNVectorStoreAction2crawlagiᚋpkgᚋgraphᚋmodelᚐVectorStoreAction(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_VectorStoreLog_action(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -36370,7 +36370,7 @@ func (ec *executionContext) _VersionInfo_state(ctx context.Context, field graphq
 	}
 	res := resTmp.(model.UpdateState)
 	fc.Result = res
-	return ec.marshalNUpdateState2pentagiᚋpkgᚋgraphᚋmodelᚐUpdateState(ctx, field.Selections, res)
+	return ec.marshalNUpdateState2crawlagiᚋpkgᚋgraphᚋmodelᚐUpdateState(ctx, field.Selections, res)
 }
 
 func (ec *executionContext) fieldContext_VersionInfo_state(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -38440,14 +38440,14 @@ func (ec *executionContext) unmarshalInputAgentConfigInput(ctx context.Context, 
 			it.ResponseMimeType = data
 		case "reasoning":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("reasoning"))
-			data, err := ec.unmarshalOReasoningConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐReasoningConfig(ctx, v)
+			data, err := ec.unmarshalOReasoningConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐReasoningConfig(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.Reasoning = data
 		case "price":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("price"))
-			data, err := ec.unmarshalOModelPriceInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelPrice(ctx, v)
+			data, err := ec.unmarshalOModelPriceInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelPrice(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -38472,7 +38472,7 @@ func (ec *executionContext) unmarshalInputAgentsConfigInput(ctx context.Context,
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"simple", "simpleJson", "primaryAgent", "assistant", "generator", "refiner", "adviser", "reflector", "searcher", "enricher", "coder", "installer", "pentester"}
+	fieldsInOrder := [...]string{"simple", "simpleJson", "primaryAgent", "assistant", "generator", "refiner", "adviser", "reflector", "searcher", "enricher", "coder", "installer", "crawler"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -38481,95 +38481,95 @@ func (ec *executionContext) unmarshalInputAgentsConfigInput(ctx context.Context,
 		switch k {
 		case "simple":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("simple"))
-			data, err := ec.unmarshalNAgentConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
+			data, err := ec.unmarshalNAgentConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.Simple = data
 		case "simpleJson":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("simpleJson"))
-			data, err := ec.unmarshalNAgentConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
+			data, err := ec.unmarshalNAgentConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.SimpleJSON = data
 		case "primaryAgent":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("primaryAgent"))
-			data, err := ec.unmarshalNAgentConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
+			data, err := ec.unmarshalNAgentConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.PrimaryAgent = data
 		case "assistant":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("assistant"))
-			data, err := ec.unmarshalNAgentConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
+			data, err := ec.unmarshalNAgentConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.Assistant = data
 		case "generator":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("generator"))
-			data, err := ec.unmarshalNAgentConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
+			data, err := ec.unmarshalNAgentConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.Generator = data
 		case "refiner":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("refiner"))
-			data, err := ec.unmarshalNAgentConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
+			data, err := ec.unmarshalNAgentConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.Refiner = data
 		case "adviser":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("adviser"))
-			data, err := ec.unmarshalNAgentConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
+			data, err := ec.unmarshalNAgentConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.Adviser = data
 		case "reflector":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("reflector"))
-			data, err := ec.unmarshalNAgentConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
+			data, err := ec.unmarshalNAgentConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.Reflector = data
 		case "searcher":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("searcher"))
-			data, err := ec.unmarshalNAgentConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
+			data, err := ec.unmarshalNAgentConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.Searcher = data
 		case "enricher":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("enricher"))
-			data, err := ec.unmarshalNAgentConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
+			data, err := ec.unmarshalNAgentConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.Enricher = data
 		case "coder":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("coder"))
-			data, err := ec.unmarshalNAgentConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
+			data, err := ec.unmarshalNAgentConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.Coder = data
 		case "installer":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("installer"))
-			data, err := ec.unmarshalNAgentConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
+			data, err := ec.unmarshalNAgentConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.Installer = data
-		case "pentester":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("pentester"))
-			data, err := ec.unmarshalNAgentConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
+		case "crawler":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("crawler"))
+			data, err := ec.unmarshalNAgentConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx, v)
 			if err != nil {
 				return it, err
 			}
-			it.Pentester = data
+			it.Crawler = data
 		}
 	}
 
@@ -38660,7 +38660,7 @@ func (ec *executionContext) unmarshalInputCreateKnowledgeDocumentInput(ctx conte
 		switch k {
 		case "docType":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("docType"))
-			data, err := ec.unmarshalNKnowledgeDocType2pentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx, v)
+			data, err := ec.unmarshalNKnowledgeDocType2crawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -38688,14 +38688,14 @@ func (ec *executionContext) unmarshalInputCreateKnowledgeDocumentInput(ctx conte
 			it.Description = data
 		case "guideType":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("guideType"))
-			data, err := ec.unmarshalOKnowledgeGuideType2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx, v)
+			data, err := ec.unmarshalOKnowledgeGuideType2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.GuideType = data
 		case "answerType":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("answerType"))
-			data, err := ec.unmarshalOKnowledgeAnswerType2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx, v)
+			data, err := ec.unmarshalOKnowledgeAnswerType2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -38729,21 +38729,21 @@ func (ec *executionContext) unmarshalInputKnowledgeFilter(ctx context.Context, o
 		switch k {
 		case "docTypes":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("docTypes"))
-			data, err := ec.unmarshalOKnowledgeDocType2ᚕpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocTypeᚄ(ctx, v)
+			data, err := ec.unmarshalOKnowledgeDocType2ᚕcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocTypeᚄ(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.DocTypes = data
 		case "guideTypes":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("guideTypes"))
-			data, err := ec.unmarshalOKnowledgeGuideType2ᚕpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideTypeᚄ(ctx, v)
+			data, err := ec.unmarshalOKnowledgeGuideType2ᚕcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideTypeᚄ(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.GuideTypes = data
 		case "answerTypes":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("answerTypes"))
-			data, err := ec.unmarshalOKnowledgeAnswerType2ᚕpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerTypeᚄ(ctx, v)
+			data, err := ec.unmarshalOKnowledgeAnswerType2ᚕcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerTypeᚄ(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -38839,14 +38839,14 @@ func (ec *executionContext) unmarshalInputReasoningConfigInput(ctx context.Conte
 		switch k {
 		case "mode":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("mode"))
-			data, err := ec.unmarshalOReasoningMode2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐReasoningMode(ctx, v)
+			data, err := ec.unmarshalOReasoningMode2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐReasoningMode(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.Mode = data
 		case "effort":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("effort"))
-			data, err := ec.unmarshalOReasoningEffort2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐReasoningEffort(ctx, v)
+			data, err := ec.unmarshalOReasoningEffort2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐReasoningEffort(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -38887,7 +38887,7 @@ func (ec *executionContext) unmarshalInputUpdateAPITokenInput(ctx context.Contex
 			it.Name = data
 		case "status":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("status"))
-			data, err := ec.unmarshalOTokenStatus2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐTokenStatus(ctx, v)
+			data, err := ec.unmarshalOTokenStatus2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTokenStatus(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -38969,21 +38969,21 @@ func (ec *executionContext) unmarshalInputUpdateKnowledgeDocumentInput(ctx conte
 			it.Description = data
 		case "docType":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("docType"))
-			data, err := ec.unmarshalOKnowledgeDocType2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx, v)
+			data, err := ec.unmarshalOKnowledgeDocType2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.DocType = data
 		case "guideType":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("guideType"))
-			data, err := ec.unmarshalOKnowledgeGuideType2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx, v)
+			data, err := ec.unmarshalOKnowledgeGuideType2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.GuideType = data
 		case "answerType":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("answerType"))
-			data, err := ec.unmarshalOKnowledgeAnswerType2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx, v)
+			data, err := ec.unmarshalOKnowledgeAnswerType2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -39547,8 +39547,8 @@ func (ec *executionContext) _AgentsConfig(ctx context.Context, sel ast.Selection
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
-		case "pentester":
-			out.Values[i] = ec._AgentsConfig_pentester(ctx, field, obj)
+		case "crawler":
+			out.Values[i] = ec._AgentsConfig_crawler(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -39596,8 +39596,8 @@ func (ec *executionContext) _AgentsPrompts(ctx context.Context, sel ast.Selectio
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
-		case "pentester":
-			out.Values[i] = ec._AgentsPrompts_pentester(ctx, field, obj)
+		case "crawler":
+			out.Values[i] = ec._AgentsPrompts_crawler(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -41602,8 +41602,8 @@ func (ec *executionContext) _ProviderTestResult(ctx context.Context, sel ast.Sel
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
-		case "pentester":
-			out.Values[i] = ec._ProviderTestResult_pentester(ctx, field, obj)
+		case "crawler":
+			out.Values[i] = ec._ProviderTestResult_crawler(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -44605,11 +44605,11 @@ func (ec *executionContext) ___Type(ctx context.Context, sel ast.SelectionSet, o
 
 // region    ***************************** type.gotpl *****************************
 
-func (ec *executionContext) marshalNAPIToken2pentagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx context.Context, sel ast.SelectionSet, v model.APIToken) graphql.Marshaler {
+func (ec *executionContext) marshalNAPIToken2crawlagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx context.Context, sel ast.SelectionSet, v model.APIToken) graphql.Marshaler {
 	return ec._APIToken(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNAPIToken2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐAPITokenᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.APIToken) graphql.Marshaler {
+func (ec *executionContext) marshalNAPIToken2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAPITokenᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.APIToken) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -44633,7 +44633,7 @@ func (ec *executionContext) marshalNAPIToken2ᚕᚖpentagiᚋpkgᚋgraphᚋmodel
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNAPIToken2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx, sel, v[i])
+			ret[i] = ec.marshalNAPIToken2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -44653,7 +44653,7 @@ func (ec *executionContext) marshalNAPIToken2ᚕᚖpentagiᚋpkgᚋgraphᚋmodel
 	return ret
 }
 
-func (ec *executionContext) marshalNAPIToken2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx context.Context, sel ast.SelectionSet, v *model.APIToken) graphql.Marshaler {
+func (ec *executionContext) marshalNAPIToken2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx context.Context, sel ast.SelectionSet, v *model.APIToken) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -44663,11 +44663,11 @@ func (ec *executionContext) marshalNAPIToken2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐ
 	return ec._APIToken(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNAPITokenWithSecret2pentagiᚋpkgᚋgraphᚋmodelᚐAPITokenWithSecret(ctx context.Context, sel ast.SelectionSet, v model.APITokenWithSecret) graphql.Marshaler {
+func (ec *executionContext) marshalNAPITokenWithSecret2crawlagiᚋpkgᚋgraphᚋmodelᚐAPITokenWithSecret(ctx context.Context, sel ast.SelectionSet, v model.APITokenWithSecret) graphql.Marshaler {
 	return ec._APITokenWithSecret(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNAPITokenWithSecret2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAPITokenWithSecret(ctx context.Context, sel ast.SelectionSet, v *model.APITokenWithSecret) graphql.Marshaler {
+func (ec *executionContext) marshalNAPITokenWithSecret2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAPITokenWithSecret(ctx context.Context, sel ast.SelectionSet, v *model.APITokenWithSecret) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -44677,7 +44677,7 @@ func (ec *executionContext) marshalNAPITokenWithSecret2ᚖpentagiᚋpkgᚋgraph�
 	return ec._APITokenWithSecret(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNAgentConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx context.Context, sel ast.SelectionSet, v *model.AgentConfig) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx context.Context, sel ast.SelectionSet, v *model.AgentConfig) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -44687,31 +44687,31 @@ func (ec *executionContext) marshalNAgentConfig2ᚖpentagiᚋpkgᚋgraphᚋmodel
 	return ec._AgentConfig(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNAgentConfigInput2pentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx context.Context, v interface{}) (model.AgentConfig, error) {
+func (ec *executionContext) unmarshalNAgentConfigInput2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx context.Context, v interface{}) (model.AgentConfig, error) {
 	res, err := ec.unmarshalInputAgentConfigInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) unmarshalNAgentConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx context.Context, v interface{}) (*model.AgentConfig, error) {
+func (ec *executionContext) unmarshalNAgentConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx context.Context, v interface{}) (*model.AgentConfig, error) {
 	res, err := ec.unmarshalInputAgentConfigInput(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) unmarshalNAgentConfigType2pentagiᚋpkgᚋgraphᚋmodelᚐAgentConfigType(ctx context.Context, v interface{}) (model.AgentConfigType, error) {
+func (ec *executionContext) unmarshalNAgentConfigType2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfigType(ctx context.Context, v interface{}) (model.AgentConfigType, error) {
 	var res model.AgentConfigType
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNAgentConfigType2pentagiᚋpkgᚋgraphᚋmodelᚐAgentConfigType(ctx context.Context, sel ast.SelectionSet, v model.AgentConfigType) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentConfigType2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfigType(ctx context.Context, sel ast.SelectionSet, v model.AgentConfigType) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) marshalNAgentLog2pentagiᚋpkgᚋgraphᚋmodelᚐAgentLog(ctx context.Context, sel ast.SelectionSet, v model.AgentLog) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentLog2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentLog(ctx context.Context, sel ast.SelectionSet, v model.AgentLog) graphql.Marshaler {
 	return ec._AgentLog(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNAgentLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentLog(ctx context.Context, sel ast.SelectionSet, v *model.AgentLog) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentLog(ctx context.Context, sel ast.SelectionSet, v *model.AgentLog) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -44721,7 +44721,7 @@ func (ec *executionContext) marshalNAgentLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐ
 	return ec._AgentLog(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNAgentPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentPrompt(ctx context.Context, sel ast.SelectionSet, v *model.AgentPrompt) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentPrompt(ctx context.Context, sel ast.SelectionSet, v *model.AgentPrompt) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -44731,7 +44731,7 @@ func (ec *executionContext) marshalNAgentPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodel
 	return ec._AgentPrompt(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNAgentPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx context.Context, sel ast.SelectionSet, v *model.AgentPrompts) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentPrompts(ctx context.Context, sel ast.SelectionSet, v *model.AgentPrompts) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -44741,11 +44741,11 @@ func (ec *executionContext) marshalNAgentPrompts2ᚖpentagiᚋpkgᚋgraphᚋmode
 	return ec._AgentPrompts(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNAgentTestResult2pentagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx context.Context, sel ast.SelectionSet, v model.AgentTestResult) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentTestResult2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx context.Context, sel ast.SelectionSet, v model.AgentTestResult) graphql.Marshaler {
 	return ec._AgentTestResult(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNAgentTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx context.Context, sel ast.SelectionSet, v *model.AgentTestResult) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTestResult(ctx context.Context, sel ast.SelectionSet, v *model.AgentTestResult) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -44755,17 +44755,17 @@ func (ec *executionContext) marshalNAgentTestResult2ᚖpentagiᚋpkgᚋgraphᚋm
 	return ec._AgentTestResult(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNAgentType2pentagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx context.Context, v interface{}) (model.AgentType, error) {
+func (ec *executionContext) unmarshalNAgentType2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx context.Context, v interface{}) (model.AgentType, error) {
 	var res model.AgentType
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNAgentType2pentagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx context.Context, sel ast.SelectionSet, v model.AgentType) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentType2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx context.Context, sel ast.SelectionSet, v model.AgentType) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) unmarshalNAgentType2ᚕpentagiᚋpkgᚋgraphᚋmodelᚐAgentTypeᚄ(ctx context.Context, v interface{}) ([]model.AgentType, error) {
+func (ec *executionContext) unmarshalNAgentType2ᚕcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTypeᚄ(ctx context.Context, v interface{}) ([]model.AgentType, error) {
 	var vSlice []interface{}
 	if v != nil {
 		vSlice = graphql.CoerceList(v)
@@ -44774,7 +44774,7 @@ func (ec *executionContext) unmarshalNAgentType2ᚕpentagiᚋpkgᚋgraphᚋmodel
 	res := make([]model.AgentType, len(vSlice))
 	for i := range vSlice {
 		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNAgentType2pentagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, vSlice[i])
+		res[i], err = ec.unmarshalNAgentType2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, vSlice[i])
 		if err != nil {
 			return nil, err
 		}
@@ -44782,7 +44782,7 @@ func (ec *executionContext) unmarshalNAgentType2ᚕpentagiᚋpkgᚋgraphᚋmodel
 	return res, nil
 }
 
-func (ec *executionContext) marshalNAgentType2ᚕpentagiᚋpkgᚋgraphᚋmodelᚐAgentTypeᚄ(ctx context.Context, sel ast.SelectionSet, v []model.AgentType) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentType2ᚕcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTypeᚄ(ctx context.Context, sel ast.SelectionSet, v []model.AgentType) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -44806,7 +44806,7 @@ func (ec *executionContext) marshalNAgentType2ᚕpentagiᚋpkgᚋgraphᚋmodel�
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNAgentType2pentagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, sel, v[i])
+			ret[i] = ec.marshalNAgentType2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentType(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -44826,7 +44826,7 @@ func (ec *executionContext) marshalNAgentType2ᚕpentagiᚋpkgᚋgraphᚋmodel�
 	return ret
 }
 
-func (ec *executionContext) marshalNAgentTypeUsageStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTypeUsageStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.AgentTypeUsageStats) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentTypeUsageStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTypeUsageStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.AgentTypeUsageStats) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -44850,7 +44850,7 @@ func (ec *executionContext) marshalNAgentTypeUsageStats2ᚕᚖpentagiᚋpkgᚋgr
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNAgentTypeUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTypeUsageStats(ctx, sel, v[i])
+			ret[i] = ec.marshalNAgentTypeUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTypeUsageStats(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -44870,7 +44870,7 @@ func (ec *executionContext) marshalNAgentTypeUsageStats2ᚕᚖpentagiᚋpkgᚋgr
 	return ret
 }
 
-func (ec *executionContext) marshalNAgentTypeUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentTypeUsageStats(ctx context.Context, sel ast.SelectionSet, v *model.AgentTypeUsageStats) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentTypeUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentTypeUsageStats(ctx context.Context, sel ast.SelectionSet, v *model.AgentTypeUsageStats) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -44880,7 +44880,7 @@ func (ec *executionContext) marshalNAgentTypeUsageStats2ᚖpentagiᚋpkgᚋgraph
 	return ec._AgentTypeUsageStats(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNAgentsConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentsConfig(ctx context.Context, sel ast.SelectionSet, v *model.AgentsConfig) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentsConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentsConfig(ctx context.Context, sel ast.SelectionSet, v *model.AgentsConfig) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -44890,12 +44890,12 @@ func (ec *executionContext) marshalNAgentsConfig2ᚖpentagiᚋpkgᚋgraphᚋmode
 	return ec._AgentsConfig(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNAgentsConfigInput2pentagiᚋpkgᚋgraphᚋmodelᚐAgentsConfig(ctx context.Context, v interface{}) (model.AgentsConfig, error) {
+func (ec *executionContext) unmarshalNAgentsConfigInput2crawlagiᚋpkgᚋgraphᚋmodelᚐAgentsConfig(ctx context.Context, v interface{}) (model.AgentsConfig, error) {
 	res, err := ec.unmarshalInputAgentsConfigInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNAgentsPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentsPrompts(ctx context.Context, sel ast.SelectionSet, v *model.AgentsPrompts) graphql.Marshaler {
+func (ec *executionContext) marshalNAgentsPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentsPrompts(ctx context.Context, sel ast.SelectionSet, v *model.AgentsPrompts) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -44905,11 +44905,11 @@ func (ec *executionContext) marshalNAgentsPrompts2ᚖpentagiᚋpkgᚋgraphᚋmod
 	return ec._AgentsPrompts(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNAssistant2pentagiᚋpkgᚋgraphᚋmodelᚐAssistant(ctx context.Context, sel ast.SelectionSet, v model.Assistant) graphql.Marshaler {
+func (ec *executionContext) marshalNAssistant2crawlagiᚋpkgᚋgraphᚋmodelᚐAssistant(ctx context.Context, sel ast.SelectionSet, v model.Assistant) graphql.Marshaler {
 	return ec._Assistant(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNAssistant2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAssistant(ctx context.Context, sel ast.SelectionSet, v *model.Assistant) graphql.Marshaler {
+func (ec *executionContext) marshalNAssistant2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAssistant(ctx context.Context, sel ast.SelectionSet, v *model.Assistant) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -44919,11 +44919,11 @@ func (ec *executionContext) marshalNAssistant2ᚖpentagiᚋpkgᚋgraphᚋmodel�
 	return ec._Assistant(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNAssistantLog2pentagiᚋpkgᚋgraphᚋmodelᚐAssistantLog(ctx context.Context, sel ast.SelectionSet, v model.AssistantLog) graphql.Marshaler {
+func (ec *executionContext) marshalNAssistantLog2crawlagiᚋpkgᚋgraphᚋmodelᚐAssistantLog(ctx context.Context, sel ast.SelectionSet, v model.AssistantLog) graphql.Marshaler {
 	return ec._AssistantLog(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNAssistantLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAssistantLog(ctx context.Context, sel ast.SelectionSet, v *model.AssistantLog) graphql.Marshaler {
+func (ec *executionContext) marshalNAssistantLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAssistantLog(ctx context.Context, sel ast.SelectionSet, v *model.AssistantLog) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -44948,22 +44948,22 @@ func (ec *executionContext) marshalNBoolean2bool(ctx context.Context, sel ast.Se
 	return res
 }
 
-func (ec *executionContext) unmarshalNCreateAPITokenInput2pentagiᚋpkgᚋgraphᚋmodelᚐCreateAPITokenInput(ctx context.Context, v interface{}) (model.CreateAPITokenInput, error) {
+func (ec *executionContext) unmarshalNCreateAPITokenInput2crawlagiᚋpkgᚋgraphᚋmodelᚐCreateAPITokenInput(ctx context.Context, v interface{}) (model.CreateAPITokenInput, error) {
 	res, err := ec.unmarshalInputCreateAPITokenInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) unmarshalNCreateFlowTemplateInput2pentagiᚋpkgᚋgraphᚋmodelᚐCreateFlowTemplateInput(ctx context.Context, v interface{}) (model.CreateFlowTemplateInput, error) {
+func (ec *executionContext) unmarshalNCreateFlowTemplateInput2crawlagiᚋpkgᚋgraphᚋmodelᚐCreateFlowTemplateInput(ctx context.Context, v interface{}) (model.CreateFlowTemplateInput, error) {
 	res, err := ec.unmarshalInputCreateFlowTemplateInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) unmarshalNCreateKnowledgeDocumentInput2pentagiᚋpkgᚋgraphᚋmodelᚐCreateKnowledgeDocumentInput(ctx context.Context, v interface{}) (model.CreateKnowledgeDocumentInput, error) {
+func (ec *executionContext) unmarshalNCreateKnowledgeDocumentInput2crawlagiᚋpkgᚋgraphᚋmodelᚐCreateKnowledgeDocumentInput(ctx context.Context, v interface{}) (model.CreateKnowledgeDocumentInput, error) {
 	res, err := ec.unmarshalInputCreateKnowledgeDocumentInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNDailyFlowsStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐDailyFlowsStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.DailyFlowsStats) graphql.Marshaler {
+func (ec *executionContext) marshalNDailyFlowsStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDailyFlowsStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.DailyFlowsStats) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -44987,7 +44987,7 @@ func (ec *executionContext) marshalNDailyFlowsStats2ᚕᚖpentagiᚋpkgᚋgraph�
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNDailyFlowsStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDailyFlowsStats(ctx, sel, v[i])
+			ret[i] = ec.marshalNDailyFlowsStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDailyFlowsStats(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -45007,7 +45007,7 @@ func (ec *executionContext) marshalNDailyFlowsStats2ᚕᚖpentagiᚋpkgᚋgraph�
 	return ret
 }
 
-func (ec *executionContext) marshalNDailyFlowsStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDailyFlowsStats(ctx context.Context, sel ast.SelectionSet, v *model.DailyFlowsStats) graphql.Marshaler {
+func (ec *executionContext) marshalNDailyFlowsStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDailyFlowsStats(ctx context.Context, sel ast.SelectionSet, v *model.DailyFlowsStats) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45017,7 +45017,7 @@ func (ec *executionContext) marshalNDailyFlowsStats2ᚖpentagiᚋpkgᚋgraphᚋm
 	return ec._DailyFlowsStats(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNDailyToolcallsStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐDailyToolcallsStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.DailyToolcallsStats) graphql.Marshaler {
+func (ec *executionContext) marshalNDailyToolcallsStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDailyToolcallsStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.DailyToolcallsStats) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -45041,7 +45041,7 @@ func (ec *executionContext) marshalNDailyToolcallsStats2ᚕᚖpentagiᚋpkgᚋgr
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNDailyToolcallsStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDailyToolcallsStats(ctx, sel, v[i])
+			ret[i] = ec.marshalNDailyToolcallsStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDailyToolcallsStats(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -45061,7 +45061,7 @@ func (ec *executionContext) marshalNDailyToolcallsStats2ᚕᚖpentagiᚋpkgᚋgr
 	return ret
 }
 
-func (ec *executionContext) marshalNDailyToolcallsStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDailyToolcallsStats(ctx context.Context, sel ast.SelectionSet, v *model.DailyToolcallsStats) graphql.Marshaler {
+func (ec *executionContext) marshalNDailyToolcallsStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDailyToolcallsStats(ctx context.Context, sel ast.SelectionSet, v *model.DailyToolcallsStats) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45071,7 +45071,7 @@ func (ec *executionContext) marshalNDailyToolcallsStats2ᚖpentagiᚋpkgᚋgraph
 	return ec._DailyToolcallsStats(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNDailyUsageStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐDailyUsageStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.DailyUsageStats) graphql.Marshaler {
+func (ec *executionContext) marshalNDailyUsageStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDailyUsageStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.DailyUsageStats) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -45095,7 +45095,7 @@ func (ec *executionContext) marshalNDailyUsageStats2ᚕᚖpentagiᚋpkgᚋgraph�
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNDailyUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDailyUsageStats(ctx, sel, v[i])
+			ret[i] = ec.marshalNDailyUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDailyUsageStats(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -45115,7 +45115,7 @@ func (ec *executionContext) marshalNDailyUsageStats2ᚕᚖpentagiᚋpkgᚋgraph�
 	return ret
 }
 
-func (ec *executionContext) marshalNDailyUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDailyUsageStats(ctx context.Context, sel ast.SelectionSet, v *model.DailyUsageStats) graphql.Marshaler {
+func (ec *executionContext) marshalNDailyUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDailyUsageStats(ctx context.Context, sel ast.SelectionSet, v *model.DailyUsageStats) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45125,7 +45125,7 @@ func (ec *executionContext) marshalNDailyUsageStats2ᚖpentagiᚋpkgᚋgraphᚋm
 	return ec._DailyUsageStats(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx context.Context, sel ast.SelectionSet, v *model.DefaultPrompt) graphql.Marshaler {
+func (ec *executionContext) marshalNDefaultPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompt(ctx context.Context, sel ast.SelectionSet, v *model.DefaultPrompt) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45135,7 +45135,7 @@ func (ec *executionContext) marshalNDefaultPrompt2ᚖpentagiᚋpkgᚋgraphᚋmod
 	return ec._DefaultPrompt(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNDefaultPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompts(ctx context.Context, sel ast.SelectionSet, v *model.DefaultPrompts) graphql.Marshaler {
+func (ec *executionContext) marshalNDefaultPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultPrompts(ctx context.Context, sel ast.SelectionSet, v *model.DefaultPrompts) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45145,7 +45145,7 @@ func (ec *executionContext) marshalNDefaultPrompts2ᚖpentagiᚋpkgᚋgraphᚋmo
 	return ec._DefaultPrompts(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNDefaultProvidersConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐDefaultProvidersConfig(ctx context.Context, sel ast.SelectionSet, v *model.DefaultProvidersConfig) graphql.Marshaler {
+func (ec *executionContext) marshalNDefaultProvidersConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐDefaultProvidersConfig(ctx context.Context, sel ast.SelectionSet, v *model.DefaultProvidersConfig) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45170,11 +45170,11 @@ func (ec *executionContext) marshalNFloat2float64(ctx context.Context, sel ast.S
 	return graphql.WrapContextMarshaler(ctx, res)
 }
 
-func (ec *executionContext) marshalNFlow2pentagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx context.Context, sel ast.SelectionSet, v model.Flow) graphql.Marshaler {
+func (ec *executionContext) marshalNFlow2crawlagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx context.Context, sel ast.SelectionSet, v model.Flow) graphql.Marshaler {
 	return ec._Flow(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNFlow2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx context.Context, sel ast.SelectionSet, v *model.Flow) graphql.Marshaler {
+func (ec *executionContext) marshalNFlow2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx context.Context, sel ast.SelectionSet, v *model.Flow) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45184,11 +45184,11 @@ func (ec *executionContext) marshalNFlow2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlow
 	return ec._Flow(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNFlowAssistant2pentagiᚋpkgᚋgraphᚋmodelᚐFlowAssistant(ctx context.Context, sel ast.SelectionSet, v model.FlowAssistant) graphql.Marshaler {
+func (ec *executionContext) marshalNFlowAssistant2crawlagiᚋpkgᚋgraphᚋmodelᚐFlowAssistant(ctx context.Context, sel ast.SelectionSet, v model.FlowAssistant) graphql.Marshaler {
 	return ec._FlowAssistant(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNFlowAssistant2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowAssistant(ctx context.Context, sel ast.SelectionSet, v *model.FlowAssistant) graphql.Marshaler {
+func (ec *executionContext) marshalNFlowAssistant2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowAssistant(ctx context.Context, sel ast.SelectionSet, v *model.FlowAssistant) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45198,7 +45198,7 @@ func (ec *executionContext) marshalNFlowAssistant2ᚖpentagiᚋpkgᚋgraphᚋmod
 	return ec._FlowAssistant(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNFlowExecutionStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowExecutionStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.FlowExecutionStats) graphql.Marshaler {
+func (ec *executionContext) marshalNFlowExecutionStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowExecutionStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.FlowExecutionStats) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -45222,7 +45222,7 @@ func (ec *executionContext) marshalNFlowExecutionStats2ᚕᚖpentagiᚋpkgᚋgra
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNFlowExecutionStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowExecutionStats(ctx, sel, v[i])
+			ret[i] = ec.marshalNFlowExecutionStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowExecutionStats(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -45242,7 +45242,7 @@ func (ec *executionContext) marshalNFlowExecutionStats2ᚕᚖpentagiᚋpkgᚋgra
 	return ret
 }
 
-func (ec *executionContext) marshalNFlowExecutionStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowExecutionStats(ctx context.Context, sel ast.SelectionSet, v *model.FlowExecutionStats) graphql.Marshaler {
+func (ec *executionContext) marshalNFlowExecutionStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowExecutionStats(ctx context.Context, sel ast.SelectionSet, v *model.FlowExecutionStats) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45252,11 +45252,11 @@ func (ec *executionContext) marshalNFlowExecutionStats2ᚖpentagiᚋpkgᚋgraph�
 	return ec._FlowExecutionStats(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNFlowFile2pentagiᚋpkgᚋgraphᚋmodelᚐFlowFile(ctx context.Context, sel ast.SelectionSet, v model.FlowFile) graphql.Marshaler {
+func (ec *executionContext) marshalNFlowFile2crawlagiᚋpkgᚋgraphᚋmodelᚐFlowFile(ctx context.Context, sel ast.SelectionSet, v model.FlowFile) graphql.Marshaler {
 	return ec._FlowFile(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNFlowFile2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowFileᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.FlowFile) graphql.Marshaler {
+func (ec *executionContext) marshalNFlowFile2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowFileᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.FlowFile) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -45280,7 +45280,7 @@ func (ec *executionContext) marshalNFlowFile2ᚕᚖpentagiᚋpkgᚋgraphᚋmodel
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNFlowFile2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowFile(ctx, sel, v[i])
+			ret[i] = ec.marshalNFlowFile2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowFile(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -45300,7 +45300,7 @@ func (ec *executionContext) marshalNFlowFile2ᚕᚖpentagiᚋpkgᚋgraphᚋmodel
 	return ret
 }
 
-func (ec *executionContext) marshalNFlowFile2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowFile(ctx context.Context, sel ast.SelectionSet, v *model.FlowFile) graphql.Marshaler {
+func (ec *executionContext) marshalNFlowFile2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowFile(ctx context.Context, sel ast.SelectionSet, v *model.FlowFile) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45310,11 +45310,11 @@ func (ec *executionContext) marshalNFlowFile2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐ
 	return ec._FlowFile(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNFlowStats2pentagiᚋpkgᚋgraphᚋmodelᚐFlowStats(ctx context.Context, sel ast.SelectionSet, v model.FlowStats) graphql.Marshaler {
+func (ec *executionContext) marshalNFlowStats2crawlagiᚋpkgᚋgraphᚋmodelᚐFlowStats(ctx context.Context, sel ast.SelectionSet, v model.FlowStats) graphql.Marshaler {
 	return ec._FlowStats(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNFlowStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowStats(ctx context.Context, sel ast.SelectionSet, v *model.FlowStats) graphql.Marshaler {
+func (ec *executionContext) marshalNFlowStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowStats(ctx context.Context, sel ast.SelectionSet, v *model.FlowStats) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45324,11 +45324,11 @@ func (ec *executionContext) marshalNFlowStats2ᚖpentagiᚋpkgᚋgraphᚋmodel�
 	return ec._FlowStats(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNFlowTemplate2pentagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx context.Context, sel ast.SelectionSet, v model.FlowTemplate) graphql.Marshaler {
+func (ec *executionContext) marshalNFlowTemplate2crawlagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx context.Context, sel ast.SelectionSet, v model.FlowTemplate) graphql.Marshaler {
 	return ec._FlowTemplate(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNFlowTemplate2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowTemplateᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.FlowTemplate) graphql.Marshaler {
+func (ec *executionContext) marshalNFlowTemplate2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowTemplateᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.FlowTemplate) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -45352,7 +45352,7 @@ func (ec *executionContext) marshalNFlowTemplate2ᚕᚖpentagiᚋpkgᚋgraphᚋm
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNFlowTemplate2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx, sel, v[i])
+			ret[i] = ec.marshalNFlowTemplate2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -45372,7 +45372,7 @@ func (ec *executionContext) marshalNFlowTemplate2ᚕᚖpentagiᚋpkgᚋgraphᚋm
 	return ret
 }
 
-func (ec *executionContext) marshalNFlowTemplate2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx context.Context, sel ast.SelectionSet, v *model.FlowTemplate) graphql.Marshaler {
+func (ec *executionContext) marshalNFlowTemplate2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx context.Context, sel ast.SelectionSet, v *model.FlowTemplate) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45382,11 +45382,11 @@ func (ec *executionContext) marshalNFlowTemplate2ᚖpentagiᚋpkgᚋgraphᚋmode
 	return ec._FlowTemplate(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNFlowsStats2pentagiᚋpkgᚋgraphᚋmodelᚐFlowsStats(ctx context.Context, sel ast.SelectionSet, v model.FlowsStats) graphql.Marshaler {
+func (ec *executionContext) marshalNFlowsStats2crawlagiᚋpkgᚋgraphᚋmodelᚐFlowsStats(ctx context.Context, sel ast.SelectionSet, v model.FlowsStats) graphql.Marshaler {
 	return ec._FlowsStats(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNFlowsStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowsStats(ctx context.Context, sel ast.SelectionSet, v *model.FlowsStats) graphql.Marshaler {
+func (ec *executionContext) marshalNFlowsStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowsStats(ctx context.Context, sel ast.SelectionSet, v *model.FlowsStats) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45396,7 +45396,7 @@ func (ec *executionContext) marshalNFlowsStats2ᚖpentagiᚋpkgᚋgraphᚋmodel�
 	return ec._FlowsStats(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNFunctionToolcallsStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐFunctionToolcallsStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.FunctionToolcallsStats) graphql.Marshaler {
+func (ec *executionContext) marshalNFunctionToolcallsStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFunctionToolcallsStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.FunctionToolcallsStats) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -45420,7 +45420,7 @@ func (ec *executionContext) marshalNFunctionToolcallsStats2ᚕᚖpentagiᚋpkg�
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNFunctionToolcallsStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFunctionToolcallsStats(ctx, sel, v[i])
+			ret[i] = ec.marshalNFunctionToolcallsStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFunctionToolcallsStats(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -45440,7 +45440,7 @@ func (ec *executionContext) marshalNFunctionToolcallsStats2ᚕᚖpentagiᚋpkg�
 	return ret
 }
 
-func (ec *executionContext) marshalNFunctionToolcallsStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFunctionToolcallsStats(ctx context.Context, sel ast.SelectionSet, v *model.FunctionToolcallsStats) graphql.Marshaler {
+func (ec *executionContext) marshalNFunctionToolcallsStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFunctionToolcallsStats(ctx context.Context, sel ast.SelectionSet, v *model.FunctionToolcallsStats) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45512,31 +45512,31 @@ func (ec *executionContext) marshalNInt2int(ctx context.Context, sel ast.Selecti
 	return res
 }
 
-func (ec *executionContext) unmarshalNKnowledgeAnswerType2pentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx context.Context, v interface{}) (model.KnowledgeAnswerType, error) {
+func (ec *executionContext) unmarshalNKnowledgeAnswerType2crawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx context.Context, v interface{}) (model.KnowledgeAnswerType, error) {
 	var res model.KnowledgeAnswerType
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNKnowledgeAnswerType2pentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx context.Context, sel ast.SelectionSet, v model.KnowledgeAnswerType) graphql.Marshaler {
+func (ec *executionContext) marshalNKnowledgeAnswerType2crawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx context.Context, sel ast.SelectionSet, v model.KnowledgeAnswerType) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) unmarshalNKnowledgeDocType2pentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx context.Context, v interface{}) (model.KnowledgeDocType, error) {
+func (ec *executionContext) unmarshalNKnowledgeDocType2crawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx context.Context, v interface{}) (model.KnowledgeDocType, error) {
 	var res model.KnowledgeDocType
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNKnowledgeDocType2pentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx context.Context, sel ast.SelectionSet, v model.KnowledgeDocType) graphql.Marshaler {
+func (ec *executionContext) marshalNKnowledgeDocType2crawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx context.Context, sel ast.SelectionSet, v model.KnowledgeDocType) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) marshalNKnowledgeDocument2pentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx context.Context, sel ast.SelectionSet, v model.KnowledgeDocument) graphql.Marshaler {
+func (ec *executionContext) marshalNKnowledgeDocument2crawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx context.Context, sel ast.SelectionSet, v model.KnowledgeDocument) graphql.Marshaler {
 	return ec._KnowledgeDocument(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNKnowledgeDocument2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocumentᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.KnowledgeDocument) graphql.Marshaler {
+func (ec *executionContext) marshalNKnowledgeDocument2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocumentᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.KnowledgeDocument) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -45560,7 +45560,7 @@ func (ec *executionContext) marshalNKnowledgeDocument2ᚕᚖpentagiᚋpkgᚋgrap
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNKnowledgeDocument2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, sel, v[i])
+			ret[i] = ec.marshalNKnowledgeDocument2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -45580,7 +45580,7 @@ func (ec *executionContext) marshalNKnowledgeDocument2ᚕᚖpentagiᚋpkgᚋgrap
 	return ret
 }
 
-func (ec *executionContext) marshalNKnowledgeDocument2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx context.Context, sel ast.SelectionSet, v *model.KnowledgeDocument) graphql.Marshaler {
+func (ec *executionContext) marshalNKnowledgeDocument2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocument(ctx context.Context, sel ast.SelectionSet, v *model.KnowledgeDocument) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45590,7 +45590,7 @@ func (ec *executionContext) marshalNKnowledgeDocument2ᚖpentagiᚋpkgᚋgraph�
 	return ec._KnowledgeDocument(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNKnowledgeDocumentWithScore2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocumentWithScoreᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.KnowledgeDocumentWithScore) graphql.Marshaler {
+func (ec *executionContext) marshalNKnowledgeDocumentWithScore2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocumentWithScoreᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.KnowledgeDocumentWithScore) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -45614,7 +45614,7 @@ func (ec *executionContext) marshalNKnowledgeDocumentWithScore2ᚕᚖpentagiᚋp
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNKnowledgeDocumentWithScore2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocumentWithScore(ctx, sel, v[i])
+			ret[i] = ec.marshalNKnowledgeDocumentWithScore2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocumentWithScore(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -45634,7 +45634,7 @@ func (ec *executionContext) marshalNKnowledgeDocumentWithScore2ᚕᚖpentagiᚋp
 	return ret
 }
 
-func (ec *executionContext) marshalNKnowledgeDocumentWithScore2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocumentWithScore(ctx context.Context, sel ast.SelectionSet, v *model.KnowledgeDocumentWithScore) graphql.Marshaler {
+func (ec *executionContext) marshalNKnowledgeDocumentWithScore2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocumentWithScore(ctx context.Context, sel ast.SelectionSet, v *model.KnowledgeDocumentWithScore) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45644,21 +45644,21 @@ func (ec *executionContext) marshalNKnowledgeDocumentWithScore2ᚖpentagiᚋpkg�
 	return ec._KnowledgeDocumentWithScore(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNKnowledgeGuideType2pentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx context.Context, v interface{}) (model.KnowledgeGuideType, error) {
+func (ec *executionContext) unmarshalNKnowledgeGuideType2crawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx context.Context, v interface{}) (model.KnowledgeGuideType, error) {
 	var res model.KnowledgeGuideType
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNKnowledgeGuideType2pentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx context.Context, sel ast.SelectionSet, v model.KnowledgeGuideType) graphql.Marshaler {
+func (ec *executionContext) marshalNKnowledgeGuideType2crawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx context.Context, sel ast.SelectionSet, v model.KnowledgeGuideType) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) marshalNMessageLog2pentagiᚋpkgᚋgraphᚋmodelᚐMessageLog(ctx context.Context, sel ast.SelectionSet, v model.MessageLog) graphql.Marshaler {
+func (ec *executionContext) marshalNMessageLog2crawlagiᚋpkgᚋgraphᚋmodelᚐMessageLog(ctx context.Context, sel ast.SelectionSet, v model.MessageLog) graphql.Marshaler {
 	return ec._MessageLog(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNMessageLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐMessageLog(ctx context.Context, sel ast.SelectionSet, v *model.MessageLog) graphql.Marshaler {
+func (ec *executionContext) marshalNMessageLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐMessageLog(ctx context.Context, sel ast.SelectionSet, v *model.MessageLog) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45668,17 +45668,17 @@ func (ec *executionContext) marshalNMessageLog2ᚖpentagiᚋpkgᚋgraphᚋmodel�
 	return ec._MessageLog(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNMessageLogType2pentagiᚋpkgᚋgraphᚋmodelᚐMessageLogType(ctx context.Context, v interface{}) (model.MessageLogType, error) {
+func (ec *executionContext) unmarshalNMessageLogType2crawlagiᚋpkgᚋgraphᚋmodelᚐMessageLogType(ctx context.Context, v interface{}) (model.MessageLogType, error) {
 	var res model.MessageLogType
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNMessageLogType2pentagiᚋpkgᚋgraphᚋmodelᚐMessageLogType(ctx context.Context, sel ast.SelectionSet, v model.MessageLogType) graphql.Marshaler {
+func (ec *executionContext) marshalNMessageLogType2crawlagiᚋpkgᚋgraphᚋmodelᚐMessageLogType(ctx context.Context, sel ast.SelectionSet, v model.MessageLogType) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) marshalNModelAgentsUsageStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelAgentsUsageStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ModelAgentsUsageStats) graphql.Marshaler {
+func (ec *executionContext) marshalNModelAgentsUsageStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelAgentsUsageStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ModelAgentsUsageStats) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -45702,7 +45702,7 @@ func (ec *executionContext) marshalNModelAgentsUsageStats2ᚕᚖpentagiᚋpkgᚋ
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNModelAgentsUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelAgentsUsageStats(ctx, sel, v[i])
+			ret[i] = ec.marshalNModelAgentsUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelAgentsUsageStats(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -45722,7 +45722,7 @@ func (ec *executionContext) marshalNModelAgentsUsageStats2ᚕᚖpentagiᚋpkgᚋ
 	return ret
 }
 
-func (ec *executionContext) marshalNModelAgentsUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelAgentsUsageStats(ctx context.Context, sel ast.SelectionSet, v *model.ModelAgentsUsageStats) graphql.Marshaler {
+func (ec *executionContext) marshalNModelAgentsUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelAgentsUsageStats(ctx context.Context, sel ast.SelectionSet, v *model.ModelAgentsUsageStats) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45732,7 +45732,7 @@ func (ec *executionContext) marshalNModelAgentsUsageStats2ᚖpentagiᚋpkgᚋgra
 	return ec._ModelAgentsUsageStats(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ModelConfig) graphql.Marshaler {
+func (ec *executionContext) marshalNModelConfig2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ModelConfig) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -45756,7 +45756,7 @@ func (ec *executionContext) marshalNModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmo
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNModelConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfig(ctx, sel, v[i])
+			ret[i] = ec.marshalNModelConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfig(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -45776,7 +45776,7 @@ func (ec *executionContext) marshalNModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmo
 	return ret
 }
 
-func (ec *executionContext) marshalNModelConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfig(ctx context.Context, sel ast.SelectionSet, v *model.ModelConfig) graphql.Marshaler {
+func (ec *executionContext) marshalNModelConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfig(ctx context.Context, sel ast.SelectionSet, v *model.ModelConfig) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45786,7 +45786,7 @@ func (ec *executionContext) marshalNModelConfig2ᚖpentagiᚋpkgᚋgraphᚋmodel
 	return ec._ModelConfig(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNModelUsageStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelUsageStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ModelUsageStats) graphql.Marshaler {
+func (ec *executionContext) marshalNModelUsageStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelUsageStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ModelUsageStats) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -45810,7 +45810,7 @@ func (ec *executionContext) marshalNModelUsageStats2ᚕᚖpentagiᚋpkgᚋgraph�
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNModelUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelUsageStats(ctx, sel, v[i])
+			ret[i] = ec.marshalNModelUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelUsageStats(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -45830,7 +45830,7 @@ func (ec *executionContext) marshalNModelUsageStats2ᚕᚖpentagiᚋpkgᚋgraph�
 	return ret
 }
 
-func (ec *executionContext) marshalNModelUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelUsageStats(ctx context.Context, sel ast.SelectionSet, v *model.ModelUsageStats) graphql.Marshaler {
+func (ec *executionContext) marshalNModelUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelUsageStats(ctx context.Context, sel ast.SelectionSet, v *model.ModelUsageStats) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45840,21 +45840,21 @@ func (ec *executionContext) marshalNModelUsageStats2ᚖpentagiᚋpkgᚋgraphᚋm
 	return ec._ModelUsageStats(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNPromptType2pentagiᚋpkgᚋgraphᚋmodelᚐPromptType(ctx context.Context, v interface{}) (model.PromptType, error) {
+func (ec *executionContext) unmarshalNPromptType2crawlagiᚋpkgᚋgraphᚋmodelᚐPromptType(ctx context.Context, v interface{}) (model.PromptType, error) {
 	var res model.PromptType
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNPromptType2pentagiᚋpkgᚋgraphᚋmodelᚐPromptType(ctx context.Context, sel ast.SelectionSet, v model.PromptType) graphql.Marshaler {
+func (ec *executionContext) marshalNPromptType2crawlagiᚋpkgᚋgraphᚋmodelᚐPromptType(ctx context.Context, sel ast.SelectionSet, v model.PromptType) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) marshalNPromptValidationResult2pentagiᚋpkgᚋgraphᚋmodelᚐPromptValidationResult(ctx context.Context, sel ast.SelectionSet, v model.PromptValidationResult) graphql.Marshaler {
+func (ec *executionContext) marshalNPromptValidationResult2crawlagiᚋpkgᚋgraphᚋmodelᚐPromptValidationResult(ctx context.Context, sel ast.SelectionSet, v model.PromptValidationResult) graphql.Marshaler {
 	return ec._PromptValidationResult(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNPromptValidationResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐPromptValidationResult(ctx context.Context, sel ast.SelectionSet, v *model.PromptValidationResult) graphql.Marshaler {
+func (ec *executionContext) marshalNPromptValidationResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐPromptValidationResult(ctx context.Context, sel ast.SelectionSet, v *model.PromptValidationResult) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45864,11 +45864,11 @@ func (ec *executionContext) marshalNPromptValidationResult2ᚖpentagiᚋpkgᚋgr
 	return ec._PromptValidationResult(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNPromptsConfig2pentagiᚋpkgᚋgraphᚋmodelᚐPromptsConfig(ctx context.Context, sel ast.SelectionSet, v model.PromptsConfig) graphql.Marshaler {
+func (ec *executionContext) marshalNPromptsConfig2crawlagiᚋpkgᚋgraphᚋmodelᚐPromptsConfig(ctx context.Context, sel ast.SelectionSet, v model.PromptsConfig) graphql.Marshaler {
 	return ec._PromptsConfig(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNPromptsConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐPromptsConfig(ctx context.Context, sel ast.SelectionSet, v *model.PromptsConfig) graphql.Marshaler {
+func (ec *executionContext) marshalNPromptsConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐPromptsConfig(ctx context.Context, sel ast.SelectionSet, v *model.PromptsConfig) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45878,7 +45878,7 @@ func (ec *executionContext) marshalNPromptsConfig2ᚖpentagiᚋpkgᚋgraphᚋmod
 	return ec._PromptsConfig(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNProvider2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Provider) graphql.Marshaler {
+func (ec *executionContext) marshalNProvider2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Provider) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -45902,7 +45902,7 @@ func (ec *executionContext) marshalNProvider2ᚕᚖpentagiᚋpkgᚋgraphᚋmodel
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNProvider2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProvider(ctx, sel, v[i])
+			ret[i] = ec.marshalNProvider2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProvider(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -45922,7 +45922,7 @@ func (ec *executionContext) marshalNProvider2ᚕᚖpentagiᚋpkgᚋgraphᚋmodel
 	return ret
 }
 
-func (ec *executionContext) marshalNProvider2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProvider(ctx context.Context, sel ast.SelectionSet, v *model.Provider) graphql.Marshaler {
+func (ec *executionContext) marshalNProvider2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProvider(ctx context.Context, sel ast.SelectionSet, v *model.Provider) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45932,11 +45932,11 @@ func (ec *executionContext) marshalNProvider2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐ
 	return ec._Provider(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNProviderConfig2pentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx context.Context, sel ast.SelectionSet, v model.ProviderConfig) graphql.Marshaler {
+func (ec *executionContext) marshalNProviderConfig2crawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx context.Context, sel ast.SelectionSet, v model.ProviderConfig) graphql.Marshaler {
 	return ec._ProviderConfig(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx context.Context, sel ast.SelectionSet, v *model.ProviderConfig) graphql.Marshaler {
+func (ec *executionContext) marshalNProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx context.Context, sel ast.SelectionSet, v *model.ProviderConfig) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45946,11 +45946,11 @@ func (ec *executionContext) marshalNProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmo
 	return ec._ProviderConfig(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNProviderTestResult2pentagiᚋpkgᚋgraphᚋmodelᚐProviderTestResult(ctx context.Context, sel ast.SelectionSet, v model.ProviderTestResult) graphql.Marshaler {
+func (ec *executionContext) marshalNProviderTestResult2crawlagiᚋpkgᚋgraphᚋmodelᚐProviderTestResult(ctx context.Context, sel ast.SelectionSet, v model.ProviderTestResult) graphql.Marshaler {
 	return ec._ProviderTestResult(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNProviderTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderTestResult(ctx context.Context, sel ast.SelectionSet, v *model.ProviderTestResult) graphql.Marshaler {
+func (ec *executionContext) marshalNProviderTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderTestResult(ctx context.Context, sel ast.SelectionSet, v *model.ProviderTestResult) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -45960,17 +45960,17 @@ func (ec *executionContext) marshalNProviderTestResult2ᚖpentagiᚋpkgᚋgraph�
 	return ec._ProviderTestResult(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNProviderType2pentagiᚋpkgᚋgraphᚋmodelᚐProviderType(ctx context.Context, v interface{}) (model.ProviderType, error) {
+func (ec *executionContext) unmarshalNProviderType2crawlagiᚋpkgᚋgraphᚋmodelᚐProviderType(ctx context.Context, v interface{}) (model.ProviderType, error) {
 	var res model.ProviderType
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNProviderType2pentagiᚋpkgᚋgraphᚋmodelᚐProviderType(ctx context.Context, sel ast.SelectionSet, v model.ProviderType) graphql.Marshaler {
+func (ec *executionContext) marshalNProviderType2crawlagiᚋpkgᚋgraphᚋmodelᚐProviderType(ctx context.Context, sel ast.SelectionSet, v model.ProviderType) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) marshalNProviderUsageStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderUsageStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ProviderUsageStats) graphql.Marshaler {
+func (ec *executionContext) marshalNProviderUsageStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderUsageStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ProviderUsageStats) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -45994,7 +45994,7 @@ func (ec *executionContext) marshalNProviderUsageStats2ᚕᚖpentagiᚋpkgᚋgra
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNProviderUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderUsageStats(ctx, sel, v[i])
+			ret[i] = ec.marshalNProviderUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderUsageStats(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -46014,7 +46014,7 @@ func (ec *executionContext) marshalNProviderUsageStats2ᚕᚖpentagiᚋpkgᚋgra
 	return ret
 }
 
-func (ec *executionContext) marshalNProviderUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderUsageStats(ctx context.Context, sel ast.SelectionSet, v *model.ProviderUsageStats) graphql.Marshaler {
+func (ec *executionContext) marshalNProviderUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderUsageStats(ctx context.Context, sel ast.SelectionSet, v *model.ProviderUsageStats) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46024,11 +46024,11 @@ func (ec *executionContext) marshalNProviderUsageStats2ᚖpentagiᚋpkgᚋgraph�
 	return ec._ProviderUsageStats(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNProvidersConfig2pentagiᚋpkgᚋgraphᚋmodelᚐProvidersConfig(ctx context.Context, sel ast.SelectionSet, v model.ProvidersConfig) graphql.Marshaler {
+func (ec *executionContext) marshalNProvidersConfig2crawlagiᚋpkgᚋgraphᚋmodelᚐProvidersConfig(ctx context.Context, sel ast.SelectionSet, v model.ProvidersConfig) graphql.Marshaler {
 	return ec._ProvidersConfig(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNProvidersConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProvidersConfig(ctx context.Context, sel ast.SelectionSet, v *model.ProvidersConfig) graphql.Marshaler {
+func (ec *executionContext) marshalNProvidersConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProvidersConfig(ctx context.Context, sel ast.SelectionSet, v *model.ProvidersConfig) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46038,7 +46038,7 @@ func (ec *executionContext) marshalNProvidersConfig2ᚖpentagiᚋpkgᚋgraphᚋm
 	return ec._ProvidersConfig(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNProvidersModelsList2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProvidersModelsList(ctx context.Context, sel ast.SelectionSet, v *model.ProvidersModelsList) graphql.Marshaler {
+func (ec *executionContext) marshalNProvidersModelsList2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProvidersModelsList(ctx context.Context, sel ast.SelectionSet, v *model.ProvidersModelsList) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46048,7 +46048,7 @@ func (ec *executionContext) marshalNProvidersModelsList2ᚖpentagiᚋpkgᚋgraph
 	return ec._ProvidersModelsList(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNProvidersReadinessStatus2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProvidersReadinessStatus(ctx context.Context, sel ast.SelectionSet, v *model.ProvidersReadinessStatus) graphql.Marshaler {
+func (ec *executionContext) marshalNProvidersReadinessStatus2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProvidersReadinessStatus(ctx context.Context, sel ast.SelectionSet, v *model.ProvidersReadinessStatus) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46058,41 +46058,41 @@ func (ec *executionContext) marshalNProvidersReadinessStatus2ᚖpentagiᚋpkgᚋ
 	return ec._ProvidersReadinessStatus(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNReasoningEffort2pentagiᚋpkgᚋgraphᚋmodelᚐReasoningEffort(ctx context.Context, v interface{}) (model.ReasoningEffort, error) {
+func (ec *executionContext) unmarshalNReasoningEffort2crawlagiᚋpkgᚋgraphᚋmodelᚐReasoningEffort(ctx context.Context, v interface{}) (model.ReasoningEffort, error) {
 	var res model.ReasoningEffort
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNReasoningEffort2pentagiᚋpkgᚋgraphᚋmodelᚐReasoningEffort(ctx context.Context, sel ast.SelectionSet, v model.ReasoningEffort) graphql.Marshaler {
+func (ec *executionContext) marshalNReasoningEffort2crawlagiᚋpkgᚋgraphᚋmodelᚐReasoningEffort(ctx context.Context, sel ast.SelectionSet, v model.ReasoningEffort) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) unmarshalNResultFormat2pentagiᚋpkgᚋgraphᚋmodelᚐResultFormat(ctx context.Context, v interface{}) (model.ResultFormat, error) {
+func (ec *executionContext) unmarshalNResultFormat2crawlagiᚋpkgᚋgraphᚋmodelᚐResultFormat(ctx context.Context, v interface{}) (model.ResultFormat, error) {
 	var res model.ResultFormat
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNResultFormat2pentagiᚋpkgᚋgraphᚋmodelᚐResultFormat(ctx context.Context, sel ast.SelectionSet, v model.ResultFormat) graphql.Marshaler {
+func (ec *executionContext) marshalNResultFormat2crawlagiᚋpkgᚋgraphᚋmodelᚐResultFormat(ctx context.Context, sel ast.SelectionSet, v model.ResultFormat) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) unmarshalNResultType2pentagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx context.Context, v interface{}) (model.ResultType, error) {
+func (ec *executionContext) unmarshalNResultType2crawlagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx context.Context, v interface{}) (model.ResultType, error) {
 	var res model.ResultType
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNResultType2pentagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx context.Context, sel ast.SelectionSet, v model.ResultType) graphql.Marshaler {
+func (ec *executionContext) marshalNResultType2crawlagiᚋpkgᚋgraphᚋmodelᚐResultType(ctx context.Context, sel ast.SelectionSet, v model.ResultType) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) marshalNScreenshot2pentagiᚋpkgᚋgraphᚋmodelᚐScreenshot(ctx context.Context, sel ast.SelectionSet, v model.Screenshot) graphql.Marshaler {
+func (ec *executionContext) marshalNScreenshot2crawlagiᚋpkgᚋgraphᚋmodelᚐScreenshot(ctx context.Context, sel ast.SelectionSet, v model.Screenshot) graphql.Marshaler {
 	return ec._Screenshot(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNScreenshot2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐScreenshot(ctx context.Context, sel ast.SelectionSet, v *model.Screenshot) graphql.Marshaler {
+func (ec *executionContext) marshalNScreenshot2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐScreenshot(ctx context.Context, sel ast.SelectionSet, v *model.Screenshot) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46102,11 +46102,11 @@ func (ec *executionContext) marshalNScreenshot2ᚖpentagiᚋpkgᚋgraphᚋmodel�
 	return ec._Screenshot(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNSearchLog2pentagiᚋpkgᚋgraphᚋmodelᚐSearchLog(ctx context.Context, sel ast.SelectionSet, v model.SearchLog) graphql.Marshaler {
+func (ec *executionContext) marshalNSearchLog2crawlagiᚋpkgᚋgraphᚋmodelᚐSearchLog(ctx context.Context, sel ast.SelectionSet, v model.SearchLog) graphql.Marshaler {
 	return ec._SearchLog(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNSearchLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐSearchLog(ctx context.Context, sel ast.SelectionSet, v *model.SearchLog) graphql.Marshaler {
+func (ec *executionContext) marshalNSearchLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐSearchLog(ctx context.Context, sel ast.SelectionSet, v *model.SearchLog) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46116,11 +46116,11 @@ func (ec *executionContext) marshalNSearchLog2ᚖpentagiᚋpkgᚋgraphᚋmodel�
 	return ec._SearchLog(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNSettings2pentagiᚋpkgᚋgraphᚋmodelᚐSettings(ctx context.Context, sel ast.SelectionSet, v model.Settings) graphql.Marshaler {
+func (ec *executionContext) marshalNSettings2crawlagiᚋpkgᚋgraphᚋmodelᚐSettings(ctx context.Context, sel ast.SelectionSet, v model.Settings) graphql.Marshaler {
 	return ec._Settings(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNSettings2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐSettings(ctx context.Context, sel ast.SelectionSet, v *model.Settings) graphql.Marshaler {
+func (ec *executionContext) marshalNSettings2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐSettings(ctx context.Context, sel ast.SelectionSet, v *model.Settings) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46130,13 +46130,13 @@ func (ec *executionContext) marshalNSettings2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐ
 	return ec._Settings(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNStatusType2pentagiᚋpkgᚋgraphᚋmodelᚐStatusType(ctx context.Context, v interface{}) (model.StatusType, error) {
+func (ec *executionContext) unmarshalNStatusType2crawlagiᚋpkgᚋgraphᚋmodelᚐStatusType(ctx context.Context, v interface{}) (model.StatusType, error) {
 	var res model.StatusType
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNStatusType2pentagiᚋpkgᚋgraphᚋmodelᚐStatusType(ctx context.Context, sel ast.SelectionSet, v model.StatusType) graphql.Marshaler {
+func (ec *executionContext) marshalNStatusType2crawlagiᚋpkgᚋgraphᚋmodelᚐStatusType(ctx context.Context, sel ast.SelectionSet, v model.StatusType) graphql.Marshaler {
 	return v
 }
 
@@ -46187,7 +46187,7 @@ func (ec *executionContext) marshalNString2ᚕstringᚄ(ctx context.Context, sel
 	return ret
 }
 
-func (ec *executionContext) marshalNSubtask2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐSubtask(ctx context.Context, sel ast.SelectionSet, v *model.Subtask) graphql.Marshaler {
+func (ec *executionContext) marshalNSubtask2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐSubtask(ctx context.Context, sel ast.SelectionSet, v *model.Subtask) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46197,7 +46197,7 @@ func (ec *executionContext) marshalNSubtask2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐS
 	return ec._Subtask(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNSubtaskExecutionStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐSubtaskExecutionStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.SubtaskExecutionStats) graphql.Marshaler {
+func (ec *executionContext) marshalNSubtaskExecutionStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐSubtaskExecutionStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.SubtaskExecutionStats) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -46221,7 +46221,7 @@ func (ec *executionContext) marshalNSubtaskExecutionStats2ᚕᚖpentagiᚋpkgᚋ
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNSubtaskExecutionStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐSubtaskExecutionStats(ctx, sel, v[i])
+			ret[i] = ec.marshalNSubtaskExecutionStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐSubtaskExecutionStats(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -46241,7 +46241,7 @@ func (ec *executionContext) marshalNSubtaskExecutionStats2ᚕᚖpentagiᚋpkgᚋ
 	return ret
 }
 
-func (ec *executionContext) marshalNSubtaskExecutionStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐSubtaskExecutionStats(ctx context.Context, sel ast.SelectionSet, v *model.SubtaskExecutionStats) graphql.Marshaler {
+func (ec *executionContext) marshalNSubtaskExecutionStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐSubtaskExecutionStats(ctx context.Context, sel ast.SelectionSet, v *model.SubtaskExecutionStats) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46251,11 +46251,11 @@ func (ec *executionContext) marshalNSubtaskExecutionStats2ᚖpentagiᚋpkgᚋgra
 	return ec._SubtaskExecutionStats(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNTask2pentagiᚋpkgᚋgraphᚋmodelᚐTask(ctx context.Context, sel ast.SelectionSet, v model.Task) graphql.Marshaler {
+func (ec *executionContext) marshalNTask2crawlagiᚋpkgᚋgraphᚋmodelᚐTask(ctx context.Context, sel ast.SelectionSet, v model.Task) graphql.Marshaler {
 	return ec._Task(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNTask2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐTask(ctx context.Context, sel ast.SelectionSet, v *model.Task) graphql.Marshaler {
+func (ec *executionContext) marshalNTask2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTask(ctx context.Context, sel ast.SelectionSet, v *model.Task) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46265,7 +46265,7 @@ func (ec *executionContext) marshalNTask2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐTask
 	return ec._Task(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNTaskExecutionStats2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐTaskExecutionStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.TaskExecutionStats) graphql.Marshaler {
+func (ec *executionContext) marshalNTaskExecutionStats2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTaskExecutionStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.TaskExecutionStats) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -46289,7 +46289,7 @@ func (ec *executionContext) marshalNTaskExecutionStats2ᚕᚖpentagiᚋpkgᚋgra
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNTaskExecutionStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐTaskExecutionStats(ctx, sel, v[i])
+			ret[i] = ec.marshalNTaskExecutionStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTaskExecutionStats(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -46309,7 +46309,7 @@ func (ec *executionContext) marshalNTaskExecutionStats2ᚕᚖpentagiᚋpkgᚋgra
 	return ret
 }
 
-func (ec *executionContext) marshalNTaskExecutionStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐTaskExecutionStats(ctx context.Context, sel ast.SelectionSet, v *model.TaskExecutionStats) graphql.Marshaler {
+func (ec *executionContext) marshalNTaskExecutionStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTaskExecutionStats(ctx context.Context, sel ast.SelectionSet, v *model.TaskExecutionStats) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46319,7 +46319,7 @@ func (ec *executionContext) marshalNTaskExecutionStats2ᚖpentagiᚋpkgᚋgraph�
 	return ec._TaskExecutionStats(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNTerminal2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐTerminal(ctx context.Context, sel ast.SelectionSet, v *model.Terminal) graphql.Marshaler {
+func (ec *executionContext) marshalNTerminal2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTerminal(ctx context.Context, sel ast.SelectionSet, v *model.Terminal) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46329,11 +46329,11 @@ func (ec *executionContext) marshalNTerminal2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐ
 	return ec._Terminal(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNTerminalLog2pentagiᚋpkgᚋgraphᚋmodelᚐTerminalLog(ctx context.Context, sel ast.SelectionSet, v model.TerminalLog) graphql.Marshaler {
+func (ec *executionContext) marshalNTerminalLog2crawlagiᚋpkgᚋgraphᚋmodelᚐTerminalLog(ctx context.Context, sel ast.SelectionSet, v model.TerminalLog) graphql.Marshaler {
 	return ec._TerminalLog(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNTerminalLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐTerminalLog(ctx context.Context, sel ast.SelectionSet, v *model.TerminalLog) graphql.Marshaler {
+func (ec *executionContext) marshalNTerminalLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTerminalLog(ctx context.Context, sel ast.SelectionSet, v *model.TerminalLog) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46343,27 +46343,27 @@ func (ec *executionContext) marshalNTerminalLog2ᚖpentagiᚋpkgᚋgraphᚋmodel
 	return ec._TerminalLog(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNTerminalLogType2pentagiᚋpkgᚋgraphᚋmodelᚐTerminalLogType(ctx context.Context, v interface{}) (model.TerminalLogType, error) {
+func (ec *executionContext) unmarshalNTerminalLogType2crawlagiᚋpkgᚋgraphᚋmodelᚐTerminalLogType(ctx context.Context, v interface{}) (model.TerminalLogType, error) {
 	var res model.TerminalLogType
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNTerminalLogType2pentagiᚋpkgᚋgraphᚋmodelᚐTerminalLogType(ctx context.Context, sel ast.SelectionSet, v model.TerminalLogType) graphql.Marshaler {
+func (ec *executionContext) marshalNTerminalLogType2crawlagiᚋpkgᚋgraphᚋmodelᚐTerminalLogType(ctx context.Context, sel ast.SelectionSet, v model.TerminalLogType) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) unmarshalNTerminalType2pentagiᚋpkgᚋgraphᚋmodelᚐTerminalType(ctx context.Context, v interface{}) (model.TerminalType, error) {
+func (ec *executionContext) unmarshalNTerminalType2crawlagiᚋpkgᚋgraphᚋmodelᚐTerminalType(ctx context.Context, v interface{}) (model.TerminalType, error) {
 	var res model.TerminalType
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNTerminalType2pentagiᚋpkgᚋgraphᚋmodelᚐTerminalType(ctx context.Context, sel ast.SelectionSet, v model.TerminalType) graphql.Marshaler {
+func (ec *executionContext) marshalNTerminalType2crawlagiᚋpkgᚋgraphᚋmodelᚐTerminalType(ctx context.Context, sel ast.SelectionSet, v model.TerminalType) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) marshalNTestResult2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐTestResultᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.TestResult) graphql.Marshaler {
+func (ec *executionContext) marshalNTestResult2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTestResultᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.TestResult) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -46387,7 +46387,7 @@ func (ec *executionContext) marshalNTestResult2ᚕᚖpentagiᚋpkgᚋgraphᚋmod
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐTestResult(ctx, sel, v[i])
+			ret[i] = ec.marshalNTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTestResult(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -46407,7 +46407,7 @@ func (ec *executionContext) marshalNTestResult2ᚕᚖpentagiᚋpkgᚋgraphᚋmod
 	return ret
 }
 
-func (ec *executionContext) marshalNTestResult2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐTestResult(ctx context.Context, sel ast.SelectionSet, v *model.TestResult) graphql.Marshaler {
+func (ec *executionContext) marshalNTestResult2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTestResult(ctx context.Context, sel ast.SelectionSet, v *model.TestResult) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46432,21 +46432,21 @@ func (ec *executionContext) marshalNTime2timeᚐTime(ctx context.Context, sel as
 	return res
 }
 
-func (ec *executionContext) unmarshalNTokenStatus2pentagiᚋpkgᚋgraphᚋmodelᚐTokenStatus(ctx context.Context, v interface{}) (model.TokenStatus, error) {
+func (ec *executionContext) unmarshalNTokenStatus2crawlagiᚋpkgᚋgraphᚋmodelᚐTokenStatus(ctx context.Context, v interface{}) (model.TokenStatus, error) {
 	var res model.TokenStatus
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNTokenStatus2pentagiᚋpkgᚋgraphᚋmodelᚐTokenStatus(ctx context.Context, sel ast.SelectionSet, v model.TokenStatus) graphql.Marshaler {
+func (ec *executionContext) marshalNTokenStatus2crawlagiᚋpkgᚋgraphᚋmodelᚐTokenStatus(ctx context.Context, sel ast.SelectionSet, v model.TokenStatus) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) marshalNToolCallLog2pentagiᚋpkgᚋgraphᚋmodelᚐToolCallLog(ctx context.Context, sel ast.SelectionSet, v model.ToolCallLog) graphql.Marshaler {
+func (ec *executionContext) marshalNToolCallLog2crawlagiᚋpkgᚋgraphᚋmodelᚐToolCallLog(ctx context.Context, sel ast.SelectionSet, v model.ToolCallLog) graphql.Marshaler {
 	return ec._ToolCallLog(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNToolCallLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐToolCallLog(ctx context.Context, sel ast.SelectionSet, v *model.ToolCallLog) graphql.Marshaler {
+func (ec *executionContext) marshalNToolCallLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐToolCallLog(ctx context.Context, sel ast.SelectionSet, v *model.ToolCallLog) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46456,21 +46456,21 @@ func (ec *executionContext) marshalNToolCallLog2ᚖpentagiᚋpkgᚋgraphᚋmodel
 	return ec._ToolCallLog(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNToolCallStatus2pentagiᚋpkgᚋgraphᚋmodelᚐToolCallStatus(ctx context.Context, v interface{}) (model.ToolCallStatus, error) {
+func (ec *executionContext) unmarshalNToolCallStatus2crawlagiᚋpkgᚋgraphᚋmodelᚐToolCallStatus(ctx context.Context, v interface{}) (model.ToolCallStatus, error) {
 	var res model.ToolCallStatus
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNToolCallStatus2pentagiᚋpkgᚋgraphᚋmodelᚐToolCallStatus(ctx context.Context, sel ast.SelectionSet, v model.ToolCallStatus) graphql.Marshaler {
+func (ec *executionContext) marshalNToolCallStatus2crawlagiᚋpkgᚋgraphᚋmodelᚐToolCallStatus(ctx context.Context, sel ast.SelectionSet, v model.ToolCallStatus) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) marshalNToolcallsStats2pentagiᚋpkgᚋgraphᚋmodelᚐToolcallsStats(ctx context.Context, sel ast.SelectionSet, v model.ToolcallsStats) graphql.Marshaler {
+func (ec *executionContext) marshalNToolcallsStats2crawlagiᚋpkgᚋgraphᚋmodelᚐToolcallsStats(ctx context.Context, sel ast.SelectionSet, v model.ToolcallsStats) graphql.Marshaler {
 	return ec._ToolcallsStats(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNToolcallsStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐToolcallsStats(ctx context.Context, sel ast.SelectionSet, v *model.ToolcallsStats) graphql.Marshaler {
+func (ec *executionContext) marshalNToolcallsStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐToolcallsStats(ctx context.Context, sel ast.SelectionSet, v *model.ToolcallsStats) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46480,7 +46480,7 @@ func (ec *executionContext) marshalNToolcallsStats2ᚖpentagiᚋpkgᚋgraphᚋmo
 	return ec._ToolcallsStats(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNToolsPrompts2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐToolsPrompts(ctx context.Context, sel ast.SelectionSet, v *model.ToolsPrompts) graphql.Marshaler {
+func (ec *executionContext) marshalNToolsPrompts2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐToolsPrompts(ctx context.Context, sel ast.SelectionSet, v *model.ToolsPrompts) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46490,36 +46490,36 @@ func (ec *executionContext) marshalNToolsPrompts2ᚖpentagiᚋpkgᚋgraphᚋmode
 	return ec._ToolsPrompts(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNUpdateAPITokenInput2pentagiᚋpkgᚋgraphᚋmodelᚐUpdateAPITokenInput(ctx context.Context, v interface{}) (model.UpdateAPITokenInput, error) {
+func (ec *executionContext) unmarshalNUpdateAPITokenInput2crawlagiᚋpkgᚋgraphᚋmodelᚐUpdateAPITokenInput(ctx context.Context, v interface{}) (model.UpdateAPITokenInput, error) {
 	res, err := ec.unmarshalInputUpdateAPITokenInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) unmarshalNUpdateFlowTemplateInput2pentagiᚋpkgᚋgraphᚋmodelᚐUpdateFlowTemplateInput(ctx context.Context, v interface{}) (model.UpdateFlowTemplateInput, error) {
+func (ec *executionContext) unmarshalNUpdateFlowTemplateInput2crawlagiᚋpkgᚋgraphᚋmodelᚐUpdateFlowTemplateInput(ctx context.Context, v interface{}) (model.UpdateFlowTemplateInput, error) {
 	res, err := ec.unmarshalInputUpdateFlowTemplateInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) unmarshalNUpdateKnowledgeDocumentInput2pentagiᚋpkgᚋgraphᚋmodelᚐUpdateKnowledgeDocumentInput(ctx context.Context, v interface{}) (model.UpdateKnowledgeDocumentInput, error) {
+func (ec *executionContext) unmarshalNUpdateKnowledgeDocumentInput2crawlagiᚋpkgᚋgraphᚋmodelᚐUpdateKnowledgeDocumentInput(ctx context.Context, v interface{}) (model.UpdateKnowledgeDocumentInput, error) {
 	res, err := ec.unmarshalInputUpdateKnowledgeDocumentInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) unmarshalNUpdateState2pentagiᚋpkgᚋgraphᚋmodelᚐUpdateState(ctx context.Context, v interface{}) (model.UpdateState, error) {
+func (ec *executionContext) unmarshalNUpdateState2crawlagiᚋpkgᚋgraphᚋmodelᚐUpdateState(ctx context.Context, v interface{}) (model.UpdateState, error) {
 	var res model.UpdateState
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNUpdateState2pentagiᚋpkgᚋgraphᚋmodelᚐUpdateState(ctx context.Context, sel ast.SelectionSet, v model.UpdateState) graphql.Marshaler {
+func (ec *executionContext) marshalNUpdateState2crawlagiᚋpkgᚋgraphᚋmodelᚐUpdateState(ctx context.Context, sel ast.SelectionSet, v model.UpdateState) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) marshalNUsageStats2pentagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx context.Context, sel ast.SelectionSet, v model.UsageStats) graphql.Marshaler {
+func (ec *executionContext) marshalNUsageStats2crawlagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx context.Context, sel ast.SelectionSet, v model.UsageStats) graphql.Marshaler {
 	return ec._UsageStats(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx context.Context, sel ast.SelectionSet, v *model.UsageStats) graphql.Marshaler {
+func (ec *executionContext) marshalNUsageStats2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUsageStats(ctx context.Context, sel ast.SelectionSet, v *model.UsageStats) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46529,21 +46529,21 @@ func (ec *executionContext) marshalNUsageStats2ᚖpentagiᚋpkgᚋgraphᚋmodel�
 	return ec._UsageStats(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNUsageStatsPeriod2pentagiᚋpkgᚋgraphᚋmodelᚐUsageStatsPeriod(ctx context.Context, v interface{}) (model.UsageStatsPeriod, error) {
+func (ec *executionContext) unmarshalNUsageStatsPeriod2crawlagiᚋpkgᚋgraphᚋmodelᚐUsageStatsPeriod(ctx context.Context, v interface{}) (model.UsageStatsPeriod, error) {
 	var res model.UsageStatsPeriod
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNUsageStatsPeriod2pentagiᚋpkgᚋgraphᚋmodelᚐUsageStatsPeriod(ctx context.Context, sel ast.SelectionSet, v model.UsageStatsPeriod) graphql.Marshaler {
+func (ec *executionContext) marshalNUsageStatsPeriod2crawlagiᚋpkgᚋgraphᚋmodelᚐUsageStatsPeriod(ctx context.Context, sel ast.SelectionSet, v model.UsageStatsPeriod) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) marshalNUserPreferences2pentagiᚋpkgᚋgraphᚋmodelᚐUserPreferences(ctx context.Context, sel ast.SelectionSet, v model.UserPreferences) graphql.Marshaler {
+func (ec *executionContext) marshalNUserPreferences2crawlagiᚋpkgᚋgraphᚋmodelᚐUserPreferences(ctx context.Context, sel ast.SelectionSet, v model.UserPreferences) graphql.Marshaler {
 	return ec._UserPreferences(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNUserPreferences2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUserPreferences(ctx context.Context, sel ast.SelectionSet, v *model.UserPreferences) graphql.Marshaler {
+func (ec *executionContext) marshalNUserPreferences2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUserPreferences(ctx context.Context, sel ast.SelectionSet, v *model.UserPreferences) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46553,11 +46553,11 @@ func (ec *executionContext) marshalNUserPreferences2ᚖpentagiᚋpkgᚋgraphᚋm
 	return ec._UserPreferences(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNUserPrompt2pentagiᚋpkgᚋgraphᚋmodelᚐUserPrompt(ctx context.Context, sel ast.SelectionSet, v model.UserPrompt) graphql.Marshaler {
+func (ec *executionContext) marshalNUserPrompt2crawlagiᚋpkgᚋgraphᚋmodelᚐUserPrompt(ctx context.Context, sel ast.SelectionSet, v model.UserPrompt) graphql.Marshaler {
 	return ec._UserPrompt(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNUserPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUserPrompt(ctx context.Context, sel ast.SelectionSet, v *model.UserPrompt) graphql.Marshaler {
+func (ec *executionContext) marshalNUserPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUserPrompt(ctx context.Context, sel ast.SelectionSet, v *model.UserPrompt) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46567,11 +46567,11 @@ func (ec *executionContext) marshalNUserPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodel�
 	return ec._UserPrompt(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNUserResource2pentagiᚋpkgᚋgraphᚋmodelᚐUserResource(ctx context.Context, sel ast.SelectionSet, v model.UserResource) graphql.Marshaler {
+func (ec *executionContext) marshalNUserResource2crawlagiᚋpkgᚋgraphᚋmodelᚐUserResource(ctx context.Context, sel ast.SelectionSet, v model.UserResource) graphql.Marshaler {
 	return ec._UserResource(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNUserResource2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐUserResourceᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.UserResource) graphql.Marshaler {
+func (ec *executionContext) marshalNUserResource2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUserResourceᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.UserResource) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -46595,7 +46595,7 @@ func (ec *executionContext) marshalNUserResource2ᚕᚖpentagiᚋpkgᚋgraphᚋm
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNUserResource2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUserResource(ctx, sel, v[i])
+			ret[i] = ec.marshalNUserResource2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUserResource(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -46615,7 +46615,7 @@ func (ec *executionContext) marshalNUserResource2ᚕᚖpentagiᚋpkgᚋgraphᚋm
 	return ret
 }
 
-func (ec *executionContext) marshalNUserResource2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUserResource(ctx context.Context, sel ast.SelectionSet, v *model.UserResource) graphql.Marshaler {
+func (ec *executionContext) marshalNUserResource2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUserResource(ctx context.Context, sel ast.SelectionSet, v *model.UserResource) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46625,21 +46625,21 @@ func (ec *executionContext) marshalNUserResource2ᚖpentagiᚋpkgᚋgraphᚋmode
 	return ec._UserResource(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNVectorStoreAction2pentagiᚋpkgᚋgraphᚋmodelᚐVectorStoreAction(ctx context.Context, v interface{}) (model.VectorStoreAction, error) {
+func (ec *executionContext) unmarshalNVectorStoreAction2crawlagiᚋpkgᚋgraphᚋmodelᚐVectorStoreAction(ctx context.Context, v interface{}) (model.VectorStoreAction, error) {
 	var res model.VectorStoreAction
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNVectorStoreAction2pentagiᚋpkgᚋgraphᚋmodelᚐVectorStoreAction(ctx context.Context, sel ast.SelectionSet, v model.VectorStoreAction) graphql.Marshaler {
+func (ec *executionContext) marshalNVectorStoreAction2crawlagiᚋpkgᚋgraphᚋmodelᚐVectorStoreAction(ctx context.Context, sel ast.SelectionSet, v model.VectorStoreAction) graphql.Marshaler {
 	return v
 }
 
-func (ec *executionContext) marshalNVectorStoreLog2pentagiᚋpkgᚋgraphᚋmodelᚐVectorStoreLog(ctx context.Context, sel ast.SelectionSet, v model.VectorStoreLog) graphql.Marshaler {
+func (ec *executionContext) marshalNVectorStoreLog2crawlagiᚋpkgᚋgraphᚋmodelᚐVectorStoreLog(ctx context.Context, sel ast.SelectionSet, v model.VectorStoreLog) graphql.Marshaler {
 	return ec._VectorStoreLog(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNVectorStoreLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐVectorStoreLog(ctx context.Context, sel ast.SelectionSet, v *model.VectorStoreLog) graphql.Marshaler {
+func (ec *executionContext) marshalNVectorStoreLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐVectorStoreLog(ctx context.Context, sel ast.SelectionSet, v *model.VectorStoreLog) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46649,11 +46649,11 @@ func (ec *executionContext) marshalNVectorStoreLog2ᚖpentagiᚋpkgᚋgraphᚋmo
 	return ec._VectorStoreLog(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNVersionInfo2pentagiᚋpkgᚋgraphᚋmodelᚐVersionInfo(ctx context.Context, sel ast.SelectionSet, v model.VersionInfo) graphql.Marshaler {
+func (ec *executionContext) marshalNVersionInfo2crawlagiᚋpkgᚋgraphᚋmodelᚐVersionInfo(ctx context.Context, sel ast.SelectionSet, v model.VersionInfo) graphql.Marshaler {
 	return ec._VersionInfo(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNVersionInfo2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐVersionInfo(ctx context.Context, sel ast.SelectionSet, v *model.VersionInfo) graphql.Marshaler {
+func (ec *executionContext) marshalNVersionInfo2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐVersionInfo(ctx context.Context, sel ast.SelectionSet, v *model.VersionInfo) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
@@ -46916,14 +46916,14 @@ func (ec *executionContext) marshalN__TypeKind2string(ctx context.Context, sel a
 	return res
 }
 
-func (ec *executionContext) marshalOAPIToken2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx context.Context, sel ast.SelectionSet, v *model.APIToken) graphql.Marshaler {
+func (ec *executionContext) marshalOAPIToken2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAPIToken(ctx context.Context, sel ast.SelectionSet, v *model.APIToken) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._APIToken(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalOAgentConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx context.Context, v interface{}) (*model.AgentConfig, error) {
+func (ec *executionContext) unmarshalOAgentConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentConfig(ctx context.Context, v interface{}) (*model.AgentConfig, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -46931,7 +46931,7 @@ func (ec *executionContext) unmarshalOAgentConfigInput2ᚖpentagiᚋpkgᚋgraph�
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOAgentLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentLogᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.AgentLog) graphql.Marshaler {
+func (ec *executionContext) marshalOAgentLog2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentLogᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.AgentLog) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -46958,7 +46958,7 @@ func (ec *executionContext) marshalOAgentLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmodel
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNAgentLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAgentLog(ctx, sel, v[i])
+			ret[i] = ec.marshalNAgentLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAgentLog(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -46978,7 +46978,7 @@ func (ec *executionContext) marshalOAgentLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmodel
 	return ret
 }
 
-func (ec *executionContext) marshalOAssistant2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐAssistantᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Assistant) graphql.Marshaler {
+func (ec *executionContext) marshalOAssistant2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAssistantᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Assistant) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -47005,7 +47005,7 @@ func (ec *executionContext) marshalOAssistant2ᚕᚖpentagiᚋpkgᚋgraphᚋmode
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNAssistant2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAssistant(ctx, sel, v[i])
+			ret[i] = ec.marshalNAssistant2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAssistant(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -47025,7 +47025,7 @@ func (ec *executionContext) marshalOAssistant2ᚕᚖpentagiᚋpkgᚋgraphᚋmode
 	return ret
 }
 
-func (ec *executionContext) marshalOAssistantLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐAssistantLogᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.AssistantLog) graphql.Marshaler {
+func (ec *executionContext) marshalOAssistantLog2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAssistantLogᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.AssistantLog) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -47052,7 +47052,7 @@ func (ec *executionContext) marshalOAssistantLog2ᚕᚖpentagiᚋpkgᚋgraphᚋm
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNAssistantLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐAssistantLog(ctx, sel, v[i])
+			ret[i] = ec.marshalNAssistantLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐAssistantLog(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -47114,7 +47114,7 @@ func (ec *executionContext) marshalOFloat2ᚖfloat64(ctx context.Context, sel as
 	return graphql.WrapContextMarshaler(ctx, res)
 }
 
-func (ec *executionContext) marshalOFlow2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Flow) graphql.Marshaler {
+func (ec *executionContext) marshalOFlow2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Flow) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -47141,7 +47141,7 @@ func (ec *executionContext) marshalOFlow2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐF
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNFlow2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx, sel, v[i])
+			ret[i] = ec.marshalNFlow2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlow(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -47161,7 +47161,7 @@ func (ec *executionContext) marshalOFlow2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐF
 	return ret
 }
 
-func (ec *executionContext) marshalOFlowTemplate2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx context.Context, sel ast.SelectionSet, v *model.FlowTemplate) graphql.Marshaler {
+func (ec *executionContext) marshalOFlowTemplate2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐFlowTemplate(ctx context.Context, sel ast.SelectionSet, v *model.FlowTemplate) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -47238,7 +47238,7 @@ func (ec *executionContext) marshalOInt2ᚖint(ctx context.Context, sel ast.Sele
 	return res
 }
 
-func (ec *executionContext) unmarshalOKnowledgeAnswerType2ᚕpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerTypeᚄ(ctx context.Context, v interface{}) ([]model.KnowledgeAnswerType, error) {
+func (ec *executionContext) unmarshalOKnowledgeAnswerType2ᚕcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerTypeᚄ(ctx context.Context, v interface{}) ([]model.KnowledgeAnswerType, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -47250,7 +47250,7 @@ func (ec *executionContext) unmarshalOKnowledgeAnswerType2ᚕpentagiᚋpkgᚋgra
 	res := make([]model.KnowledgeAnswerType, len(vSlice))
 	for i := range vSlice {
 		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNKnowledgeAnswerType2pentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx, vSlice[i])
+		res[i], err = ec.unmarshalNKnowledgeAnswerType2crawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx, vSlice[i])
 		if err != nil {
 			return nil, err
 		}
@@ -47258,7 +47258,7 @@ func (ec *executionContext) unmarshalOKnowledgeAnswerType2ᚕpentagiᚋpkgᚋgra
 	return res, nil
 }
 
-func (ec *executionContext) marshalOKnowledgeAnswerType2ᚕpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerTypeᚄ(ctx context.Context, sel ast.SelectionSet, v []model.KnowledgeAnswerType) graphql.Marshaler {
+func (ec *executionContext) marshalOKnowledgeAnswerType2ᚕcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerTypeᚄ(ctx context.Context, sel ast.SelectionSet, v []model.KnowledgeAnswerType) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -47285,7 +47285,7 @@ func (ec *executionContext) marshalOKnowledgeAnswerType2ᚕpentagiᚋpkgᚋgraph
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNKnowledgeAnswerType2pentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx, sel, v[i])
+			ret[i] = ec.marshalNKnowledgeAnswerType2crawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -47305,7 +47305,7 @@ func (ec *executionContext) marshalOKnowledgeAnswerType2ᚕpentagiᚋpkgᚋgraph
 	return ret
 }
 
-func (ec *executionContext) unmarshalOKnowledgeAnswerType2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx context.Context, v interface{}) (*model.KnowledgeAnswerType, error) {
+func (ec *executionContext) unmarshalOKnowledgeAnswerType2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx context.Context, v interface{}) (*model.KnowledgeAnswerType, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -47314,14 +47314,14 @@ func (ec *executionContext) unmarshalOKnowledgeAnswerType2ᚖpentagiᚋpkgᚋgra
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOKnowledgeAnswerType2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx context.Context, sel ast.SelectionSet, v *model.KnowledgeAnswerType) graphql.Marshaler {
+func (ec *executionContext) marshalOKnowledgeAnswerType2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeAnswerType(ctx context.Context, sel ast.SelectionSet, v *model.KnowledgeAnswerType) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return v
 }
 
-func (ec *executionContext) unmarshalOKnowledgeDocType2ᚕpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocTypeᚄ(ctx context.Context, v interface{}) ([]model.KnowledgeDocType, error) {
+func (ec *executionContext) unmarshalOKnowledgeDocType2ᚕcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocTypeᚄ(ctx context.Context, v interface{}) ([]model.KnowledgeDocType, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -47333,7 +47333,7 @@ func (ec *executionContext) unmarshalOKnowledgeDocType2ᚕpentagiᚋpkgᚋgraph�
 	res := make([]model.KnowledgeDocType, len(vSlice))
 	for i := range vSlice {
 		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNKnowledgeDocType2pentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx, vSlice[i])
+		res[i], err = ec.unmarshalNKnowledgeDocType2crawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx, vSlice[i])
 		if err != nil {
 			return nil, err
 		}
@@ -47341,7 +47341,7 @@ func (ec *executionContext) unmarshalOKnowledgeDocType2ᚕpentagiᚋpkgᚋgraph�
 	return res, nil
 }
 
-func (ec *executionContext) marshalOKnowledgeDocType2ᚕpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocTypeᚄ(ctx context.Context, sel ast.SelectionSet, v []model.KnowledgeDocType) graphql.Marshaler {
+func (ec *executionContext) marshalOKnowledgeDocType2ᚕcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocTypeᚄ(ctx context.Context, sel ast.SelectionSet, v []model.KnowledgeDocType) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -47368,7 +47368,7 @@ func (ec *executionContext) marshalOKnowledgeDocType2ᚕpentagiᚋpkgᚋgraphᚋ
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNKnowledgeDocType2pentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx, sel, v[i])
+			ret[i] = ec.marshalNKnowledgeDocType2crawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -47388,7 +47388,7 @@ func (ec *executionContext) marshalOKnowledgeDocType2ᚕpentagiᚋpkgᚋgraphᚋ
 	return ret
 }
 
-func (ec *executionContext) unmarshalOKnowledgeDocType2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx context.Context, v interface{}) (*model.KnowledgeDocType, error) {
+func (ec *executionContext) unmarshalOKnowledgeDocType2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx context.Context, v interface{}) (*model.KnowledgeDocType, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -47397,14 +47397,14 @@ func (ec *executionContext) unmarshalOKnowledgeDocType2ᚖpentagiᚋpkgᚋgraph�
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOKnowledgeDocType2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx context.Context, sel ast.SelectionSet, v *model.KnowledgeDocType) graphql.Marshaler {
+func (ec *executionContext) marshalOKnowledgeDocType2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeDocType(ctx context.Context, sel ast.SelectionSet, v *model.KnowledgeDocType) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return v
 }
 
-func (ec *executionContext) unmarshalOKnowledgeFilter2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeFilter(ctx context.Context, v interface{}) (*model.KnowledgeFilter, error) {
+func (ec *executionContext) unmarshalOKnowledgeFilter2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeFilter(ctx context.Context, v interface{}) (*model.KnowledgeFilter, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -47412,7 +47412,7 @@ func (ec *executionContext) unmarshalOKnowledgeFilter2ᚖpentagiᚋpkgᚋgraph�
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) unmarshalOKnowledgeGuideType2ᚕpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideTypeᚄ(ctx context.Context, v interface{}) ([]model.KnowledgeGuideType, error) {
+func (ec *executionContext) unmarshalOKnowledgeGuideType2ᚕcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideTypeᚄ(ctx context.Context, v interface{}) ([]model.KnowledgeGuideType, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -47424,7 +47424,7 @@ func (ec *executionContext) unmarshalOKnowledgeGuideType2ᚕpentagiᚋpkgᚋgrap
 	res := make([]model.KnowledgeGuideType, len(vSlice))
 	for i := range vSlice {
 		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNKnowledgeGuideType2pentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx, vSlice[i])
+		res[i], err = ec.unmarshalNKnowledgeGuideType2crawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx, vSlice[i])
 		if err != nil {
 			return nil, err
 		}
@@ -47432,7 +47432,7 @@ func (ec *executionContext) unmarshalOKnowledgeGuideType2ᚕpentagiᚋpkgᚋgrap
 	return res, nil
 }
 
-func (ec *executionContext) marshalOKnowledgeGuideType2ᚕpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideTypeᚄ(ctx context.Context, sel ast.SelectionSet, v []model.KnowledgeGuideType) graphql.Marshaler {
+func (ec *executionContext) marshalOKnowledgeGuideType2ᚕcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideTypeᚄ(ctx context.Context, sel ast.SelectionSet, v []model.KnowledgeGuideType) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -47459,7 +47459,7 @@ func (ec *executionContext) marshalOKnowledgeGuideType2ᚕpentagiᚋpkgᚋgraph�
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNKnowledgeGuideType2pentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx, sel, v[i])
+			ret[i] = ec.marshalNKnowledgeGuideType2crawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -47479,7 +47479,7 @@ func (ec *executionContext) marshalOKnowledgeGuideType2ᚕpentagiᚋpkgᚋgraph�
 	return ret
 }
 
-func (ec *executionContext) unmarshalOKnowledgeGuideType2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx context.Context, v interface{}) (*model.KnowledgeGuideType, error) {
+func (ec *executionContext) unmarshalOKnowledgeGuideType2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx context.Context, v interface{}) (*model.KnowledgeGuideType, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -47488,7 +47488,7 @@ func (ec *executionContext) unmarshalOKnowledgeGuideType2ᚖpentagiᚋpkgᚋgrap
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOKnowledgeGuideType2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx context.Context, sel ast.SelectionSet, v *model.KnowledgeGuideType) graphql.Marshaler {
+func (ec *executionContext) marshalOKnowledgeGuideType2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐKnowledgeGuideType(ctx context.Context, sel ast.SelectionSet, v *model.KnowledgeGuideType) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -47511,7 +47511,7 @@ func (ec *executionContext) marshalOMap2map(ctx context.Context, sel ast.Selecti
 	return res
 }
 
-func (ec *executionContext) marshalOMessageLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐMessageLogᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.MessageLog) graphql.Marshaler {
+func (ec *executionContext) marshalOMessageLog2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐMessageLogᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.MessageLog) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -47538,7 +47538,7 @@ func (ec *executionContext) marshalOMessageLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmod
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNMessageLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐMessageLog(ctx, sel, v[i])
+			ret[i] = ec.marshalNMessageLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐMessageLog(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -47558,7 +47558,7 @@ func (ec *executionContext) marshalOMessageLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmod
 	return ret
 }
 
-func (ec *executionContext) marshalOModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ModelConfig) graphql.Marshaler {
+func (ec *executionContext) marshalOModelConfig2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfigᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ModelConfig) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -47585,7 +47585,7 @@ func (ec *executionContext) marshalOModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmo
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNModelConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelConfig(ctx, sel, v[i])
+			ret[i] = ec.marshalNModelConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelConfig(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -47605,14 +47605,14 @@ func (ec *executionContext) marshalOModelConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmo
 	return ret
 }
 
-func (ec *executionContext) marshalOModelPrice2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelPrice(ctx context.Context, sel ast.SelectionSet, v *model.ModelPrice) graphql.Marshaler {
+func (ec *executionContext) marshalOModelPrice2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelPrice(ctx context.Context, sel ast.SelectionSet, v *model.ModelPrice) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._ModelPrice(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalOModelPriceInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelPrice(ctx context.Context, v interface{}) (*model.ModelPrice, error) {
+func (ec *executionContext) unmarshalOModelPriceInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelPrice(ctx context.Context, v interface{}) (*model.ModelPrice, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -47620,14 +47620,14 @@ func (ec *executionContext) unmarshalOModelPriceInput2ᚖpentagiᚋpkgᚋgraph�
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOModelReasoningInfo2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelReasoningInfo(ctx context.Context, sel ast.SelectionSet, v *model.ModelReasoningInfo) graphql.Marshaler {
+func (ec *executionContext) marshalOModelReasoningInfo2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelReasoningInfo(ctx context.Context, sel ast.SelectionSet, v *model.ModelReasoningInfo) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._ModelReasoningInfo(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalOModelReasoningMode2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelReasoningMode(ctx context.Context, v interface{}) (*model.ModelReasoningMode, error) {
+func (ec *executionContext) unmarshalOModelReasoningMode2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelReasoningMode(ctx context.Context, v interface{}) (*model.ModelReasoningMode, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -47636,14 +47636,14 @@ func (ec *executionContext) unmarshalOModelReasoningMode2ᚖpentagiᚋpkgᚋgrap
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOModelReasoningMode2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐModelReasoningMode(ctx context.Context, sel ast.SelectionSet, v *model.ModelReasoningMode) graphql.Marshaler {
+func (ec *executionContext) marshalOModelReasoningMode2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐModelReasoningMode(ctx context.Context, sel ast.SelectionSet, v *model.ModelReasoningMode) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return v
 }
 
-func (ec *executionContext) unmarshalOPromptValidationErrorType2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐPromptValidationErrorType(ctx context.Context, v interface{}) (*model.PromptValidationErrorType, error) {
+func (ec *executionContext) unmarshalOPromptValidationErrorType2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐPromptValidationErrorType(ctx context.Context, v interface{}) (*model.PromptValidationErrorType, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -47652,14 +47652,14 @@ func (ec *executionContext) unmarshalOPromptValidationErrorType2ᚖpentagiᚋpkg
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOPromptValidationErrorType2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐPromptValidationErrorType(ctx context.Context, sel ast.SelectionSet, v *model.PromptValidationErrorType) graphql.Marshaler {
+func (ec *executionContext) marshalOPromptValidationErrorType2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐPromptValidationErrorType(ctx context.Context, sel ast.SelectionSet, v *model.PromptValidationErrorType) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return v
 }
 
-func (ec *executionContext) marshalOProviderConfig2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfigᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ProviderConfig) graphql.Marshaler {
+func (ec *executionContext) marshalOProviderConfig2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfigᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ProviderConfig) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -47686,7 +47686,7 @@ func (ec *executionContext) marshalOProviderConfig2ᚕᚖpentagiᚋpkgᚋgraph�
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, sel, v[i])
+			ret[i] = ec.marshalNProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -47706,21 +47706,21 @@ func (ec *executionContext) marshalOProviderConfig2ᚕᚖpentagiᚋpkgᚋgraph�
 	return ret
 }
 
-func (ec *executionContext) marshalOProviderConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx context.Context, sel ast.SelectionSet, v *model.ProviderConfig) graphql.Marshaler {
+func (ec *executionContext) marshalOProviderConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐProviderConfig(ctx context.Context, sel ast.SelectionSet, v *model.ProviderConfig) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._ProviderConfig(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalOReasoningConfig2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐReasoningConfig(ctx context.Context, sel ast.SelectionSet, v *model.ReasoningConfig) graphql.Marshaler {
+func (ec *executionContext) marshalOReasoningConfig2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐReasoningConfig(ctx context.Context, sel ast.SelectionSet, v *model.ReasoningConfig) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._ReasoningConfig(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalOReasoningConfigInput2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐReasoningConfig(ctx context.Context, v interface{}) (*model.ReasoningConfig, error) {
+func (ec *executionContext) unmarshalOReasoningConfigInput2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐReasoningConfig(ctx context.Context, v interface{}) (*model.ReasoningConfig, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -47728,7 +47728,7 @@ func (ec *executionContext) unmarshalOReasoningConfigInput2ᚖpentagiᚋpkgᚋgr
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) unmarshalOReasoningEffort2ᚕpentagiᚋpkgᚋgraphᚋmodelᚐReasoningEffortᚄ(ctx context.Context, v interface{}) ([]model.ReasoningEffort, error) {
+func (ec *executionContext) unmarshalOReasoningEffort2ᚕcrawlagiᚋpkgᚋgraphᚋmodelᚐReasoningEffortᚄ(ctx context.Context, v interface{}) ([]model.ReasoningEffort, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -47740,7 +47740,7 @@ func (ec *executionContext) unmarshalOReasoningEffort2ᚕpentagiᚋpkgᚋgraph�
 	res := make([]model.ReasoningEffort, len(vSlice))
 	for i := range vSlice {
 		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNReasoningEffort2pentagiᚋpkgᚋgraphᚋmodelᚐReasoningEffort(ctx, vSlice[i])
+		res[i], err = ec.unmarshalNReasoningEffort2crawlagiᚋpkgᚋgraphᚋmodelᚐReasoningEffort(ctx, vSlice[i])
 		if err != nil {
 			return nil, err
 		}
@@ -47748,7 +47748,7 @@ func (ec *executionContext) unmarshalOReasoningEffort2ᚕpentagiᚋpkgᚋgraph�
 	return res, nil
 }
 
-func (ec *executionContext) marshalOReasoningEffort2ᚕpentagiᚋpkgᚋgraphᚋmodelᚐReasoningEffortᚄ(ctx context.Context, sel ast.SelectionSet, v []model.ReasoningEffort) graphql.Marshaler {
+func (ec *executionContext) marshalOReasoningEffort2ᚕcrawlagiᚋpkgᚋgraphᚋmodelᚐReasoningEffortᚄ(ctx context.Context, sel ast.SelectionSet, v []model.ReasoningEffort) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -47775,7 +47775,7 @@ func (ec *executionContext) marshalOReasoningEffort2ᚕpentagiᚋpkgᚋgraphᚋm
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNReasoningEffort2pentagiᚋpkgᚋgraphᚋmodelᚐReasoningEffort(ctx, sel, v[i])
+			ret[i] = ec.marshalNReasoningEffort2crawlagiᚋpkgᚋgraphᚋmodelᚐReasoningEffort(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -47795,7 +47795,7 @@ func (ec *executionContext) marshalOReasoningEffort2ᚕpentagiᚋpkgᚋgraphᚋm
 	return ret
 }
 
-func (ec *executionContext) unmarshalOReasoningEffort2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐReasoningEffort(ctx context.Context, v interface{}) (*model.ReasoningEffort, error) {
+func (ec *executionContext) unmarshalOReasoningEffort2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐReasoningEffort(ctx context.Context, v interface{}) (*model.ReasoningEffort, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -47804,14 +47804,14 @@ func (ec *executionContext) unmarshalOReasoningEffort2ᚖpentagiᚋpkgᚋgraph�
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOReasoningEffort2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐReasoningEffort(ctx context.Context, sel ast.SelectionSet, v *model.ReasoningEffort) graphql.Marshaler {
+func (ec *executionContext) marshalOReasoningEffort2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐReasoningEffort(ctx context.Context, sel ast.SelectionSet, v *model.ReasoningEffort) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return v
 }
 
-func (ec *executionContext) unmarshalOReasoningMode2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐReasoningMode(ctx context.Context, v interface{}) (*model.ReasoningMode, error) {
+func (ec *executionContext) unmarshalOReasoningMode2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐReasoningMode(ctx context.Context, v interface{}) (*model.ReasoningMode, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -47820,14 +47820,14 @@ func (ec *executionContext) unmarshalOReasoningMode2ᚖpentagiᚋpkgᚋgraphᚋm
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOReasoningMode2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐReasoningMode(ctx context.Context, sel ast.SelectionSet, v *model.ReasoningMode) graphql.Marshaler {
+func (ec *executionContext) marshalOReasoningMode2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐReasoningMode(ctx context.Context, sel ast.SelectionSet, v *model.ReasoningMode) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return v
 }
 
-func (ec *executionContext) marshalOScreenshot2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐScreenshotᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Screenshot) graphql.Marshaler {
+func (ec *executionContext) marshalOScreenshot2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐScreenshotᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Screenshot) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -47854,7 +47854,7 @@ func (ec *executionContext) marshalOScreenshot2ᚕᚖpentagiᚋpkgᚋgraphᚋmod
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNScreenshot2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐScreenshot(ctx, sel, v[i])
+			ret[i] = ec.marshalNScreenshot2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐScreenshot(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -47874,7 +47874,7 @@ func (ec *executionContext) marshalOScreenshot2ᚕᚖpentagiᚋpkgᚋgraphᚋmod
 	return ret
 }
 
-func (ec *executionContext) marshalOSearchLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐSearchLogᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.SearchLog) graphql.Marshaler {
+func (ec *executionContext) marshalOSearchLog2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐSearchLogᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.SearchLog) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -47901,7 +47901,7 @@ func (ec *executionContext) marshalOSearchLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmode
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNSearchLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐSearchLog(ctx, sel, v[i])
+			ret[i] = ec.marshalNSearchLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐSearchLog(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -47975,7 +47975,7 @@ func (ec *executionContext) marshalOString2ᚖstring(ctx context.Context, sel as
 	return res
 }
 
-func (ec *executionContext) marshalOSubtask2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐSubtaskᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Subtask) graphql.Marshaler {
+func (ec *executionContext) marshalOSubtask2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐSubtaskᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Subtask) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -48002,7 +48002,7 @@ func (ec *executionContext) marshalOSubtask2ᚕᚖpentagiᚋpkgᚋgraphᚋmodel�
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNSubtask2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐSubtask(ctx, sel, v[i])
+			ret[i] = ec.marshalNSubtask2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐSubtask(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -48022,7 +48022,7 @@ func (ec *executionContext) marshalOSubtask2ᚕᚖpentagiᚋpkgᚋgraphᚋmodel�
 	return ret
 }
 
-func (ec *executionContext) marshalOTask2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐTaskᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Task) graphql.Marshaler {
+func (ec *executionContext) marshalOTask2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTaskᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Task) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -48049,7 +48049,7 @@ func (ec *executionContext) marshalOTask2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐT
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNTask2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐTask(ctx, sel, v[i])
+			ret[i] = ec.marshalNTask2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTask(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -48069,7 +48069,7 @@ func (ec *executionContext) marshalOTask2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐT
 	return ret
 }
 
-func (ec *executionContext) marshalOTerminal2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐTerminalᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Terminal) graphql.Marshaler {
+func (ec *executionContext) marshalOTerminal2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTerminalᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Terminal) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -48096,7 +48096,7 @@ func (ec *executionContext) marshalOTerminal2ᚕᚖpentagiᚋpkgᚋgraphᚋmodel
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNTerminal2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐTerminal(ctx, sel, v[i])
+			ret[i] = ec.marshalNTerminal2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTerminal(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -48116,7 +48116,7 @@ func (ec *executionContext) marshalOTerminal2ᚕᚖpentagiᚋpkgᚋgraphᚋmodel
 	return ret
 }
 
-func (ec *executionContext) marshalOTerminalLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐTerminalLogᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.TerminalLog) graphql.Marshaler {
+func (ec *executionContext) marshalOTerminalLog2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTerminalLogᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.TerminalLog) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -48143,7 +48143,7 @@ func (ec *executionContext) marshalOTerminalLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmo
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNTerminalLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐTerminalLog(ctx, sel, v[i])
+			ret[i] = ec.marshalNTerminalLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTerminalLog(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -48179,7 +48179,7 @@ func (ec *executionContext) marshalOTime2ᚖtimeᚐTime(ctx context.Context, sel
 	return res
 }
 
-func (ec *executionContext) unmarshalOTokenStatus2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐTokenStatus(ctx context.Context, v interface{}) (*model.TokenStatus, error) {
+func (ec *executionContext) unmarshalOTokenStatus2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTokenStatus(ctx context.Context, v interface{}) (*model.TokenStatus, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -48188,14 +48188,14 @@ func (ec *executionContext) unmarshalOTokenStatus2ᚖpentagiᚋpkgᚋgraphᚋmod
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOTokenStatus2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐTokenStatus(ctx context.Context, sel ast.SelectionSet, v *model.TokenStatus) graphql.Marshaler {
+func (ec *executionContext) marshalOTokenStatus2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐTokenStatus(ctx context.Context, sel ast.SelectionSet, v *model.TokenStatus) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return v
 }
 
-func (ec *executionContext) marshalOToolCallLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐToolCallLogᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ToolCallLog) graphql.Marshaler {
+func (ec *executionContext) marshalOToolCallLog2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐToolCallLogᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ToolCallLog) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -48222,7 +48222,7 @@ func (ec *executionContext) marshalOToolCallLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmo
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNToolCallLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐToolCallLog(ctx, sel, v[i])
+			ret[i] = ec.marshalNToolCallLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐToolCallLog(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -48242,7 +48242,7 @@ func (ec *executionContext) marshalOToolCallLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmo
 	return ret
 }
 
-func (ec *executionContext) marshalOUserPrompt2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐUserPromptᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.UserPrompt) graphql.Marshaler {
+func (ec *executionContext) marshalOUserPrompt2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUserPromptᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.UserPrompt) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -48269,7 +48269,7 @@ func (ec *executionContext) marshalOUserPrompt2ᚕᚖpentagiᚋpkgᚋgraphᚋmod
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNUserPrompt2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐUserPrompt(ctx, sel, v[i])
+			ret[i] = ec.marshalNUserPrompt2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐUserPrompt(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -48289,7 +48289,7 @@ func (ec *executionContext) marshalOUserPrompt2ᚕᚖpentagiᚋpkgᚋgraphᚋmod
 	return ret
 }
 
-func (ec *executionContext) marshalOVectorStoreLog2ᚕᚖpentagiᚋpkgᚋgraphᚋmodelᚐVectorStoreLogᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.VectorStoreLog) graphql.Marshaler {
+func (ec *executionContext) marshalOVectorStoreLog2ᚕᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐVectorStoreLogᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.VectorStoreLog) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -48316,7 +48316,7 @@ func (ec *executionContext) marshalOVectorStoreLog2ᚕᚖpentagiᚋpkgᚋgraph�
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNVectorStoreLog2ᚖpentagiᚋpkgᚋgraphᚋmodelᚐVectorStoreLog(ctx, sel, v[i])
+			ret[i] = ec.marshalNVectorStoreLog2ᚖcrawlagiᚋpkgᚋgraphᚋmodelᚐVectorStoreLog(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)

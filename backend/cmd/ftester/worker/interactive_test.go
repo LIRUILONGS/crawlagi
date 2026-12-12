@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"pentagi/pkg/tools"
+	"crawlagi/pkg/tools"
 )
 
 func TestFillStructFromMap_StringsField_FromSlice(t *testing.T) {

@@ -142,7 +142,7 @@ installer:
     output: 0.60
     cache_read: 0.006
 
-pentester:
+crawler:
   model: "deepseek-ai/DeepSeek-V4.1-Flash"
   temperature: 1.0
   top_p: 0.95

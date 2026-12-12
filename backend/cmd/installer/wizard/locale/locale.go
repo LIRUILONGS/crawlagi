@@ -54,8 +54,8 @@ const (
 // Welcome Screen constants
 const (
 	// Form interface implementation
-	WelcomeFormTitle       = "Welcome to PentAGI"
-	WelcomeFormDescription = "PentAGI is an autonomous penetration testing platform that leverages AI technologies to perform comprehensive security assessments."
+	WelcomeFormTitle       = "Welcome to CrawlAGI"
+	WelcomeFormDescription = "CrawlAGI is an autonomous web collection platform in which AI agents run collection campaigns and hot-keyword analysis against seed sites."
 	WelcomeFormName        = "Welcome"
 	WelcomeFormOverview    = `System checks verify:
 • Environment configuration file presence
@@ -64,7 +64,7 @@ const (
 • System resources (CPU, memory, disk space)
 • Network connectivity for external dependencies
 
-Once all checks pass, proceed through the configuration wizard to set up LLM providers, monitoring, and security tools.
+Once all checks pass, proceed through the configuration wizard to set up LLM providers, monitoring, and collection tools.
 
 The installer guides you through each component setup with recommendations for different deployment scenarios.`
 
@@ -77,8 +77,8 @@ The installer guides you through each component setup with recommendations for d
 	WelcomeWorkflowStep1 = "1. Accept End User License Agreement"
 	WelcomeWorkflowStep2 = "2. Configure LLM providers (OpenAI, Anthropic, etc.)"
 	WelcomeWorkflowStep3 = "3. Set up integrations (Langfuse, Observability)"
-	WelcomeWorkflowStep4 = "4. Configure security settings"
-	WelcomeWorkflowStep5 = "5. Deploy and start PentAGI services"
+	WelcomeWorkflowStep4 = "4. Configure collection and sandbox settings"
+	WelcomeWorkflowStep5 = "5. Deploy and start CrawlAGI services"
 	WelcomeSystemReady   = "✓ System ready - Press Enter to continue"
 )
 
@@ -88,7 +88,7 @@ const (
 
 	// Environment file issues
 	TroubleshootEnvFileTitle = "Environment Configuration Missing"
-	TroubleshootEnvFileDesc  = "The .env file is required for PentAGI configuration but was not found or is not readable."
+	TroubleshootEnvFileDesc  = "The .env file is required for CrawlAGI configuration but was not found or is not readable."
 	TroubleshootEnvFileFix   = `To fix:
 1. Copy .env.example to .env in your installation directory
 2. Edit .env and configure at least one LLM provider API key
@@ -108,7 +108,7 @@ cp .env.example .env && chmod 644 .env`
 
 	// Docker not installed
 	TroubleshootDockerNotInstalledTitle = "Docker Not Installed"
-	TroubleshootDockerNotInstalledDesc  = "Docker is not installed on this system. PentAGI requires Docker to run containers."
+	TroubleshootDockerNotInstalledDesc  = "Docker is not installed on this system. CrawlAGI requires Docker to run containers."
 	TroubleshootDockerNotInstalledFix   = `To fix:
 1. Install Docker Desktop: https://docs.docker.com/get-docker/
 2. For Linux: Follow distribution-specific instructions
@@ -145,7 +145,7 @@ cp .env.example .env && chmod 644 .env`
 
 	// Docker version issues
 	TroubleshootDockerVersionTitle = "Docker Version Too Old"
-	TroubleshootDockerVersionDesc  = "Your Docker version is incompatible. PentAGI requires Docker 20.0.0 or newer."
+	TroubleshootDockerVersionDesc  = "Your Docker version is incompatible. CrawlAGI requires Docker 20.0.0 or newer."
 	TroubleshootDockerVersionFix   = `To fix:
 1. Update Docker to version 20.0.0 or newer
 2. Visit https://docs.docker.com/engine/install/
@@ -161,12 +161,12 @@ Required: 20.0.0+`
 2. Verify the plugin is available: docker compose version
 3. If only legacy docker-compose is installed, install the Docker Compose v2 plugin as well
 
-PentAGI executes "docker compose", so legacy "docker-compose" alone is not sufficient.
+CrawlAGI executes "docker compose", so legacy "docker-compose" alone is not sufficient.
 Documentation: https://docs.docker.com/compose/install/`
 
 	// Docker Compose version issues
 	TroubleshootComposeVersionTitle = "Docker Compose Version Too Old"
-	TroubleshootComposeVersionDesc  = "Your `docker compose` version is incompatible. PentAGI requires Docker Compose 1.25.0 or newer."
+	TroubleshootComposeVersionDesc  = "Your `docker compose` version is incompatible. CrawlAGI requires Docker Compose 1.25.0 or newer."
 	TroubleshootComposeVersionFix   = `Current version: %s
 Required: 1.25.0+
 
@@ -191,7 +191,7 @@ Documentation: https://docs.docker.com/compose/install/`
 
 	// CPU issues
 	TroubleshootCPUTitle = "Insufficient CPU Cores"
-	TroubleshootCPUDesc  = "PentAGI requires at least 2 CPU cores for proper operation."
+	TroubleshootCPUDesc  = "CrawlAGI requires at least 2 CPU cores for proper operation."
 	TroubleshootCPUFix   = `Your system has %d CPU core(s), but 2+ are required.
 
 For virtual machines:
@@ -206,7 +206,7 @@ Settings → Resources → CPUs: Set to 2 or more`
 	TroubleshootMemoryDesc  = "Not enough free memory for selected components."
 	TroubleshootMemoryFix   = `Memory requirements:
 • Base system: 0.5 GB
-• PentAGI core: +0.5 GB
+• CrawlAGI core: +0.5 GB
 • Langfuse (if enabled): +1.5 GB
 • Observability (if enabled): +1.5 GB
 
@@ -224,7 +224,7 @@ To fix:
 	TroubleshootDiskFix   = `Disk requirements:
 • Base installation: 5 GB minimum
 • With components: 10 GB + 2 GB per component
-• Worker images: 25 GB (includes 6GB+ Kali image)
+• Worker images: 10 GB (includes the collection toolbox image)
 
 Required: %.1f GB
 Available: %.1f GB
@@ -279,9 +279,9 @@ const (
 // EULA Screen constants
 const (
 	// Form interface implementation
-	EULAFormDescription = "Legal terms and conditions for PentAGI usage"
+	EULAFormDescription = "Legal terms and conditions for CrawlAGI usage"
 	EULAFormName        = "EULA"
-	EULAFormOverview    = `Review and accept the End User License Agreement to proceed with PentAGI installation.
+	EULAFormOverview    = `Review and accept the End User License Agreement to proceed with CrawlAGI installation.
 
 The EULA contains:
 • Software license terms and usage rights
@@ -307,7 +307,7 @@ Use arrow keys, page up/down, or home/end keys to navigate through the document.
 
 // Update Overview Screen constants
 const (
-	UpdateOverviewFormName        = "Update PentAGI"
+	UpdateOverviewFormName        = "Update CrawlAGI"
 	UpdateOverviewFormDescription = "What this update changes, and the release notes behind it"
 	UpdateOverviewFormOverview    = `Review what the update will change before applying it.
 
@@ -398,18 +398,18 @@ Replacing the installer you use is your decision to make afterwards — run the 
 
 // Main Menu Screen constants
 const (
-	MainMenuTitle       = "PentAGI Configuration"
-	MainMenuDescription = "Configure all PentAGI components and settings"
+	MainMenuTitle       = "CrawlAGI Configuration"
+	MainMenuDescription = "Configure all CrawlAGI components and settings"
 	MainMenuName        = "Main Menu"
-	MainMenuOverview    = `Welcome to PentAGI Configuration Center.
+	MainMenuOverview    = `Welcome to CrawlAGI Configuration Center.
 
 Configure essential components:
-• LLM Providers - AI language models for autonomous testing
+• LLM Providers - AI language models for autonomous collection
 • Monitoring - Observability and analytics platforms
-• Tools - Additional capabilities for enhanced testing
+• Tools - Additional capabilities for enhanced collection
 • System Settings - Environment and deployment options
 
-Navigate through each section to complete your PentAGI setup.`
+Navigate through each section to complete your CrawlAGI setup.`
 
 	MenuTitle        = "Configuration Menu"
 	MenuSystemStatus = "System Status"
@@ -417,9 +417,9 @@ Navigate through each section to complete your PentAGI setup.`
 
 // Main Menu Status Labels (not used)
 const (
-	MainMenuStatusPentagiRunning     = "PentAGI is already running"
-	MainMenuStatusPentagiNotRunning  = "Ready to start PentAGI services"
-	MainMenuStatusUpToDate           = "PentAGI is up to date"
+	MainMenuStatusCrawlagiRunning     = "CrawlAGI is already running"
+	MainMenuStatusCrawlagiNotRunning  = "Ready to start CrawlAGI services"
+	MainMenuStatusUpToDate           = "CrawlAGI is up to date"
 	MainMenuStatusUpdatesAvailable   = "Updates are available"
 	MainMenuStatusReadyToStart       = "Ready to start"
 	MainMenuStatusAllServicesRunning = "All services are running"
@@ -431,7 +431,7 @@ const (
 	LLMProvidersTitle       = "LLM Providers Configuration"
 	LLMProvidersDescription = "Configure Large Language Model providers for AI agents"
 	LLMProvidersName        = "LLM Providers"
-	LLMProvidersOverview    = `PentAGI uses specialized AI agents (researcher, developer, executor, pentester) that require different LLM capabilities for optimal penetration testing results.
+	LLMProvidersOverview    = `CrawlAGI uses specialized AI agents (primary agent, crawler, searcher, coder, reporter) that require different LLM capabilities for optimal collection results.
 
 Why multiple providers matter:
 • Agent Specialization: Different agents benefit from models optimized for reasoning, coding, or analysis
@@ -443,7 +443,7 @@ Provider Selection Guide:
 • Enterprise/Compliance: AWS Bedrock for SOC2, HIPAA, and access to multiple model families
 • Privacy/On-premises: Ollama or vLLM with Llama 3.1, Qwen3, or other open models for complete data control
 
-Ready-to-use configurations for OpenRouter, DeepInfra, vLLM, Ollama, and other providers are available in the /opt/pentagi/conf/ directory inside the container`
+Ready-to-use configurations for OpenRouter, DeepInfra, vLLM, Ollama, and other providers are available in the /opt/crawlagi/conf/ directory inside the container`
 )
 
 // LLM Provider titles and descriptions
@@ -478,61 +478,61 @@ const (
 
 // Provider-specific help text
 const (
-	LLMFormOpenAIHelp = `OpenAI delivers industry-leading models with cutting-edge reasoning capabilities perfect for sophisticated penetration testing.
+	LLMFormOpenAIHelp = `OpenAI delivers industry-leading models with cutting-edge reasoning capabilities perfect for demanding collection campaigns.
 
-Default PentAGI Models:
-• o1, o4-mini: Advanced reasoning models for complex vulnerability analysis and strategic planning
-• GPT-4.1, GPT-4.1-mini: Flagship models optimized for exploit development and code generation
+Default CrawlAGI Models:
+• o1, o4-mini: Advanced reasoning models for campaign planning, re-planning and complex extraction
+• GPT-4.1, GPT-4.1-mini: Flagship models optimized for parsing scripts and code generation
 • Automatic model selection based on agent type and task complexity
 
 Key Advantages:
 • Most advanced reasoning capabilities with step-by-step analysis (o-series models)
-• Excellent coding abilities for custom exploit development and payload generation
+• Excellent coding abilities for custom parsers, cleaners and merge scripts
 • Reliable performance with consistent uptime and extensive API documentation
-• Proven track record in security research and penetration testing scenarios
+• Proven track record in research-heavy collection scenarios
 
 Best for: Production environments requiring cutting-edge AI capabilities, teams prioritizing performance over cost
 Cost: Premium pricing, but optimized configurations balance cost with quality
 
 Setup: Get your API key from https://platform.openai.com/api-keys`
 
-	LLMFormAnthropicHelp = `Anthropic Claude models excel in safety-conscious penetration testing with superior reasoning and analytical capabilities.
+	LLMFormAnthropicHelp = `Anthropic Claude models excel in long, policy-conscious collection campaigns with superior reasoning and analytical capabilities.
 
-Default PentAGI Models:
-• Claude Sonnet-4: Premium reasoning model for complex security analysis and strategic vulnerability assessment
+Default CrawlAGI Models:
+• Claude Sonnet-4: Premium reasoning model for complex campaign analysis and strategic reporting
 • Claude 3.5 Haiku: High-speed model optimized for rapid information gathering and simple parsing tasks
-• Balanced cost-performance ratio across all security testing scenarios
+• Balanced cost-performance ratio across all collection scenarios
 
 Key Advantages:
-• Exceptional safety and ethics focus - reduces harmful output while maintaining security testing effectiveness
-• Superior reasoning for methodical vulnerability analysis and systematic penetration testing approaches
+• Exceptional safety and ethics focus - reduces harmful output while maintaining collection effectiveness
+• Superior reasoning for methodical source analysis and systematic collection approaches
 • Large context windows ideal for analyzing extensive codebases and configuration files
-• Excellent at understanding complex security contexts and regulatory compliance requirements
+• Excellent at understanding complex site structures and regulatory compliance requirements
 
-Best for: Security teams prioritizing responsible testing practices, compliance-focused environments, detailed analysis
-Cost: Mid-range pricing with excellent value for reasoning-heavy security workflows
+Best for: Teams prioritizing responsible collection practices, compliance-focused environments, detailed analysis
+Cost: Mid-range pricing with excellent value for reasoning-heavy collection workflows
 
 Setup: Get your API key from https://console.anthropic.com/`
 
 	LLMFormAnthropicFederatedHelp = `Federated (Enterprise) authentication uses a workload identity token instead of a static API key.
 
-PentAGI presents a short-lived identity token (inline via the Identity Token field, or read at runtime from the Identity Token File) together with the Organization, Workspace, Service Account and Federation Rule that map it to Anthropic access.
+CrawlAGI presents a short-lived identity token (inline via the Identity Token field, or read at runtime from the Identity Token File) together with the Organization, Workspace, Service Account and Federation Rule that map it to Anthropic access.
 
 Use this when your organization issues federated credentials (for example from a cloud workload identity provider) rather than a long-lived API key. All four IDs plus one of the two token fields are required for federated auth to be considered configured.
 
 Switch back to "API Key" for the standard console API key.`
 
-	LLMFormGeminiHelp = `Google Gemini combines multimodal capabilities with advanced reasoning, perfect for comprehensive security assessments.
+	LLMFormGeminiHelp = `Google Gemini combines multimodal capabilities with advanced reasoning, perfect for comprehensive collection campaigns.
 
-Default PentAGI Models:
+Default CrawlAGI Models:
 • gemini-3.5-flash-lite: planning, the primary agent loop, code, and other tool-using agents
 • gemini-3.1-flash-lite: simple output, JSON, reflection, search and enrichment
 
 Key Advantages:
-• Multimodal support enables analysis of screenshots, network diagrams, and security documentation
+• Multimodal support enables analysis of screenshots, page layouts, and collected documentation
 • Competitive pricing with generous rate limits for development and testing environments
 • Large context windows (up to 2M tokens) for analyzing massive codebases and system configurations
-• Strong performance in code analysis and vulnerability identification across multiple programming languages
+• Strong performance in code analysis and keyword extraction across multiple programming languages
 
 Best for: Budget-conscious teams, development environments, scenarios requiring image/document analysis
 Cost: Most cost-effective option among major cloud providers with excellent performance/price ratio
@@ -541,9 +541,9 @@ Setup: Get your API key from https://aistudio.google.com/app/apikey`
 
 	LLMFormBedrockHelp = `AWS Bedrock provides enterprise-grade access to 20+ foundation models with multiple authentication methods and enhanced security.
 
-Default PentAGI Models:
+Default CrawlAGI Models:
 • Claude Sonnet-4.5 (via Bedrock): Premium reasoning model with AWS enterprise security and extended thinking capabilities
-• OpenAI GPT OSS 120B: Strong reasoning model for scientific analysis and complex security tasks
+• OpenAI GPT OSS 120B: Strong reasoning model for scientific analysis and complex collection tasks
 • Claude Haiku-4.5, DeepSeek V3.2, Qwen3-32B: Efficient models for specific agent roles and cost optimization
 • Access to Amazon Nova (multimodal), Mistral, Moonshot, and more through single unified interface
 
@@ -561,7 +561,7 @@ Key Advantages:
 
 Best for: Enterprise environments, regulated industries, teams requiring compliance controls and flexible authentication
 Cost: Competitive pricing with provisioned throughput options, but new accounts have restrictive rate limits (2-20 req/min)
-Important: Request quota increases through AWS Service Quotas console for production penetration testing workflows
+Important: Request quota increases through AWS Service Quotas console for production collection workflows
 
 Setup: Choose authentication method and configure credentials. Verify rate limits at https://docs.aws.amazon.com/bedrock/`
 
@@ -581,7 +581,7 @@ Scenario 2: Ollama Cloud (Managed Service)
 • API key required - generate at https://ollama.com/settings/keys
 • Setup: Register at https://ollama.com, configure OLLAMA_SERVER_URL=https://ollama.com + OLLAMA_SERVER_API_KEY=your_key
 
-Default PentAGI Models:
+Default CrawlAGI Models:
 • Llama 3.1:8b, Qwen3:32b, and other open models
 • Customizable - switch between 100+ available models
 • Model auto-download and loading options for convenience
@@ -597,14 +597,14 @@ Setup options: Local installation from https://10.10.10.10:11434 or cloud regist
 
 	LLMFormDeepSeekHelp = `DeepSeek provides advanced AI models with strong reasoning capabilities and multilingual support.
 
-Default PentAGI Models:
+Default CrawlAGI Models:
 • deepseek-flash: Cost-efficient general-purpose model for dialogue, code generation, and tool calling
-• deepseek-v4-pro: Higher-tier reasoning model for complex logic, mathematical reasoning, and security analysis
+• deepseek-v4-pro: Higher-tier reasoning model for complex logic, mathematical reasoning, and campaign analysis
 • Cost-effective pricing with competitive performance compared to leading models
 
 Key Advantages:
-• Strong coding and reasoning capabilities for security analysis and exploit development
-• Multilingual support (Chinese and English) for international penetration testing scenarios
+• Strong coding and reasoning capabilities for campaign analysis and parsing-script development
+• Multilingual support (Chinese and English) for international collection campaigns
 • Competitive pricing with excellent performance-to-cost ratio
 • OpenAI-compatible API for seamless integration
 
@@ -613,21 +613,21 @@ LiteLLM Integration:
 • Enables model prefix (e.g., deepseek/deepseek-flash) without modifying config.yml
 • Optional for direct DeepSeek API usage
 
-Best for: Teams requiring multilingual support, cost-conscious deployments, Chinese language security testing
+Best for: Teams requiring multilingual support, cost-conscious deployments, Chinese-language collection campaigns
 Cost: Highly competitive pricing with strong performance characteristics
 
 Setup: Get your API key from https://platform.deepseek.com/`
 
 	LLMFormGLMHelp = `GLM from Zhipu AI provides advanced language models with strong NLP and reasoning capabilities developed by Tsinghua University.
 
-Default PentAGI Models:
+Default CrawlAGI Models:
 • GLM-4-Air: High performance general dialogue model optimized for regular tasks and tool calling
 • GLM-4-Plus: Flagship model with strong reasoning and code generation capabilities
-• GLM-Z1-Plus: Advanced reasoning model with deep analysis capabilities for security research
+• GLM-Z1-Plus: Advanced reasoning model with deep analysis capabilities for research-heavy campaigns
 
 Key Advantages:
 • Exceptional Chinese and English NLP capabilities
-• Strong performance in multilingual security testing and analysis scenarios
+• Strong performance in multilingual collection and analysis scenarios
 • GLM-4 and GLM-Z1 model families with enhanced reasoning and coding
 • OpenAI-compatible API for easy integration
 
@@ -641,22 +641,22 @@ LiteLLM Integration:
 • Enables model prefix (e.g., zai/glm-4) without modifying config.yml
 • Optional for direct GLM API usage
 
-Best for: Chinese and English multilingual penetration testing, teams operating in Asian markets
+Best for: Chinese and English multilingual collection, teams operating in Asian markets
 Cost: Competitive pricing with good performance for multilingual tasks
 
 Setup: Get your API key from https://open.bigmodel.cn/`
 
 	LLMFormKimiHelp = `Kimi from Moonshot AI provides ultra-long context models perfect for analyzing extensive codebases and documentation.
 
-Default PentAGI Models:
+Default CrawlAGI Models:
 • Moonshot-v1-8k: Long-context model supporting up to 8K tokens for general dialogue
 • Kimi-k2.5: Advanced model with strong reasoning and document understanding
 • Optimized for processing large volumes of text and code
 
 Key Advantages:
 • Ultra-long context windows (up to 1M tokens) for comprehensive codebase analysis
-• Strong Chinese and English language support for multilingual penetration testing
-• Cost-effective for document-heavy security assessments and threat intelligence analysis
+• Strong Chinese and English language support for multilingual collection
+• Cost-effective for document-heavy collection and keyword analysis
 • Excellent at understanding complex system architectures and long-form technical documentation
 
 Alternative API Endpoints:
@@ -668,14 +668,14 @@ LiteLLM Integration:
 • Enables model prefix (e.g., moonshot/kimi-k2.6) without modifying config.yml
 • Optional for direct Kimi API usage
 
-Best for: Large codebase analysis, document-heavy assessments, teams needing extended context for security research
+Best for: Large codebase analysis, document-heavy assessments, teams needing extended context for research-heavy campaigns
 Cost: Competitive pricing with excellent value for long-context use cases
 
 Setup: Get your API key from https://platform.moonshot.ai/`
 
 	LLMFormQwenHelp = `Qwen from Alibaba Cloud Model Studio (DashScope) provides powerful multilingual models with multimodal capabilities.
 
-Default PentAGI Models:
+Default CrawlAGI Models:
 • Qwen-Turbo: Fastest lightweight model for high-frequency tasks and real-time response scenarios
 • Qwen-Plus: Balanced performance model for general dialogue, code generation, and tool calling
 • Qwen-Max: Flagship reasoning model with strong instruction following and complex task handling
@@ -683,7 +683,7 @@ Default PentAGI Models:
 
 Key Advantages:
 • Strong multilingual support (Chinese, English, and multiple other languages)
-• Multimodal capabilities with Qwen-VL for visual security analysis
+• Multimodal capabilities with Qwen-VL for visual page analysis
 • Alibaba Cloud integration for enterprise deployments
 • DashScope ecosystem with additional AI services and tools
 • Qwen2.5, Qwen3, and QwQ model families with various sizes and specializations
@@ -698,14 +698,14 @@ LiteLLM Integration:
 • Enables model prefix (e.g., dashscope/qwen-plus) without modifying config.yml
 • Optional for direct Qwen API usage
 
-Best for: Teams operating in Asian markets, multilingual security testing, visual analysis with Qwen-VL, Alibaba Cloud ecosystem integration
+Best for: Teams operating in Asian markets, multilingual collection, visual analysis with Qwen-VL, Alibaba Cloud ecosystem integration
 Cost: Competitive pricing with flexible tiers for different use cases
 
 Setup: Get your API key from https://dashscope.console.aliyun.com/`
 
 	LLMFormMiniMaxHelp = `MiniMax provides the M-series of agentic models with very large context windows, accessible through an OpenAI-compatible API.
 
-Default PentAGI Models:
+Default CrawlAGI Models:
 • MiniMax-M3: Latest flagship model (~1M token context) for agentic reasoning, tool use, coding, and long-context tasks
 • MiniMax-M2.7: Previous-generation model with strong reasoning and coding capabilities
 • MiniMax-M2.7-highspeed: Low-latency variant of M2.7 for fast response scenarios
@@ -723,14 +723,14 @@ LiteLLM Integration:
 • Enables model prefix (e.g., minimax/MiniMax-M3) without modifying config.yml
 • Optional for direct MiniMax API usage
 
-Best for: Agentic security workflows that benefit from very large context and reliable tool calling
+Best for: Agentic collection workflows that benefit from very large context and reliable tool calling
 Cost: Competitive per-token pricing across the M-series
 
 Setup: Get your API key from https://platform.minimax.io/`
 
 	LLMFormMistralHelp = `Mistral AI serves its models through an OpenAI-compatible chat API.
 
-Default PentAGI Models:
+Default CrawlAGI Models:
 • mistral-medium-latest: planning and advice
 • mistral-large-latest: primary and execution agents
 • mistral-small-latest: utility and read-heavy agents
@@ -747,7 +747,7 @@ Setup: Get your API key from https://console.mistral.ai/`
 
 	LLMFormXAIHelp = `xAI serves its Grok models through an OpenAI-compatible chat API.
 
-Default PentAGI Models:
+Default CrawlAGI Models:
 • grok-4.3: planning, the primary agent loop, code, and other tool-using agents
 • grok-4.20-0309-non-reasoning: simple output, JSON, reflection, and enrichment
 
@@ -781,11 +781,11 @@ Key Advantages:
 • Unlimited flexibility: Use any OpenAI-compatible endpoint or service
 • Cost optimization: Choose providers with competitive pricing or deploy models on your own infrastructure
 • Vendor independence: Avoid lock-in with ability to switch between providers and models seamlessly
-• Custom fine-tuning: Deploy specialized models trained on your security testing scenarios
+• Custom fine-tuning: Deploy specialized models trained on your collection scenarios
 
 Best for: Teams with specific model requirements, cost optimization needs, or existing LLM infrastructure
 LiteLLM Integration: Set LLM_SERVER_PROVIDER to match your provider name (e.g., "openrouter", "moonshot") to use the same config files with both direct API access and LiteLLM proxy
-Examples available: Pre-configured setups for major providers in /opt/pentagi/conf/ directory inside the container`
+Examples available: Pre-configured setups for major providers in /opt/crawlagi/conf/ directory inside the container`
 )
 
 // LLM Provider Form field labels and descriptions
@@ -828,7 +828,7 @@ const (
 
 	// Anthropic authentication mode (API key vs federated / enterprise)
 	LLMAnthropicAuthModeTitle       = "Authentication"
-	LLMAnthropicAuthModeDesc        = "Choose how PentAGI authenticates to Anthropic"
+	LLMAnthropicAuthModeDesc        = "Choose how CrawlAGI authenticates to Anthropic"
 	LLMAnthropicAuthModeAPIKey      = "API Key"
 	LLMAnthropicAuthModeFederated   = "Federated (Enterprise)"
 	LLMFormFieldAnthropicOrgID      = "Organization ID"
@@ -851,18 +851,18 @@ const (
 	LLMProviderFormDescription = "Configure your Large Language Model provider settings"
 	LLMProviderFormName        = "LLM Provider %s"
 	LLMProviderFormOverview    = `Agent Role Assignment:
-• Primary Agent & Pentester: Use reasoning models (o3, grok-4, claude-sonnet-4, gemini-2.5-pro) for complex vulnerability analysis
+• Primary Agent & Crawler: Use reasoning models (o3, grok-4, claude-sonnet-4, gemini-2.5-pro) for campaign planning and complex extraction
 • Assistant & Adviser: Advanced models (o4-mini, claude-sonnet-4) for strategic planning and recommendations
-• Coder & Installer: Precision models (gpt-4.1, claude-sonnet-4) for exploit development and system configuration
-• Searcher & Enricher: Fast models (gpt-4.1-mini, claude-3.5-haiku, gemini-2.0-flash-lite) for information gathering
+• Coder & Installer: Precision models (gpt-4.1, claude-sonnet-4) for parsing scripts and system configuration
+• Searcher & Enricher: Fast models (gpt-4.1-mini, claude-3.5-haiku, gemini-2.0-flash-lite) for source discovery
 • Simple tasks: Lightweight models for JSON parsing and basic operations
 
 Performance Considerations:
 • Reasoning models provide step-by-step analysis but are slower and more expensive
 • Standard models offer faster responses suitable for high-frequency agent interactions
-• Each agent type uses provider-specific model configurations optimized for security testing workflows
+• Each agent type uses provider-specific model configurations optimized for collection workflows
 
-Your configuration will determine which models each agent uses for different penetration testing scenarios.`
+Your configuration will determine which models each agent uses for different collection scenarios.`
 )
 
 // Monitoring Screen
@@ -951,7 +951,7 @@ Best for: Teams wanting data privacy, custom configurations, or no external depe
 
 Default admin access:
 • Web UI: http://localhost:4000
-• Login: admin@pentagi.com
+• Login: admin@crawlagi.com
 • Password: password (change required)`
 	MonitoringLangfuseExternalHelp = `External connects to cloud.langfuse.com or your existing Langfuse server:
 
@@ -1100,7 +1100,7 @@ Best for: Teams using existing Graphiti deployments or cloud services.`
 • Flow-scoped graph recall
 • Advanced contextual search
 
-PentAGI continues using its primary vector memory when Graphiti is disabled.`
+CrawlAGI continues using its primary vector memory when Graphiti is disabled.`
 )
 
 // Observability Integration constants
@@ -1115,7 +1115,7 @@ const (
 • Loki for log aggregation
 • OpenTelemetry for data collection
 
-Monitor PentAGI performance and system health.`
+Monitor CrawlAGI performance and system health.`
 
 	// Deployment types
 	MonitoringObservabilityEmbedded = "Embedded Stack"
@@ -1370,7 +1370,7 @@ const (
 Each tool can be enabled and configured according to your requirements.
 
 Available settings:
-• Human-in-the-loop - Enable user interaction during testing
+• Human-in-the-loop - Enable user interaction during collection
 • AI Agents Settings - Configure global behavior for AI agents
 • Search Engines - Configure external search providers
 • Scraper - Web content extraction and analysis
@@ -1381,9 +1381,9 @@ Available settings:
 // Server Settings screen strings
 const (
 	ServerSettingsFormTitle       = "Server Settings"
-	ServerSettingsFormDescription = "Configure PentAGI server network access and public routing"
+	ServerSettingsFormDescription = "Configure CrawlAGI server network access and public routing"
 	ServerSettingsFormName        = "Server Settings"
-	ServerSettingsFormOverview    = `• Network binding - control which interface and port PentAGI listens on
+	ServerSettingsFormOverview    = `• Network binding - control which interface and port CrawlAGI listens on
 • Public URL - external address and optional base path used in redirects
 • CORS - allowed origins for browser access
 • Proxy - HTTP/HTTPS proxy for outbound traffic to LLM/search providers
@@ -1392,7 +1392,7 @@ const (
 
 	// Field labels and descriptions
 	ServerSettingsLicenseKey     = "License Key"
-	ServerSettingsLicenseKeyDesc = "PentAGI License Key in format of XXXX-XXXX-XXXX-XXXX"
+	ServerSettingsLicenseKeyDesc = "CrawlAGI License Key in format of XXXX-XXXX-XXXX-XXXX"
 
 	ServerSettingsUpdateStrategy = "Update Strategy"
 	// The three values are spelled out because the field is free text: the
@@ -1403,10 +1403,10 @@ const (
 		"released or not)"
 
 	ServerSettingsUpdateServerHost     = "Update Server Host"
-	ServerSettingsUpdateServerHostDesc = "PentAGI Cloud API endpoint as host[:port]; leave empty for update.pentagi.com"
+	ServerSettingsUpdateServerHostDesc = "CrawlAGI Cloud API endpoint as host[:port]; leave empty for update.crawlagi.local"
 
 	ServerSettingsSupportServerHost     = "Support Server Host"
-	ServerSettingsSupportServerHostDesc = "PentAGI Support API endpoint as host[:port]; leave empty for support.pentagi.com"
+	ServerSettingsSupportServerHostDesc = "CrawlAGI Support API endpoint as host[:port]; leave empty for support.crawlagi.local"
 
 	ToolsDockerInsideHost     = "Worker Docker Daemon Host"
 	ToolsDockerInsideHostDesc = "Daemon endpoint given to worker containers (e.g., tcp://dind:2376); empty keeps socket mounting"
@@ -1421,7 +1421,7 @@ const (
 
 It is injected into each sandbox as DOCKER_HOST, so the Docker CLI inside the container talks to this daemon.
 
-Setting it also STOPS the host socket from being auto-detected and bind-mounted into sandboxes: an agent then reaches only the daemon you designated, not the one running PentAGI itself. An explicitly configured Docker Socket still takes precedence and is mounted as before.
+Setting it also STOPS the host socket from being auto-detected and bind-mounted into sandboxes: an agent then reaches only the daemon you designated, not the one running CrawlAGI itself. An explicitly configured Docker Socket still takes precedence and is mounted as before.
 
 Leave empty to keep the historical behaviour (auto-detected socket mount).
 
@@ -1444,7 +1444,7 @@ IMPORTANT: this path is resolved on the WORKER NODE — the machine whose Docker
 
 Examples:
 • /etc/docker/certs
-• /opt/pentagi/docker/ssl`
+• /opt/crawlagi/docker/ssl`
 
 	ServerSettingsTenantID     = "Tenant ID"
 	ServerSettingsTenantIDDesc = "Optional namespace for multi-instance deployment on one host (e.g., acme, team_alpha)"
@@ -1456,10 +1456,10 @@ Examples:
 	ServerSettingsHostDesc = "Bind address used by Docker port mapping (e.g., 0.0.0.0 to expose on all interfaces)"
 
 	ServerSettingsPort     = "Server Port (Listen Port)"
-	ServerSettingsPortDesc = "External TCP port exposed by Docker for PentAGI web UI"
+	ServerSettingsPortDesc = "External TCP port exposed by Docker for CrawlAGI web UI"
 
 	ServerSettingsPublicURL     = "Public URL"
-	ServerSettingsPublicURLDesc = "Base public URL for redirects and links (supports base path, e.g., https://example.com/pentagi/)"
+	ServerSettingsPublicURLDesc = "Base public URL for redirects and links (supports base path, e.g., https://example.com/crawlagi/)"
 
 	ServerSettingsCORSOrigins     = "CORS Origins"
 	ServerSettingsCORSOriginsDesc = "Comma-separated list of allowed origins (e.g., https://localhost:8443,https://localhost)"
@@ -1481,7 +1481,7 @@ Examples:
 	ServerSettingsTerminalToolTimeoutDesc = "Default timeout in seconds for terminal commands (0 or negative = use 3-hour maximum)"
 
 	ServerSettingsExternalSSLCAPath     = "Custom CA Certificate Path"
-	ServerSettingsExternalSSLCAPathDesc = "Path inside container to custom root CA cert (e.g., /opt/pentagi/ssl/ca-bundle.pem)"
+	ServerSettingsExternalSSLCAPathDesc = "Path inside container to custom root CA cert (e.g., /opt/crawlagi/ssl/ca-bundle.pem)"
 
 	ServerSettingsExternalSSLInsecure     = "Skip SSL Verification"
 	ServerSettingsExternalSSLInsecureDesc = "Disable SSL/TLS certificate validation (use only for testing with self-signed certs)"
@@ -1522,15 +1522,15 @@ Examples:
 	ServerSettingsDatabaseSearchPathViaOptionsHint = "Search Path via Options"
 
 	// Help texts per-field
-	ServerSettingsGeneralHelp = `PentAGI exposes its web UI via Docker with configurable host and port.
+	ServerSettingsGeneralHelp = `CrawlAGI exposes its web UI via Docker with configurable host and port.
 
-Public URL must reflect how users reach the server. If using a subpath (e.g., /pentagi/), include it here. CORS controls browser access from specified origins. Proxy affects outbound traffic to LLM/search providers and other external services used by Tools.
+Public URL must reflect how users reach the server. If using a subpath (e.g., /crawlagi/), include it here. CORS controls browser access from specified origins. Proxy affects outbound traffic to LLM/search providers and other external services used by Tools.
 
 SSL directory allows providing custom certificates. When set, server will use server.crt and server.key from that directory. Data directory stores artifacts and working files for flows.`
 
-	ServerSettingsLicenseKeyHelp = `PentAGI License Key in format of XXXX-XXXX-XXXX-XXXX. It's used to communicate with PentAGI Cloud API.`
+	ServerSettingsLicenseKeyHelp = `CrawlAGI License Key in format of XXXX-XXXX-XXXX-XXXX. It's used to communicate with CrawlAGI Cloud API.`
 
-	ServerSettingsTenantIDHelp = `Optional identifier that namespaces PostgreSQL schema, data directory, Docker objects, Graphiti group ids, auth cookies and telemetry when several PentAGI instances share one host and the same backing services.
+	ServerSettingsTenantIDHelp = `Optional identifier that namespaces PostgreSQL schema, data directory, Docker objects, Graphiti group ids, auth cookies and telemetry when several CrawlAGI instances share one host and the same backing services.
 
 Leave empty for a single-instance deployment (default). When set, the value must match ^[a-z][a-z0-9_]{0,31}$ — lowercase letter first, then lowercase letters, digits or underscores, max 32 characters. Hyphens are not allowed.
 
@@ -1556,20 +1556,20 @@ Examples:
 • 127.0.0.1 — local-only access
 • 0.0.0.0 — expose on all interfaces`
 
-	ServerSettingsPortHelp = `External port for PentAGI UI. Must be available on the host. Example: 8443.`
+	ServerSettingsPortHelp = `External port for CrawlAGI UI. Must be available on the host. Example: 8443.`
 
 	ServerSettingsPublicURLHelp = `Set the public base URL used in redirects and links.
 
 Examples:
 • http://localhost:8443
 • https://example.com/
-• https://example.com/pentagi/ (with base path)`
+• https://example.com/crawlagi/ (with base path)`
 
 	ServerSettingsCORSOriginsHelp = `Comma-separated allowed origins for browser access.`
 
-	ServerSettingsTrustedProxiesHelp = `Comma-separated list of proxy IP addresses or CIDR ranges whose X-Forwarded-For / X-Real-IP headers PentAGI will trust when determining a client's real IP.
+	ServerSettingsTrustedProxiesHelp = `Comma-separated list of proxy IP addresses or CIDR ranges whose X-Forwarded-For / X-Real-IP headers CrawlAGI will trust when determining a client's real IP.
 
-Set this only when PentAGI sits behind a reverse proxy or load balancer you control. Leave empty to trust none. Example: 10.0.0.0/8,172.16.0.0/12`
+Set this only when CrawlAGI sits behind a reverse proxy or load balancer you control. Leave empty to trust none. Example: 10.0.0.0/8,172.16.0.0/12`
 
 	ServerSettingsProxyURLHelp = `HTTP or HTTPS proxy for every backend request to LLM, embedding and search providers, local endpoints included, and for update checks; the installer's own update and download calls use it too. Sandbox containers, the scraper, Graphiti and Docker API communication do not use it.`
 
@@ -1585,7 +1585,7 @@ Too low values may cause legitimate long-running requests to fail.`
 
 	ServerSettingsTerminalToolTimeoutHelp = `Default timeout in seconds applied when an agent requests timeout=0 or a negative timeout value.
 
-This affects commands executed through the isolated terminal container, including scanners and CLI-based utilities.
+This affects commands executed through the isolated terminal container, including fetch and parsing utilities.
 
 Default: 1200 seconds (20 minutes)
 Allowed range: 1–10800 seconds (up to 3 hours)
@@ -1594,11 +1594,11 @@ Explicit timeout values provided by the tool call override this default when the
 
 	ServerSettingsExternalSSLCAPathHelp = `Path to custom CA certificate file (PEM format) inside the container.
 
-Must point to /opt/pentagi/ssl/ directory, which is mounted from pentagi-ssl volume on the host.
+Must point to /opt/crawlagi/ssl/ directory, which is mounted from crawlagi-ssl volume on the host.
 
 Examples:
-• /opt/pentagi/ssl/ca-bundle.pem
-• /opt/pentagi/ssl/corporate-ca.pem
+• /opt/crawlagi/ssl/ca-bundle.pem
+• /opt/crawlagi/ssl/corporate-ca.pem
 
 File can contain multiple root and intermediate certificates.`
 
@@ -1610,7 +1610,7 @@ When enabled, all certificate validation is bypassed, making connections vulnera
 
 	ServerSettingsSSLDirHelp = `Path to directory with server.crt and server.key in PEM format. server.crt may include fullchain. Overrides default generated certificate behavior.`
 
-	ServerSettingsDataDirHelp = `Host directory for persistent data. PentAGI stores agent artifacts under flow-N subdirectories, which map to /work inside worker containers.`
+	ServerSettingsDataDirHelp = `Host directory for persistent data. CrawlAGI stores agent artifacts under flow-N subdirectories, which map to /work inside worker containers.`
 
 	ServerSettingsCookieSigningSaltHelp = `Secret salt used to sign cookies. Keep it private.`
 
@@ -1635,7 +1635,7 @@ const (
 	ToolsAIAgentsSettingsFormTitle       = "AI Agents Settings"
 	ToolsAIAgentsSettingsFormDescription = "Configure global behavior for AI agents"
 	ToolsAIAgentsSettingsFormName        = "AI Agents Settings"
-	ToolsAIAgentsSettingsFormOverview    = `This section configures global behavior of AI agents across PentAGI.
+	ToolsAIAgentsSettingsFormOverview    = `This section configures global behavior of AI agents across CrawlAGI.
 
 Basic Settings:
 • Enable User Interaction: allow agents to request user input when needed
@@ -1647,7 +1647,7 @@ Execution Monitoring (⚠️  BETA):
 • Total Tool Call Threshold: total tool calls before mentor review
 
 Tool Call Limits:
-• Max Tool Calls (General Agents): prevent runaway executions for Assistant, Primary Agent, Pentester, Coder, Installer
+• Max Tool Calls (General Agents): prevent runaway executions for Assistant, Primary Agent, Crawler, Coder, Installer
 • Max Tool Calls (Limited Agents): prevent runaway executions for Searcher, Enricher, Memorist, etc.
 
 Task Planning (⚠️  BETA):
@@ -1667,7 +1667,7 @@ Task Planning (⚠️  BETA):
 	ToolsAIAgentsSettingTotalToolLimit          = "Total Tool Call Threshold"
 	ToolsAIAgentsSettingTotalToolLimitDesc      = "Total tool calls before mentor review"
 	ToolsAIAgentsSettingMaxGeneralToolCalls     = "Max Tool Calls (General Agents)"
-	ToolsAIAgentsSettingMaxGeneralToolCallsDesc = "Maximum tool calls for Assistant, Primary Agent, Pentester, Coder, Installer"
+	ToolsAIAgentsSettingMaxGeneralToolCallsDesc = "Maximum tool calls for Assistant, Primary Agent, Crawler, Coder, Installer"
 	ToolsAIAgentsSettingMaxLimitedToolCalls     = "Max Tool Calls (Limited Agents)"
 	ToolsAIAgentsSettingMaxLimitedToolCallsDesc = "Maximum tool calls for Searcher, Enricher, Memorist, etc."
 	ToolsAIAgentsSettingTaskPlanning            = "Enable Task Planning (beta)"
@@ -1707,11 +1707,11 @@ Note: Changes require service restart.`
 // Search Engines screen strings
 const (
 	ToolsSearchEnginesFormTitle       = "Search Engines Configuration"
-	ToolsSearchEnginesFormDescription = "Configure search engines for AI agents to gather intelligence during testing"
+	ToolsSearchEnginesFormDescription = "Configure search engines the agents use to find sources and candidate keywords during a campaign"
 	ToolsSearchEnginesFormName        = "Search Engines"
 	ToolsSearchEnginesFormOverview    = `Available search engines:
 • DuckDuckGo - Free search engine (no API key required)
-• Sploitus - Security exploits and vulnerabilities database (no API key required)
+• Sploitus - Security advisory index (no API key required)
 • Perplexity - AI-powered search with reasoning
 • Tavily - Search API for AI applications
 • Firecrawl - Web search with full-page scraping (self-hosting supported)
@@ -1736,7 +1736,7 @@ Get API keys from:
 	ToolsSearchEnginesDuckDuckGoTimeRange      = "DuckDuckGo Time Range"
 	ToolsSearchEnginesDuckDuckGoTimeRangeDesc  = "DuckDuckGo time range (d: day, w: week, m: month, y: year)"
 	ToolsSearchEnginesSploitus                 = "Sploitus Search"
-	ToolsSearchEnginesSploitusDesc             = "Enable Sploitus search for exploits and vulnerabilities (no API key required)"
+	ToolsSearchEnginesSploitusDesc             = "Enable Sploitus search (no API key required)"
 	ToolsSearchEnginesPerplexityKey            = "Perplexity API Key"
 	ToolsSearchEnginesPerplexityKeyDesc        = "API key for Perplexity AI search"
 	ToolsSearchEnginesPerplexityTimeout        = "Perplexity Timeout"
@@ -1829,30 +1829,30 @@ const (
 	ToolsDockerFormTitle       = "Docker Environment Configuration"
 	ToolsDockerFormDescription = "Configure Docker environment for worker containers"
 	ToolsDockerFormName        = "Docker Environment"
-	ToolsDockerFormOverview    = `• Worker Isolation - Containers provide security boundaries for tasks
-• Network Capabilities - Enable privileged network operations for pentesting
+	ToolsDockerFormOverview    = `• Worker Isolation - Containers provide boundaries between tasks
+• Network Capabilities - Enable privileged network operations for collection
 • Container Management - Control how workers access Docker daemon
 • Storage Configuration - Define workspace and artifact storage
 • Image Selection - Set default images for different task types
 
-Critical for penetration testing workflows requiring network scanning, custom tools, and secure task isolation.`
+Critical for collection campaigns that need parsing tools, outbound network access and task isolation.`
 
 	// General help text
 	ToolsDockerGeneralHelp = `Each AI agent task runs in an isolated Docker container with two ports allocated per flow from the 2000-port window that starts at DOCKER_PORTS_BASE (28000-29999 by default). Worker containers are created on-demand from default images or agent-selected ones.
 
-Basic setup requires enabling capabilities: Docker Access allows spawning additional containers for specialized tools, while Network Admin grants low-level network permissions essential for scanning tools like nmap.
+Basic setup requires enabling capabilities: Docker Access allows spawning additional containers for specialized tools, while Network Admin grants low-level network permissions some non-HTTP tooling needs.
 
 Storage operates via Docker volumes by default, or host directories when Work Directory is specified. Connection settings control the Docker daemon location - local socket for standard setups, or remote TCP with TLS for distributed environments.
 
-Default images serve as fallbacks: general tasks use standard images, while security testing defaults to pentesting-focused containers. Public IP enables reverse shell attacks by providing workers with a reachable address for target callbacks. Usually it's a local interface address of the host machine with Docker daemon running for the workers containers.
+Default images serve as fallbacks: general tasks use standard images, while collection tasks default to the collection toolbox image. Public IP is the host address the per-flow worker ports are published on, so a worker is reachable there from outside the host. Usually it's a local interface address of the host machine with Docker daemon running for the workers containers.
 
-Configuration combines based on scenario: enable both capabilities for full pentesting, use Work Directory for persistent artifacts, or configure remote connection for isolated Docker environments.`
+Configuration combines based on scenario: enable both capabilities for tasks that need them, use Work Directory for persistent artifacts, or configure remote connection for isolated Docker environments.`
 
 	// Container capabilities
 	ToolsDockerInside       = "Docker Access"
 	ToolsDockerInsideDesc   = "Allow workers to manage Docker containers"
 	ToolsDockerNetAdmin     = "Network Admin"
-	ToolsDockerNetAdminDesc = "Grant NET_ADMIN capability for network scanning tools like nmap"
+	ToolsDockerNetAdminDesc = "Grant NET_ADMIN capability for tooling that needs raw sockets or interface control"
 
 	// Connection settings
 	ToolsDockerSocket       = "Docker Socket"
@@ -1860,7 +1860,7 @@ Configuration combines based on scenario: enable both capabilities for full pent
 	ToolsDockerNetwork      = "Docker Network"
 	ToolsDockerNetworkDesc  = "Custom network name for worker containers, or 'host' for direct host network access"
 	ToolsDockerPublicIP     = "Public IP Address"
-	ToolsDockerPublicIPDesc = "Public IP for reverse connections in OOB attacks"
+	ToolsDockerPublicIPDesc = "Public IP the per-flow worker ports are published on"
 
 	// Storage configuration
 	ToolsDockerWorkDir     = "Work Directory"
@@ -1869,12 +1869,12 @@ Configuration combines based on scenario: enable both capabilities for full pent
 	// Default images
 	ToolsDockerDefaultImage               = "Default Image"
 	ToolsDockerDefaultImageDesc           = "Default Docker image for general tasks"
-	ToolsDockerDefaultImageForPentest     = "Pentesting Image"
-	ToolsDockerDefaultImageForPentestDesc = "Default Docker image for security testing tasks"
+	ToolsDockerDefaultImageForPentest     = "Collection Toolbox Image"
+	ToolsDockerDefaultImageForPentestDesc = "Default Docker image for collection tasks"
 	ToolsDockerDefaultImageForTest        = "Sandbox Self-Test Image"
 	ToolsDockerDefaultImageForTestDesc    = "Small image the startup sandbox isolation check runs in"
 	ToolsDockerImageSelectionMode         = "Image Selection Mode"
-	ToolsDockerImageSelectionModeDesc     = "How the worker image is chosen: 'llm' (agent picks) or 'fixed' (always the pentest image)"
+	ToolsDockerImageSelectionModeDesc     = "How the worker image is chosen: 'llm' (agent picks) or 'fixed' (always the collection toolbox image)"
 	ToolsDockerAllowedImages              = "Allowed Images"
 	ToolsDockerAllowedImagesDesc          = "Comma-separated allow-list the agent may pick from (empty: any image)"
 	ToolsDockerInsidePolicyTests          = "Sandbox Isolation Self-Test"
@@ -1891,17 +1891,17 @@ Configuration combines based on scenario: enable both capabilities for full pent
 	// Help content for specific configurations
 	ToolsDockerInsideHelp = `Docker Access enables workers to spawn additional containers for specialized tools and environments. Required when tasks need custom software not available in default images.
 
-When enabled, workers can pull and run any Docker image, providing maximum flexibility for complex testing scenarios.`
+When enabled, workers can pull and run any Docker image, providing maximum flexibility for complex collection scenarios.`
 
-	ToolsDockerNetAdminHelp = `Network Admin capability allows workers to perform low-level network operations essential for penetration testing.
+	ToolsDockerNetAdminHelp = `Network Admin capability allows workers to perform low-level network operations that ordinary container networking blocks.
 
 Required for:
-• Network scanning with nmap, masscan
+• Raw socket operations
 • Custom packet crafting
 • Network interface manipulation
-• Raw socket operations
+• Diagnostics that need the direct network stack
 
-Critical for comprehensive security assessments.`
+Not required for HTTP collection: the crawler and scraper reach the web over the normal bridge network.`
 
 	ToolsDockerSocketHelp = `Docker Socket path defines how workers access the Docker daemon. Use only file path to the socket file. Used with Docker Access to enable container management.
 
@@ -1923,18 +1923,18 @@ Host Mode (value: 'host'):
 • Direct access to host network interfaces
 • No port forwarding - ports bind directly to host
 • Required for raw packet manipulation
-• Advanced network testing capabilities
+• Advanced network operations
 • Lower isolation - use with caution
 
 Examples:
-• 'pentagi-network' - creates isolated bridge network
+• 'crawlagi-network' - creates isolated bridge network
 • 'host' - enables direct host network access
 
-Security Note: Host network mode reduces container isolation. Only use when necessary for advanced penetration testing tasks requiring direct network stack access.`
+Note: Host network mode reduces container isolation. Only use it for tasks that genuinely need the direct network stack.`
 
-	ToolsDockerPublicIPHelp = `Public IP Address enables out-of-band (OOB) attack techniques by providing workers with a reachable address for reverse connections.
+	ToolsDockerPublicIPHelp = `Public IP Address is the host address the per-flow worker ports are published on.
 
-Each flow's worker gets two ports from the 2000-port window that starts at DOCKER_PORTS_BASE (28000-29999 by default), published on this IP for receiving callbacks from exploited targets. The default 0.0.0.0 publishes them on every interface of the host.
+Each flow's worker gets two ports from the 2000-port window that starts at DOCKER_PORTS_BASE (28000-29999 by default), published on this IP so the worker is reachable there from outside the host. The default 0.0.0.0 publishes them on every interface of the host.
 
 By default agents will try to get public address from the services api.ipify.org, ipinfo.io/ip or ifconfig.me.`
 
@@ -1954,26 +1954,26 @@ Example: /path/to/workdir/`
 
 Should contain basic utilities and tools for general-purpose tasks. Default: debian:latest`
 
-	ToolsDockerDefaultImageForPentestHelp = `Pentesting Image serves as default for security testing tasks. Should include comprehensive security tools and utilities.
+	ToolsDockerDefaultImageForPentestHelp = `Collection Toolbox Image is the image every collection task runs in unless the agent picks another one. It carries the Python, Node and CLI toolchain the crawler, coder and installer expect.
 
-Recommended images include Kali Linux, Parrot Security, or custom security-focused containers. Default: vxcontrol/kali-linux`
+The shipped toolbox image already provides that toolchain; a custom image works if it provides an equivalent. Default: crawlagi/toolbox:latest`
 
 	ToolsDockerDefaultImageForTestHelp = `Sandbox Self-Test Image is the small image the startup isolation check runs in and pulls into the sandbox to prove an agent could. Kept small because the check pays for it on every start.
 
-Only used when Docker Access and its Isolation Self-Test are enabled. Default: vxcontrol/kali-linux:test`
+Only used when Docker Access and its Isolation Self-Test are enabled. Default: crawlagi/toolbox:latest`
 
 	ToolsDockerImageSelectionModeHelp = `Image Selection Mode controls how a worker's container image is chosen.
 
 • llm — the agent picks the image for each task (default)
-• fixed — always use the Pentesting Image, skipping the model's choice
+• fixed — always use the Collection Toolbox Image, skipping the model's choice
 
 Use 'fixed' to pin every worker to one vetted image.`
 
-	ToolsDockerAllowedImagesHelp = `Allowed Images is a comma-separated allow-list the agent may pick from when Image Selection Mode is 'llm'. A choice outside the list falls back to the Pentesting Image.
+	ToolsDockerAllowedImagesHelp = `Allowed Images is a comma-separated allow-list the agent may pick from when Image Selection Mode is 'llm'. A choice outside the list falls back to the Collection Toolbox Image.
 
-Leave empty to allow any image. Example: debian:latest,vxcontrol/kali-linux`
+Leave empty to allow any image. Example: debian:latest,crawlagi/toolbox:latest`
 
-	ToolsDockerInsidePolicyTestsHelp = `Sandbox Isolation Self-Test checks at startup that the sandbox Docker daemon is separate from PentAGI's own and refuses host-escape requests, before any agent is given Docker access.
+	ToolsDockerInsidePolicyTestsHelp = `Sandbox Isolation Self-Test checks at startup that the sandbox Docker daemon is separate from CrawlAGI's own and refuses host-escape requests, before any agent is given Docker access.
 
 Only meaningful when Docker Access is enabled. Recommended on any deployment where agents reach a Docker daemon.`
 
@@ -2087,11 +2087,11 @@ Choose carefully as changing providers requires reindexing all stored data.`
 	EmbedderProviderIDVoyageAI    = "voyageai"
 	EmbedderProviderIDDisabled    = "none"
 
-	EmbedderHelpGeneral = `Embeddings convert text into vectors for semantic search and knowledge storage. This enables PentAGI to understand meaning rather than just keywords, making search results more relevant and intelligent.
+	EmbedderHelpGeneral = `Embeddings convert text into vectors for semantic search and knowledge storage. This enables CrawlAGI to understand meaning rather than just keywords, making search results more relevant and intelligent.
 
 Key benefits:
 • Find documents by meaning, not exact words
-• Build a smart knowledge base from pentesting results
+• Build a smart knowledge base from collected pages and extracted keywords
 • Enable AI agents to locate relevant information quickly
 • Support advanced reasoning with contextual data
 
@@ -2213,7 +2213,7 @@ const (
 	ApplyChangesFormDescription = "Review and apply your configuration changes"
 
 	// Apply Changes overview and help
-	ApplyChangesFormOverview = `This screen allows you to review all pending configuration changes and apply them to your PentAGI installation.
+	ApplyChangesFormOverview = `This screen allows you to review all pending configuration changes and apply them to your CrawlAGI installation.
 
 When you apply changes, the system will:
 • Save all modified environment variables to the .env file
@@ -2235,17 +2235,17 @@ When you apply changes, the system will:
 	ApplyChangesNoChanges = "No configuration changes are pending"
 
 	// Apply Changes installation status
-	ApplyChangesInstallNotFound = `PentAGI is not currently installed on this system.
+	ApplyChangesInstallNotFound = `CrawlAGI is not currently installed on this system.
 
 The following actions will be performed:
 • Docker environment setup and validation
 • Creation of docker-compose.yml file
-• Installation and startup of PentAGI core services`
+• Installation and startup of CrawlAGI core services`
 
 	ApplyChangesInstallFoundLangfuse      = `• Installation of Langfuse observability stack (docker-compose-langfuse.yml)`
 	ApplyChangesInstallFoundObservability = `• Installation of comprehensive observability stack with Grafana, VictoriaMetrics, and Jaeger (docker-compose-observability.yml)`
 
-	ApplyChangesUpdateFound = `PentAGI is currently installed on this system.
+	ApplyChangesUpdateFound = `CrawlAGI is currently installed on this system.
 
 The following actions will be performed:
 • Update environment variables in .env file
@@ -2290,9 +2290,9 @@ const (
 // Maintenance Screen constants
 const (
 	MaintenanceTitle       = "System Maintenance"
-	MaintenanceDescription = "Manage PentAGI services and perform maintenance operations"
+	MaintenanceDescription = "Manage CrawlAGI services and perform maintenance operations"
 	MaintenanceName        = "Maintenance"
-	MaintenanceOverview    = `Perform system maintenance operations for PentAGI.
+	MaintenanceOverview    = `Perform system maintenance operations for CrawlAGI.
 
 Available operations depend on the current system state and will only be shown when applicable.
 
@@ -2305,38 +2305,38 @@ Operations include:
 Each operation will provide real-time status updates and confirmation when required.`
 
 	// Maintenance menu items
-	MaintenanceStartPentagi            = "Start PentAGI"
-	MaintenanceStartPentagiDesc        = "Start all configured PentAGI services"
-	MaintenanceStopPentagi             = "Stop PentAGI"
-	MaintenanceStopPentagiDesc         = "Stop all running PentAGI services"
-	MaintenanceRestartPentagi          = "Restart PentAGI"
-	MaintenanceRestartPentagiDesc      = "Restart all PentAGI services"
+	MaintenanceStartCrawlagi            = "Start CrawlAGI"
+	MaintenanceStartCrawlagiDesc        = "Start all configured CrawlAGI services"
+	MaintenanceStopCrawlagi             = "Stop CrawlAGI"
+	MaintenanceStopCrawlagiDesc         = "Stop all running CrawlAGI services"
+	MaintenanceRestartCrawlagi          = "Restart CrawlAGI"
+	MaintenanceRestartCrawlagiDesc      = "Restart all CrawlAGI services"
 	MaintenanceDownloadWorkerImage     = "Download Worker Image"
-	MaintenanceDownloadWorkerImageDesc = "Download pentesting container image for worker tasks"
+	MaintenanceDownloadWorkerImageDesc = "Download the collection toolbox image for worker tasks"
 	MaintenanceUpdateWorkerImage       = "Update Worker Image"
-	MaintenanceUpdateWorkerImageDesc   = "Update pentesting container image to latest version"
-	MaintenanceUpdatePentagi           = "Update PentAGI"
-	MaintenanceUpdatePentagiDesc       = "Update PentAGI to the latest version"
+	MaintenanceUpdateWorkerImageDesc   = "Update the collection toolbox image to latest version"
+	MaintenanceUpdateCrawlagi           = "Update CrawlAGI"
+	MaintenanceUpdateCrawlagiDesc       = "Update CrawlAGI to the latest version"
 	MaintenanceUpdateInstaller         = "Update Installer"
 	MaintenanceUpdateInstallerDesc     = "Download and verify the latest installer build"
 	MaintenanceFactoryReset            = "Factory Reset"
-	MaintenanceFactoryResetDesc        = "Reset PentAGI to factory defaults"
-	MaintenanceRemovePentagi           = "Remove PentAGI"
-	MaintenanceRemovePentagiDesc       = "Remove PentAGI containers but keep data"
-	MaintenancePurgePentagi            = "Purge PentAGI"
-	MaintenancePurgePentagiDesc        = "Completely remove PentAGI including all data"
+	MaintenanceFactoryResetDesc        = "Reset CrawlAGI to factory defaults"
+	MaintenanceRemoveCrawlagi           = "Remove CrawlAGI"
+	MaintenanceRemoveCrawlagiDesc       = "Remove CrawlAGI containers but keep data"
+	MaintenancePurgeCrawlagi            = "Purge CrawlAGI"
+	MaintenancePurgeCrawlagiDesc        = "Completely remove CrawlAGI including all data"
 	MaintenanceResetPassword           = "Reset Admin Password"
-	MaintenanceResetPasswordDesc       = "Reset the administrator password for PentAGI"
+	MaintenanceResetPasswordDesc       = "Reset the administrator password for CrawlAGI"
 )
 
 // Reset Password Screen constants
 const (
 	ResetPasswordFormTitle       = "Reset Admin Password"
-	ResetPasswordFormDescription = "Reset the administrator password for PentAGI"
+	ResetPasswordFormDescription = "Reset the administrator password for CrawlAGI"
 	ResetPasswordFormName        = "Reset Password"
-	ResetPasswordFormOverview    = `Reset the password for the default administrator account (admin@pentagi.com).
+	ResetPasswordFormOverview    = `Reset the password for the default administrator account (admin@crawlagi.com).
 
-This operation requires PentAGI to be running and will update the password in the PostgreSQL database.
+This operation requires CrawlAGI to be running and will update the password in the PostgreSQL database.
 
 Enter your new password twice to confirm and press Enter to apply the change.
 
@@ -2351,7 +2351,7 @@ Password requirements:
 	ResetPasswordConfirmPasswordDesc = "Re-enter the new password to confirm"
 
 	// Status messages
-	ResetPasswordNotAvailable = "PentAGI must be running to reset password"
+	ResetPasswordNotAvailable = "CrawlAGI must be running to reset password"
 	ResetPasswordAvailable    = "Password reset is available"
 	ResetPasswordInProgress   = "Resetting password..."
 	ResetPasswordSuccess      = "Password has been successfully reset"
@@ -2364,12 +2364,12 @@ Password requirements:
 	ResetPasswordErrorMismatch      = "Passwords do not match"
 
 	// Help content
-	ResetPasswordHelpContent = `Reset the administrator password for accessing PentAGI.
+	ResetPasswordHelpContent = `Reset the administrator password for accessing CrawlAGI.
 
 This operation:
-• Updates the password for admin@pentagi.com account
+• Updates the password for admin@crawlagi.com account
 • Sets the user status to 'active'
-• Requires PentAGI database to be accessible
+• Requires CrawlAGI database to be accessible
 • Does not affect other user accounts
 
 The password change takes effect immediately after successful completion.
@@ -2409,7 +2409,7 @@ const (
 	ProcessorOperationResetting   = "Resetting to factory defaults..."
 	ProcessorOperationRemoving    = "Removing containers..."
 	ProcessorOperationPurging     = "Purging all data..."
-	ProcessorOperationInstalling  = "Installing PentAGI services..."
+	ProcessorOperationInstalling  = "Installing CrawlAGI services..."
 
 	// Help text templates
 	ProcessorOperationHelpTitle           = "%s Operation"
@@ -2417,8 +2417,8 @@ const (
 	ProcessorOperationHelpContentDownload = "This operation will download %s components."
 	ProcessorOperationHelpContentUpdate   = "This operation will update %s components."
 	// Generic title/description/builders for dynamic operations
-	OperationTitleInstallPentagi    = "Install PentAGI"
-	OperationDescInstallPentagi     = "Install and configure PentAGI services"
+	OperationTitleInstallCrawlagi    = "Install CrawlAGI"
+	OperationDescInstallCrawlagi     = "Install and configure CrawlAGI services"
 	OperationTitleDownload          = "Download %s"
 	OperationDescDownloadComponents = "Download %s components"
 	OperationTitleUpdate            = "Update %s"
@@ -2433,7 +2433,7 @@ const (
 
 // Operation-specific help texts
 const (
-	ProcessorHelpInstallPentagi = `This will:
+	ProcessorHelpInstallCrawlagi = `This will:
 • Deploy Docker containers for selected services
 • Configure networking and volumes
 • Start all enabled services
@@ -2441,42 +2441,42 @@ const (
 
 Installation will use your current configuration settings.`
 
-	ProcessorHelpStartPentagi = `This will:
-• Core PentAGI API and web interface
+	ProcessorHelpStartCrawlagi = `This will:
+• Core CrawlAGI API and web interface
 • Configured Langfuse analytics (if enabled)
 • Observability stack (if enabled)
 
 Services will be started in the correct dependency order.`
 
-	ProcessorHelpStopPentagi = `This will:
+	ProcessorHelpStopCrawlagi = `This will:
 • Gracefully shutdown containers
 • Preserve all data and configurations
 • Network connections will be closed
 
 You can restart services later without losing any data.`
 
-	ProcessorHelpRestartPentagi = `This will:
+	ProcessorHelpRestartCrawlagi = `This will:
 • Stop running containers
 • Apply any configuration changes
 • Start services with fresh state
 
 Useful after configuration updates or to resolve issues.`
 
-	ProcessorHelpDownloadWorkerImage = `This large image (6GB+) contains:
-• Kali Linux tools and utilities
-• Security testing frameworks
-• Network analysis software
+	ProcessorHelpDownloadWorkerImage = `This image carries the collection toolchain:
+• Python 3 with requests, httpx, beautifulsoup4, lxml and trafilatura
+• pandas, openpyxl, PyYAML and jieba for keyword work
+• curl, wget, jq, git, ripgrep, pup, tidy, sqlite3 and Node.js
 
-Required for pentesting operations.`
+Required for collection tasks.`
 
 	ProcessorHelpUpdateWorkerImage = `This will:
-• Pull the latest pentesting image
-• Update security tools and frameworks
+• Pull the latest collection toolbox image
+• Update the bundled Python, Node and CLI toolchain
 • Preserve existing worker containers
 
-Note: This is a large download (6GB+).`
+Note: This is a large download.`
 
-	ProcessorHelpUpdatePentagi = `This will:
+	ProcessorHelpUpdateCrawlagi = `This will:
 • Download latest container images
 • Perform rolling update of services
 • Preserve all data and configurations
@@ -2491,7 +2491,7 @@ Services will be briefly unavailable during update.`
 
 This action cannot be undone!`
 
-	ProcessorHelpRemovePentagi = `This will:
+	ProcessorHelpRemoveCrawlagi = `This will:
 • Stop and remove all containers
 • Remove Docker networks
 • Preserve volumes and data
@@ -2499,7 +2499,7 @@ This action cannot be undone!`
 
 You can reinstall later without losing data.`
 
-	ProcessorHelpPurgePentagi = `⚠️  WARNING: This will permanently delete:
+	ProcessorHelpPurgeCrawlagi = `⚠️  WARNING: This will permanently delete:
 • All containers and images
 • All data volumes
 • All configuration files
@@ -2655,7 +2655,7 @@ const (
 	EnvDesc_DOCKER_PUBLIC_IP                 = "Docker Public IP"
 	EnvDesc_DOCKER_WORK_DIR                  = "Docker Work Directory"
 	EnvDesc_DOCKER_DEFAULT_IMAGE             = "Docker Default Image"
-	EnvDesc_DOCKER_DEFAULT_IMAGE_FOR_PENTEST = "Docker Pentest Image"
+	EnvDesc_DOCKER_DEFAULT_IMAGE_FOR_PENTEST = "Docker Collection Toolbox Image"
 	EnvDesc_DOCKER_DEFAULT_IMAGE_FOR_TEST    = "Docker Sandbox Self-Test Image"
 	EnvDesc_DOCKER_IMAGE_SELECTION_MODE      = "Docker Image Selection Mode"
 	EnvDesc_DOCKER_ALLOWED_IMAGES            = "Docker Allowed Images"
@@ -2667,15 +2667,15 @@ const (
 	EnvDesc_DOCKER_INSIDE_TLS_VERIFY         = "Worker Docker TLS Verify"
 	EnvDesc_DOCKER_INSIDE_CERT_PATH          = "Worker Docker Certificate Path"
 
-	EnvDesc_TENANT_ID                         = "PentAGI Tenant ID"
-	EnvDesc_LICENSE_KEY                       = "PentAGI License Key"
-	EnvDesc_PPROF_ADDR                        = "PentAGI pprof Listen Address"
-	EnvDesc_PENTAGI_LISTEN_IP                 = "PentAGI Server Host"
-	EnvDesc_PENTAGI_LISTEN_PORT               = "PentAGI Server Port"
-	EnvDesc_PUBLIC_URL                        = "PentAGI Public URL"
-	EnvDesc_CORS_ORIGINS                      = "PentAGI CORS Origins"
-	EnvDesc_TRUSTED_PROXIES                   = "PentAGI Trusted Proxies"
-	EnvDesc_COOKIE_SIGNING_SALT               = "PentAGI Cookie Signing Salt"
+	EnvDesc_TENANT_ID                         = "CrawlAGI Tenant ID"
+	EnvDesc_LICENSE_KEY                       = "CrawlAGI License Key"
+	EnvDesc_PPROF_ADDR                        = "CrawlAGI pprof Listen Address"
+	EnvDesc_CRAWLAGI_LISTEN_IP                 = "CrawlAGI Server Host"
+	EnvDesc_CRAWLAGI_LISTEN_PORT               = "CrawlAGI Server Port"
+	EnvDesc_PUBLIC_URL                        = "CrawlAGI Public URL"
+	EnvDesc_CORS_ORIGINS                      = "CrawlAGI CORS Origins"
+	EnvDesc_TRUSTED_PROXIES                   = "CrawlAGI Trusted Proxies"
+	EnvDesc_COOKIE_SIGNING_SALT               = "CrawlAGI Cookie Signing Salt"
 	EnvDesc_DATABASE_EXTENSIONS_SCHEMA        = "PostgreSQL Extensions Schema"
 	EnvDesc_DATABASE_SEARCH_PATH_VIA_OPTIONS  = "PostgreSQL Search Path via Options"
 	EnvDesc_PROXY_URL                         = "HTTP/HTTPS Proxy URL"
@@ -2683,13 +2683,13 @@ const (
 	EnvDesc_TERMINAL_TOOL_TIMEOUT             = "Terminal Tool Timeout (seconds)"
 	EnvDesc_EXTERNAL_SSL_CA_PATH              = "Custom CA Certificate Path"
 	EnvDesc_EXTERNAL_SSL_INSECURE             = "Skip SSL Verification"
-	EnvDesc_PENTAGI_SSL_DIR                   = "PentAGI SSL Directory"
-	EnvDesc_PENTAGI_DATA_DIR                  = "PentAGI Data Directory"
-	EnvDesc_PENTAGI_DOCKER_SOCKET             = "Mount Docker Socket Path"
-	EnvDesc_PENTAGI_DOCKER_CERT_PATH          = "Mount Docker Certificate Path"
-	EnvDesc_PENTAGI_BEDROCK_CONFIG_PATH       = "AWS Bedrock Host Config Path"
-	EnvDesc_PENTAGI_LLM_SERVER_CONFIG_PATH    = "Custom LLM Host Config Path"
-	EnvDesc_PENTAGI_OLLAMA_SERVER_CONFIG_PATH = "Ollama Host Config Path"
+	EnvDesc_CRAWLAGI_SSL_DIR                   = "CrawlAGI SSL Directory"
+	EnvDesc_CRAWLAGI_DATA_DIR                  = "CrawlAGI Data Directory"
+	EnvDesc_CRAWLAGI_DOCKER_SOCKET             = "Mount Docker Socket Path"
+	EnvDesc_CRAWLAGI_DOCKER_CERT_PATH          = "Mount Docker Certificate Path"
+	EnvDesc_CRAWLAGI_BEDROCK_CONFIG_PATH       = "AWS Bedrock Host Config Path"
+	EnvDesc_CRAWLAGI_LLM_SERVER_CONFIG_PATH    = "Custom LLM Host Config Path"
+	EnvDesc_CRAWLAGI_OLLAMA_SERVER_CONFIG_PATH = "Ollama Host Config Path"
 
 	EnvDesc_STATIC_DIR     = "Frontend Static Directory"
 	EnvDesc_STATIC_URL     = "Frontend Static URL"
@@ -2716,7 +2716,7 @@ const (
 	EnvDesc_OAUTH_GITHUB_CLIENT_SECRET = "OAuth GitHub Client Secret"
 
 	EnvDesc_LANGFUSE_EE_LICENSE_KEY   = "Langfuse Enterprise License Key"
-	EnvDesc_PENTAGI_POSTGRES_PASSWORD = "PentAGI PostgreSQL Password"
+	EnvDesc_CRAWLAGI_POSTGRES_PASSWORD = "CrawlAGI PostgreSQL Password"
 
 	EnvDesc_GRAPHITI_ENABLED                      = "Enable Graphiti Integration"
 	EnvDesc_GRAPHITI_URL                          = "Graphiti Server URL"
@@ -2750,7 +2750,7 @@ const (
 	ProcessorSectionEffects      = "Effects"
 
 	// component labels
-	ProcessorComponentPentagi       = "PentAGI"
+	ProcessorComponentCrawlagi       = "CrawlAGI"
 	ProcessorComponentLangfuse      = "Langfuse"
 	ProcessorComponentObservability = "Observability"
 
@@ -2783,8 +2783,8 @@ const (
 	PlannedWillRestore  = "will restore:"
 
 	// effect notes per operation (concise and practical)
-	EffectsStart          = "PentAGI web UI becomes available. Background services are brought online in the required order."
-	EffectsStop           = "Web UI becomes unavailable. In-progress flows pause safely. When you start PentAGI again, flows resume automatically. A small portion of the current agent step may be lost."
+	EffectsStart          = "CrawlAGI web UI becomes available. Background services are brought online in the required order."
+	EffectsStop           = "Web UI becomes unavailable. In-progress flows pause safely. When you start CrawlAGI again, flows resume automatically. A small portion of the current agent step may be lost."
 	EffectsRestart        = "Services stop and start again with a clean state. Brief downtime is expected. Flows resume automatically afterwards."
 	EffectsUpdateAll      = "Images are pulled and services are recreated where needed. External or disabled components are skipped. Temporary downtime is expected."
 	EffectsDownloadWorker = "Running worker containers are not touched. New flows will use the downloaded image. To switch an existing flow to the new image, finish the flow and start a new task or create a new assistant."
