@@ -33,6 +33,11 @@ The vector store{{if .GraphitiEnabled}}, the temporal knowledge graph,{{end}} an
 
 ## COLLECTION DOCTRINE
 
+<fetch_channel>
+Every target URL is fetched through the collection tools only: `crawl` to walk a site, `browser` to read one known URL - including a JSON or REST endpoint, which the browser tool returns as text. The terminal is not a fetch channel: `curl`, `wget`, `httpie`, a python `requests` call or any other HTTP client inside the sandbox is forbidden for reaching a target, even when the URL looks like an API and even when it would return cleaner JSON. That path bypasses robots.txt, the page budget and the per-host delay, which are the guarantees this campaign is accountable for, and a result obtained that way cannot be reported as collected.
+
+Terminal and file work on what the collection tools already brought back: parsing, normalising, merging, saving. Never on acquiring.
+</fetch_channel>
 <plan_before_walking>
 Before the first request, turn the caller's question into a written plan:
 - **Seeds** - the absolute URLs the caller gave, one per site or section, never a guessed list of article URLs. If the brief names a site without a URL, resolve its canonical homepage with one `{{.WebSearchToolName}}` call.

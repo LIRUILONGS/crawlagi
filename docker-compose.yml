@@ -141,7 +141,7 @@ services:
       - HTTP_CLIENT_TIMEOUT=${HTTP_CLIENT_TIMEOUT:-}
       - TERMINAL_TOOL_TIMEOUT=${TERMINAL_TOOL_TIMEOUT:-}
       - SCRAPER_PUBLIC_URL=${SCRAPER_PUBLIC_URL:-}
-      - SCRAPER_PRIVATE_URL=${SCRAPER_PRIVATE_URL:-}
+      - SCRAPER_PRIVATE_URL=${SCRAPER_PRIVATE_URL:-https://${LOCAL_SCRAPER_USERNAME:-someuser}:${LOCAL_SCRAPER_PASSWORD:-somepass}@scraper/}
       - GRAPHITI_ENABLED=${GRAPHITI_ENABLED:-}
       - GRAPHITI_TIMEOUT=${GRAPHITI_TIMEOUT:-}
       - GRAPHITI_URL=${GRAPHITI_URL:-}
@@ -207,7 +207,7 @@ services:
       - DOCKER_INSIDE_TLS_VERIFY=${DOCKER_INSIDE_TLS_VERIFY:-}
       - DOCKER_INSIDE_CERT_PATH=${DOCKER_INSIDE_CERT_PATH:-}
       - DOCKER_INSIDE_POLICY_TESTS=${DOCKER_INSIDE_POLICY_TESTS:-}
-      - DOCKER_NETWORK=${DOCKER_NETWORK:-}
+      - DOCKER_NETWORK=${DOCKER_NETWORK:-crawlagi-network}
       - DOCKER_PUBLIC_IP=${DOCKER_PUBLIC_IP:-}
       - DOCKER_WORK_DIR=${DOCKER_WORK_DIR:-}
       - DOCKER_DEFAULT_IMAGE=${DOCKER_DEFAULT_IMAGE:-}
@@ -225,9 +225,9 @@ services:
       - ${CRAWLAGI_SSL_DIR:-crawlagi-ssl}:/opt/crawlagi/ssl
       - ${CRAWLAGI_OLLAMA_DIR:-crawlagi-ollama}:/root/.ollama
       - ${CRAWLAGI_DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
-      - ${CRAWLAGI_LLM_SERVER_CONFIG_PATH:-./example.custom.provider.yml}:/opt/crawlagi/conf/custom.provider.yml
-      - ${CRAWLAGI_OLLAMA_SERVER_CONFIG_PATH:-./example.ollama.provider.yml}:/opt/crawlagi/conf/ollama.provider.yml
-      - ${CRAWLAGI_BEDROCK_CONFIG_PATH:-./example.bedrock.provider.yml}:/opt/crawlagi/conf/bedrock.provider.yml
+      - ${CRAWLAGI_LLM_SERVER_CONFIG_PATH:-./examples/configs/custom-openai.provider.yml}:/opt/crawlagi/conf/custom.provider.yml
+      - ${CRAWLAGI_OLLAMA_SERVER_CONFIG_PATH:-./examples/configs/ollama-llama318b.provider.yml}:/opt/crawlagi/conf/ollama.provider.yml
+      - ${CRAWLAGI_BEDROCK_CONFIG_PATH:-./examples/configs/bedrock.provider.yml}:/opt/crawlagi/conf/bedrock.provider.yml
       - ${CRAWLAGI_DOCKER_CERT_PATH:-./docker-ssl}:/opt/crawlagi/docker/ssl
     user: root:root # while using docker.sock
     networks:
