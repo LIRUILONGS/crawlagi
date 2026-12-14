@@ -162,6 +162,21 @@ fragment vectorStoreLogFragment on VectorStoreLog {
     createdAt
 }
 
+fragment toolCallLogFragment on ToolCallLog {
+    id
+    callId
+    status
+    name
+    args
+    result
+    durationSeconds
+    flowId
+    taskId
+    subtaskId
+    createdAt
+    updatedAt
+}
+
 fragment assistantFragment on Assistant {
     id
     title
@@ -866,6 +881,9 @@ query flow($id: ID!) {
     }
     vectorStoreLogs(flowId: $id) {
         ...vectorStoreLogFragment
+    }
+    toolCallLogs(flowId: $id) {
+        ...toolCallLogFragment
     }
 }
 

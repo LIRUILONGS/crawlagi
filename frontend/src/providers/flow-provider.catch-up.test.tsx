@@ -45,6 +45,7 @@ const flowPayload = (logs: string[]) => ({
     searchLogs: [],
     tasks: [],
     terminalLogs: logs.map(terminalLog),
+    toolCallLogs: [],
     vectorStoreLogs: [],
 });
 

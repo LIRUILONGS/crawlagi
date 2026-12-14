@@ -4,7 +4,12 @@ import { useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
 import type { FlowFormValues } from '@/features/flows/flow-form';
-import type { AssistantFragmentFragment, AssistantLogFragmentFragment, FlowQuery } from '@/graphql/types';
+import type {
+    AssistantFragmentFragment,
+    AssistantLogFragmentFragment,
+    FlowQuery,
+    ToolCallLogFragmentFragment,
+} from '@/graphql/types';
 
 import {
     AgentLogAddedDocument,
@@ -50,12 +55,14 @@ export const deriveFlowMissing = (
 ): boolean =>
     Boolean(flowData && !flowData.flow) || Boolean(flowError && !flowData?.flow && isNotFoundError(flowError));
 
+export type FlowData = FlowQuery & { toolCalls: Array<ToolCallLogFragmentFragment> };
+
 interface FlowContextValue {
     assistantLogs: Array<AssistantLogFragmentFragment>;
     assistants: Array<AssistantFragmentFragment>;
     createAssistant: (values: FlowFormValues) => Promise<boolean>;
     deleteAssistant: (assistantId: string) => Promise<void>;
-    flowData: FlowQuery | undefined;
+    flowData: FlowData | undefined;
     flowId: null | string;
     flowLoadError: Error | undefined;
     flowStatus: StatusType | undefined;
@@ -154,7 +161,7 @@ export function FlowProvider({ children }: FlowProviderProps) {
     const [selectedAssistantIds, setSelectedAssistantIds] = useState<Record<string, null | string>>({});
 
     const {
-        data: flowData,
+        data: flowQueryData,
         error: flowError,
         loading,
         refetch: refetchFlow,
@@ -166,6 +173,16 @@ export function FlowProvider({ children }: FlowProviderProps) {
         skip: !flowId,
         variables: { id: flowId ?? '' },
     });
+
+    // `toolCallLogs` is the query field; the contract the detail page reads is `toolCalls`. The
+    // list is backend-ordered oldest first and stays that way, so the newest call renders last.
+    const flowData = useMemo<FlowData | undefined>(() => {
+        if (!flowQueryData) {
+            return undefined;
+        }
+
+        return { ...flowQueryData, toolCalls: flowQueryData.toolCallLogs ?? [] };
+    }, [flowQueryData]);
 
     // Also gates `subscriptionSkip` below: raising it on a refetch that still holds the flow
     // would tear down 14 live subscriptions mid-flight.

@@ -89,9 +89,9 @@ describe('useFlowTabDetection', () => {
     });
 
     it('restores a tab outside the central three for the consumer that renders it', () => {
-        const { result } = renderDetection('/flows/1?tab=terminal', FLOW_TAB_VALUES);
+        const { result } = renderDetection('/flows/1?tab=collection', FLOW_TAB_VALUES);
 
-        expect(result.current.detection.resolvedTab).toBe('terminal');
+        expect(result.current.detection.resolvedTab).toBe('collection');
     });
 
     it('ignores a tab the consumer cannot render', () => {
@@ -165,12 +165,12 @@ describe('useFlowSideTab', () => {
         expect(result.current.central.resolvedTab, 'the central panel kept its own tab').toBe('dashboard');
     });
 
-    it('opens the terminal when the address names no side tab', () => {
-        expect(renderFlowPage('/flows/1').result.current.side.resolvedTab).toBe('terminal');
+    it('opens the collection view when the address names no side tab', () => {
+        expect(renderFlowPage('/flows/1').result.current.side.resolvedTab).toBe('collection');
     });
 
     it('refuses a central value planted in its own parameter', () => {
-        expect(renderFlowPage('/flows/1?side=dashboard').result.current.side.resolvedTab).toBe('terminal');
+        expect(renderFlowPage('/flows/1?side=dashboard').result.current.side.resolvedTab).toBe('collection');
     });
 
     it('keeps a linked side tab when the central strip rewrites its own parameter', async () => {

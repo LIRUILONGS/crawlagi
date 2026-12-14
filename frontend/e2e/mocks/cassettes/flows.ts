@@ -149,6 +149,7 @@ export const flowQueryData = (
     searchLogs: [],
     tasks: [],
     terminalLogs,
+    toolCallLogs: [],
     vectorStoreLogs: [],
 });
 
@@ -390,6 +391,7 @@ const flowTabsData: ResultOf<typeof FlowDocument> = {
     searchLogs: [TABS_SEARCH_LOG],
     tasks: [TABS_TASK],
     terminalLogs: [],
+    toolCallLogs: [],
     vectorStoreLogs: [TABS_VECTOR_LOG],
 };
 

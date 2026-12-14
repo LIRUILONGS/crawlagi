@@ -276,6 +276,13 @@ export enum TokenStatus {
     Revoked = 'revoked',
 }
 
+export enum ToolCallStatus {
+    Failed = 'failed',
+    Finished = 'finished',
+    Received = 'received',
+    Running = 'running',
+}
+
 export type UpdateApiTokenInput = {
     name?: string | null | undefined;
     status?: TokenStatus | null | undefined;
@@ -470,6 +477,21 @@ export type VectorStoreLogFragmentFragment = {
     taskId: string | null;
     subtaskId: string | null;
     createdAt: string;
+};
+
+export type ToolCallLogFragmentFragment = {
+    id: string;
+    callId: string;
+    status: ToolCallStatus;
+    name: string;
+    args: string;
+    result: string;
+    durationSeconds: number;
+    flowId: string;
+    taskId: string | null;
+    subtaskId: string | null;
+    createdAt: string;
+    updatedAt: string;
 };
 
 export type AssistantFragmentFragment = {
@@ -857,6 +879,7 @@ export type FlowQuery = {
     agentLogs: Array<AgentLogFragmentFragment> | null;
     searchLogs: Array<SearchLogFragmentFragment> | null;
     vectorStoreLogs: Array<VectorStoreLogFragmentFragment> | null;
+    toolCallLogs: Array<ToolCallLogFragmentFragment> | null;
 };
 
 export type TasksQueryVariables = Exact<{
@@ -1855,6 +1878,33 @@ export const VectorStoreLogFragmentFragmentDoc = {
         },
     ],
 } as unknown as DocumentNode<VectorStoreLogFragmentFragment, unknown>;
+export const ToolCallLogFragmentFragmentDoc = {
+    kind: 'Document',
+    definitions: [
+        {
+            kind: 'FragmentDefinition',
+            name: { kind: 'Name', value: 'toolCallLogFragment' },
+            typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'ToolCallLog' } },
+            selectionSet: {
+                kind: 'SelectionSet',
+                selections: [
+                    { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'callId' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'args' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'result' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'durationSeconds' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'flowId' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'taskId' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'subtaskId' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
+                ],
+            },
+        },
+    ],
+} as unknown as DocumentNode<ToolCallLogFragmentFragment, unknown>;
 export const AssistantFragmentFragmentDoc = {
     kind: 'Document',
     definitions: [
@@ -5302,6 +5352,23 @@ export const FlowDocument = {
                             ],
                         },
                     },
+                    {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'toolCallLogs' },
+                        arguments: [
+                            {
+                                kind: 'Argument',
+                                name: { kind: 'Name', value: 'flowId' },
+                                value: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+                            },
+                        ],
+                        selectionSet: {
+                            kind: 'SelectionSet',
+                            selections: [
+                                { kind: 'FragmentSpread', name: { kind: 'Name', value: 'toolCallLogFragment' } },
+                            ],
+                        },
+                    },
                 ],
             },
         },
@@ -5521,6 +5588,28 @@ export const FlowDocument = {
                     { kind: 'Field', name: { kind: 'Name', value: 'taskId' } },
                     { kind: 'Field', name: { kind: 'Name', value: 'subtaskId' } },
                     { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+                ],
+            },
+        },
+        {
+            kind: 'FragmentDefinition',
+            name: { kind: 'Name', value: 'toolCallLogFragment' },
+            typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'ToolCallLog' } },
+            selectionSet: {
+                kind: 'SelectionSet',
+                selections: [
+                    { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'callId' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'args' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'result' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'durationSeconds' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'flowId' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'taskId' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'subtaskId' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+                    { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
                 ],
             },
         },

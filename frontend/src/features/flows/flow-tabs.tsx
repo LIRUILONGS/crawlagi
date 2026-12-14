@@ -3,13 +3,14 @@ import { useEffect, useRef } from 'react';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import FlowAgents from '@/features/flows/agents/flow-agents';
+import FlowCollection from '@/features/flows/collection/flow-collection';
+import FlowKeywords from '@/features/flows/collection/flow-keywords';
 import FlowDashboard from '@/features/flows/dashboard/flow-dashboard';
 import FlowFiles from '@/features/flows/files/flow-files';
 import FlowAssistantMessages from '@/features/flows/messages/flow-assistant-messages';
 import FlowAutomationMessages from '@/features/flows/messages/flow-automation-messages';
 import FlowScreenshots from '@/features/flows/screenshots/flow-screenshots';
 import FlowTasks from '@/features/flows/tasks/flow-tasks';
-import FlowTerminal from '@/features/flows/terminal/flow-terminal';
 import FlowTools from '@/features/flows/tools/flow-tools';
 import FlowVectorStores from '@/features/flows/vector-stores/flow-vector-stores';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
@@ -44,7 +45,8 @@ function FlowTabs({ activeTab, onTabChange }: FlowTabsProps) {
                         {!isDesktop && <TabsTrigger value="automation">Automation</TabsTrigger>}
                         {!isDesktop && <TabsTrigger value="assistant">Assistant</TabsTrigger>}
                         {!isDesktop && <TabsTrigger value="dashboard">Dashboard</TabsTrigger>}
-                        <TabsTrigger value="terminal">Terminal</TabsTrigger>
+                        <TabsTrigger value="collection">Collection</TabsTrigger>
+                        <TabsTrigger value="keywords">Keywords</TabsTrigger>
                         <TabsTrigger value="tasks">Tasks</TabsTrigger>
                         <TabsTrigger value="agents">Agents</TabsTrigger>
                         <TabsTrigger value="tools">Searches</TabsTrigger>
@@ -82,10 +84,17 @@ function FlowTabs({ activeTab, onTabChange }: FlowTabsProps) {
             )}
 
             <TabsContent
-                className="mt-1 flex-1 overflow-auto"
-                value="terminal"
+                className="mt-1 flex-1 overflow-auto pr-4"
+                value="collection"
             >
-                <FlowTerminal />
+                <FlowCollection />
+            </TabsContent>
+
+            <TabsContent
+                className="mt-1 flex-1 overflow-auto pr-4"
+                value="keywords"
+            >
+                <FlowKeywords />
             </TabsContent>
 
             <TabsContent

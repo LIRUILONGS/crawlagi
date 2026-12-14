@@ -7,13 +7,13 @@ import { useFlow } from '@/providers/flow-provider';
 
 export const CENTRAL_TAB_VALUES = ['automation', 'assistant', 'dashboard'];
 
-export const SIDE_TAB_VALUES = ['terminal', 'tasks', 'agents', 'tools', 'vectorStores', 'files', 'screenshots'];
+export const SIDE_TAB_VALUES = ['collection', 'keywords', 'tasks', 'agents', 'tools', 'vectorStores', 'files', 'screenshots'];
 
 export const FLOW_TAB_VALUES = [...CENTRAL_TAB_VALUES, ...SIDE_TAB_VALUES];
 
 export const SIDE_TAB_PARAM = 'side';
 
-const DEFAULT_SIDE_TAB = 'terminal';
+const DEFAULT_SIDE_TAB = 'collection';
 
 const readParam = (snapshot: URLSearchParams, key: string, values: readonly string[]): null | string => {
     const value = getLatestSearchParams(snapshot).get(key);
