@@ -1,6 +1,6 @@
 # CrawlAGI evaluation results
 
-- Run: 2026-12-14T14:52:54Z → 2026-12-14T14:59:19Z
+- Run: 2026-12-14T15:25:34Z → 2026-12-14T15:29:15Z
 - LLM: mock (MOCK_LLM_SCENARIO=crawl)
 - Compose project: crawlagi-eval
 - Exit code: 0
@@ -18,7 +18,7 @@
 ### juice-crawl — PASS
 
 - Target: `http://juice:3000`
-- Flow: `97001` / status `waiting` / 63s
+- Flow: `97001` / status `waiting` / 44s
 - Pages fetched: 1 (1 URL(s) recorded)
 - Keywords: juice shop, owasp, application security, web security
 - Off-host pages: 0
@@ -59,7 +59,7 @@
 ### fixture-discovery — PASS
 
 - Target: `http://fixture/`
-- Flow: `97201` / status `waiting` / 23s
+- Flow: `97201` / status `waiting` / 22s
 - Pages fetched: 6 (6 URL(s) recorded)
 - Keywords: ledger, settlement, reconciliation, merchant
 - Off-host pages: 0
@@ -79,7 +79,7 @@
 ### gate-blocks-an-early-tool — PASS
 
 - Target: `http://juice:3000`
-- Flow: `97301` / status `waiting` / 41s
+- Flow: `97301` / status `waiting` / 40s
 - Pages fetched: 1 (1 URL(s) recorded)
 - Keywords: juice shop, gate
 - Off-host pages: 0
@@ -99,7 +99,7 @@
 ### crawl-budget-clamped — PASS
 
 - Target: `http://juice:3000`
-- Flow: `97401` / status `waiting` / 43s
+- Flow: `97401` / status `waiting` / 36s
 - Pages fetched: 1 (1 URL(s) recorded)
 - Keywords: juice shop, budget
 - Off-host pages: 0
