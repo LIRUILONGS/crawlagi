@@ -3,9 +3,9 @@
 package option
 
 import (
+	core "crawlagi/pkg/observability/langfuse/api/core"
 	http "net/http"
 	url "net/url"
-	core "crawlagi/pkg/observability/langfuse/api/core"
 )
 
 // RequestOption adapts the behavior of an individual request.

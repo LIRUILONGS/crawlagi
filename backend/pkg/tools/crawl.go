@@ -11,8 +11,8 @@ import (
 )
 
 // maxCrawlPageContent caps how much of one page reaches the model. A crawl that
-// returned full bodies would fill the context with a single site; the crawler
-// can read one page in full through the browser tool when it needs to.
+// returned full bodies would fill the context with one site, and the crawler has no
+// second reader: this cap is the ceiling, so the marker below says so.
 const maxCrawlPageContent = 6000
 
 const crawlUserAgent = "CrawlAGI/1.0 (budgeted collection; operator-configured)"
@@ -41,13 +41,13 @@ type crawlToolPage struct {
 }
 
 type crawlToolResult struct {
-	Fetched   int              `json:"fetched"`
-	Skipped   int              `json:"skipped"`
-	Clamped   bool             `json:"clamped"`
-	Truncated bool             `json:"truncated"`
-	LinksSeen int              `json:"links_seen"`
-	Budget    crawlToolBudget  `json:"budget"`
-	Pages     []crawlToolPage  `json:"pages"`
+	Fetched   int             `json:"fetched"`
+	Skipped   int             `json:"skipped"`
+	Clamped   bool            `json:"clamped"`
+	Truncated bool            `json:"truncated"`
+	LinksSeen int             `json:"links_seen"`
+	Budget    crawlToolBudget `json:"budget"`
+	Pages     []crawlToolPage `json:"pages"`
 }
 
 func newCrawlTool(cfg *config.Config) (*crawlTool, error) {
@@ -155,5 +155,5 @@ func truncateContent(content string) string {
 		return content
 	}
 
-	return content[:maxCrawlPageContent] + "\n\n[truncated: read this page with the browser tool for the full text]"
+	return content[:maxCrawlPageContent] + "\n\n[truncated at 6000 bytes: work from this text and the title; re-crawling the same URL returns the same truncation]"
 }

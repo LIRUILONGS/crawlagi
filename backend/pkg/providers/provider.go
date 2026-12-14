@@ -672,7 +672,7 @@ func (fp *flowProvider) PrepareAgentChain(ctx context.Context, taskID, subtaskID
 	systemAgentTmpl, err := fp.prompter.RenderTemplate(templates.PromptTypePrimaryAgent, map[string]any{
 		"FinalyToolName":          tools.FinalyToolName,
 		"SearchToolName":          tools.SearchToolName,
-		"CrawlerToolName":       tools.CrawlerToolName,
+		"CrawlerToolName":         tools.CrawlerToolName,
 		"CoderToolName":           tools.CoderToolName,
 		"AdviceToolName":          tools.AdviceToolName,
 		"MemoristToolName":        tools.MemoristToolName,
@@ -800,7 +800,7 @@ func (fp *flowProvider) PerformAgentChain(ctx context.Context, taskID, subtaskID
 		Coder:     coder,
 		Installer: installer,
 		Memorist:  memorist,
-		Crawler: crawler,
+		Crawler:   crawler,
 		Searcher:  searcher,
 		Barrier: func(ctx context.Context, name string, args json.RawMessage) (string, error) {
 			loggerFunc := logger.WithContext(ctx).WithFields(logrus.Fields{

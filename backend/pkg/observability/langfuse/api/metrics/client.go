@@ -3,54 +3,52 @@
 package metrics
 
 import (
-    core "crawlagi/pkg/observability/langfuse/api/core"
-    internal "crawlagi/pkg/observability/langfuse/api/internal"
-    context "context"
-    api "crawlagi/pkg/observability/langfuse/api"
-    option "crawlagi/pkg/observability/langfuse/api/option"
+	context "context"
+	api "crawlagi/pkg/observability/langfuse/api"
+	core "crawlagi/pkg/observability/langfuse/api/core"
+	internal "crawlagi/pkg/observability/langfuse/api/internal"
+	option "crawlagi/pkg/observability/langfuse/api/option"
 )
 
-
 type Client struct {
-    WithRawResponse *RawClient
+	WithRawResponse *RawClient
 
-    options *core.RequestOptions
-    baseURL string
-    caller *internal.Caller
+	options *core.RequestOptions
+	baseURL string
+	caller  *internal.Caller
 }
 
 func NewClient(options *core.RequestOptions) *Client {
-    return &Client{
-        WithRawResponse: NewRawClient(options),
-        options: options,
-        baseURL: options.BaseURL,
-        caller: internal.NewCaller(
-            &internal.CallerParams{
-                Client: options.HTTPClient,
-                MaxAttempts: options.MaxAttempts,
-            },
-        ),
-    }
+	return &Client{
+		WithRawResponse: NewRawClient(options),
+		options:         options,
+		baseURL:         options.BaseURL,
+		caller: internal.NewCaller(
+			&internal.CallerParams{
+				Client:      options.HTTPClient,
+				MaxAttempts: options.MaxAttempts,
+			},
+		),
+	}
 }
 
 // Get metrics from the Langfuse project using a query object.
-// 
+//
 // Consider using the [v2 metrics endpoint](/api-reference#tag/metricsv2/GET/api/public/v2/metrics) for better performance.
-// 
+//
 // For more details, see the [Metrics API documentation](https://langfuse.com/docs/metrics/features/metrics-api).
 func (c *Client) Metrics(
-    ctx context.Context,
-    request *api.MetricsMetricsRequest,
-    opts ...option.RequestOption,
-) (*api.MetricsResponse, error){
-    response, err := c.WithRawResponse.Metrics(
-        ctx,
-        request,
-        opts...,
-    )
-    if err != nil {
-        return nil, err
-    }
-    return response.Body, nil
+	ctx context.Context,
+	request *api.MetricsMetricsRequest,
+	opts ...option.RequestOption,
+) (*api.MetricsResponse, error) {
+	response, err := c.WithRawResponse.Metrics(
+		ctx,
+		request,
+		opts...,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return response.Body, nil
 }
-

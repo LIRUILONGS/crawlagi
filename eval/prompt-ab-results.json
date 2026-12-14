@@ -1,0 +1,146 @@
+{
+  "generated_at": "2026-12-14T09:45:02Z",
+  "target": "http://127.0.0.1:8099/",
+  "repeats": 2,
+  "models": [
+    "deepseek-v4-flash",
+    "strix-v4"
+  ],
+  "variants": [
+    "crawler",
+    "v2-compact-exit",
+    "v3-keyword-procedure"
+  ],
+  "cells": [
+    {
+      "model": "deepseek-v4-flash",
+      "variant": "crawler",
+      "runs": 2,
+      "crawl_first": 1.0,
+      "keywords_mean": 11.0,
+      "turns_mean": 3.5,
+      "issues_mean": 0.0,
+      "exits": {
+        "0": 2,
+        "2": 0,
+        "3": 0
+      }
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "variant": "v2-compact-exit",
+      "runs": 2,
+      "crawl_first": 1.0,
+      "keywords_mean": 11.0,
+      "turns_mean": 4.5,
+      "issues_mean": 0.0,
+      "exits": {
+        "0": 2,
+        "2": 0,
+        "3": 0
+      }
+    },
+    {
+      "model": "deepseek-v4-flash",
+      "variant": "v3-keyword-procedure",
+      "runs": 2,
+      "crawl_first": 1.0,
+      "keywords_mean": 8.0,
+      "turns_mean": 3.5,
+      "issues_mean": 0.0,
+      "exits": {
+        "0": 2,
+        "2": 0,
+        "3": 0
+      }
+    },
+    {
+      "model": "strix-v4",
+      "variant": "crawler",
+      "runs": 2,
+      "crawl_first": 1.0,
+      "keywords_mean": 6.0,
+      "turns_mean": 5.0,
+      "issues_mean": 0.0,
+      "exits": {
+        "0": 1,
+        "2": 0,
+        "3": 0
+      }
+    },
+    {
+      "model": "strix-v4",
+      "variant": "v2-compact-exit",
+      "runs": 2,
+      "crawl_first": 1.0,
+      "keywords_mean": 11.5,
+      "turns_mean": 3.0,
+      "issues_mean": 0.0,
+      "exits": {
+        "0": 2,
+        "2": 0,
+        "3": 0
+      }
+    },
+    {
+      "model": "strix-v4",
+      "variant": "v3-keyword-procedure",
+      "runs": 2,
+      "crawl_first": 1.0,
+      "keywords_mean": 4.0,
+      "turns_mean": 2.0,
+      "issues_mean": 0.0,
+      "exits": {
+        "0": 1,
+        "2": 0,
+        "3": 0
+      }
+    }
+  ],
+  "verdict": [
+    {
+      "variant": "v2-compact-exit",
+      "runs": 4,
+      "crawl_first": 1.0,
+      "keywords_mean": 11.25,
+      "turns_mean": 3.75,
+      "issues_mean": 0.0,
+      "exits": {
+        "0": 4,
+        "2": 0,
+        "3": 0
+      },
+      "rank": 1
+    },
+    {
+      "variant": "crawler",
+      "runs": 4,
+      "crawl_first": 1.0,
+      "keywords_mean": 8.5,
+      "turns_mean": 4.25,
+      "issues_mean": 0.0,
+      "exits": {
+        "0": 3,
+        "2": 0,
+        "3": 0
+      },
+      "rank": 2
+    },
+    {
+      "variant": "v3-keyword-procedure",
+      "runs": 4,
+      "crawl_first": 1.0,
+      "keywords_mean": 6.0,
+      "turns_mean": 2.75,
+      "issues_mean": 0.0,
+      "exits": {
+        "0": 3,
+        "2": 0,
+        "3": 0
+      },
+      "rank": 3
+    }
+  ],
+  "recommendation": "v2-compact-exit",
+  "ok": true
+}

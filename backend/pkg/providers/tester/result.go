@@ -19,5 +19,5 @@ type ProviderTestResults struct {
 	Enricher     AgentTestResults `json:"enricher"`
 	Coder        AgentTestResults `json:"coder"`
 	Installer    AgentTestResults `json:"installer"`
-	Crawler    AgentTestResults `json:"crawler"`
+	Crawler      AgentTestResults `json:"crawler"`
 }

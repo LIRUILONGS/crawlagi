@@ -135,7 +135,7 @@ Generated output is committed; regenerate and commit in the same change. CI rege
 ## Adding a tool
 
 1. Name and kind in `registry.go`; argument struct in `args.go` with `jsonschema` tags.
-2. Handler in the matching file; wire it into exactly one executor in `tools.go`.
+2. Handler in the matching file; wire it into exactly one executor in `tools.go`. Anything wired into `GetCrawlerExecutor` is phase-gated until that role's first successful `crawl`.
 3. Expose the tool name to the prompts that may call it: a `*ToolName` key in the handler's context map **and** the corresponding entry in `PromptVariables` in `templates.go`.
 4. Refusal-path tests, and a row in `docs/tools.md`.
 
@@ -160,4 +160,5 @@ Embeddings are a separate axis (`EMBEDDING_PROVIDER`, `pkg/providers/embeddings/
 - `cmd/ctester/` — provider conformance tester.
 - `cmd/ftester/` — LLM function/tool calling, including one search engine at a time.
 - `cmd/etester/` — embedding tester and pgvector maintenance. `flush` and `reindex` are destructive.
+- `cmd/crawlprobe/` — runs the crawler agent alone against a real model: renders the shipped or a `-prompt` variant, executes `crawl` for real, and exits 0/2/3. `-summary` writes a JSON metrics object.
 - `cmd/installer/` — interactive TUI wizard writing `.env` and compose files. Its embedded files are generated; see `go generate` above.

@@ -35,7 +35,7 @@ A campaign then runs the same path every time:
 1. `createFlow` (GraphQL) or `POST /api/v1/flows` (REST) stores the goal and the target set.
 2. `primary_agent` decomposes the goal into tasks; `generator` produces each task's subtasks, and `refiner` re-plans what is left after every completed one.
 3. Subtasks run one at a time, and each delegates to a specialist — usually `crawler`, sometimes `searcher`, `coder` or `memorist`.
-4. The specialist calls `crawl` to walk a site, `browser` to read one page, `web_search` to discover sources, and `terminal` or `file` to parse what it fetched, all inside the sandbox.
+4. The specialist calls `crawl` to walk a site or read one page (one seed, `max_pages: 1`), `web_search` to discover sources, and `terminal` or `file` to parse what it fetched, all inside the sandbox. `browser` is not part of this path: it is no longer offered to the crawler.
 5. Every result and tool output is persisted; `reporter` assembles the campaign report from what the team recorded.
 6. Progress reaches the browser over GraphQL subscriptions from `backend/pkg/graph/subscriptions`.
 
@@ -86,7 +86,7 @@ The other vendor doors — GLM, Kimi, Qwen, MiniMax, Mistral, xAI and AWS Bedroc
 
 | Variable | Default | What it does |
 |---|---|---|
-| `SCRAPER_PRIVATE_URL` | *(empty; the template ships `https://someuser:somepass@scraper/`)* | The scraper used for private and loopback targets, and the fallback for public ones |
+| `SCRAPER_PRIVATE_URL` | *(empty in the application; Compose defaults it to `https://someuser:somepass@scraper/`, as does `.env.example`)* | The scraper used for private and loopback targets, and the fallback for public ones |
 | `SCRAPER_PUBLIC_URL` | *(empty)* | The scraper used for public targets; when it is empty the private URL serves both |
 
 DuckDuckGo needs no key and is enabled by default. Google, Tavily, Firecrawl, Traversaal, Perplexity and SearXNG each need their own key or URL before `web_search` can use them.
@@ -116,15 +116,15 @@ These are arguments of the `crawl` tool call, not environment variables: there i
 
 ## Guardrails the model cannot talk its way out of
 
-Collection policy is enforced in code, not requested in a prompt. Four guarantees hold even when a model would rather take a shortcut:
+Collection policy is enforced in code, not requested in a prompt. Five guarantees hold even when a model would rather take a shortcut:
 
 | Guarantee | Enforced in | What it does |
 |---|---|---|
 | Page and depth budget | `backend/pkg/crawl` | clamps `max_pages`/`max_depth`, reports `clamped: true`, never asks permission to go deeper |
 | `robots.txt` | `backend/pkg/crawl` | fetched and cached per host; a disallowed path is reported as `skipped_reason: "robots"` and never retried |
-| Redirect scope | `backend/pkg/crawl` | follows the redirect chain with a plain HTTP probe; a landing on another registrable domain is reported `off-host` and its body discarded |
+| Redirect scope | `backend/pkg/crawl` | follows the redirect chain with a plain HTTP probe; a landing on another registrable domain is reported `off-host`, its body discarded and its links not queued |
 | Phase gate | `backend/pkg/tools/executor.go` | until the first successful `crawl`, the crawler is offered only `crawl`; `collect_result` is gated too, so a run cannot end before it has read a page |
-| One fetch channel | `backend/pkg/tools/crawl_guard.go` | the crawler's `terminal` refuses `curl`, `wget`, `httpie` and HTTP one-liners in `python`/`node`, pointing at `crawl` and `browser` instead |
+| One fetch channel | `backend/pkg/tools/crawl_guard.go` | the crawler's `terminal` refuses `curl`, `wget`, `httpie`, `aria2c`, `lynx`, `w3m`, `links`, fetch-style `nc`/`socat` and HTTP one-liners in `python`/`node`, pointing at `crawl` only — a single URL is a crawl call with one seed and `max_pages: 1` |
 
 The reason each one is code rather than prose is in [`docs/architecture.md`](docs/architecture.md); the contracts are in [`docs/tools.md`](docs/tools.md).
 
@@ -143,9 +143,9 @@ An open-ended crawler has no natural stop condition: every page exposes more lin
 | `respect_robots` | true | — |
 | `delay_ms` | 1000 | minimum 500 |
 
-A request above a ceiling is clamped, and the response reports `clamped: true` so the agent can see that the walk it asked for is not the walk it got. The two booleans are expressed inverted in the tool's JSON schema as `allow_off_host` and `ignore_robots`, both false by default. The frontier is breadth-first, deduplicated by canonical URL, refuses non-HTML resources and off-host redirects, and returns every skipped URL with a reason (`robots`, `off-host`, `binary`, `duplicate`, `deny-path`, `budget`).
+A request above a ceiling is clamped, and the response reports `clamped: true` so the agent can see that the walk it asked for is not the walk it got. The two booleans are expressed inverted in the tool's JSON schema as `allow_off_host` and `ignore_robots`, both false by default. The frontier is breadth-first, deduplicated by canonical URL, refuses non-HTML resources and off-host redirects, and returns every skipped URL with a reason (`robots`, `off-host`, `binary`, `duplicate`, `deny-path`, `budget`, `error`).
 
-`browser` reads one page the crawler already discovered and never advances a frontier; only the `crawler` role sees the collection action tools at all, and everything downstream — the reporter included — reads what the crawler brought back. This is where the platform's load discipline lives: one request at a time per host, a delay floor no agent can talk its way under, and a page count that does not grow because a site looks interesting.
+`browser` still exists for the roles that read a page without advancing a frontier — the searcher, enricher and assistant among them — but it is not offered to the `crawler`, so a page the campaign collects always goes through `crawl`: one URL is one seed with `max_pages: 1`. Everything downstream — the reporter included — reads what the crawler brought back. This is where the platform's load discipline lives: one request at a time per host, a delay floor no agent can talk its way under, and a page count that does not grow because a site looks interesting.
 
 ## Adding a provider
 
@@ -164,7 +164,7 @@ Providers are deliberately uniform: a vendor door is a catalogue plus a construc
 Tools are declared in `backend/pkg/tools/registry.go`, dispatched in `executor.go`, and their argument schemas live in `args.go`, reviewed like an API. A tool is one of three kinds: **agent** (delegates to a specialist and waits for its barrier result), **barrier** (the exit of a specialist chain, validated before the caller sees it) or **action** (does work in-process or in the sandbox). The procedure below is the short form of "Adding a tool" in [docs/tools.md](docs/tools.md); the rules the change must satisfy are in [CLAUDE.md](CLAUDE.md).
 
 - Name the tool and its kind in `registry.go`, and add its argument struct to `args.go` with `jsonschema` tags — the tags are what the model sees, so they carry the same review as a public API.
-- Write the handler in the matching `*_tools.go` file and wire it into the executor that should expose it: `GetCrawlerExecutor` for a collection action, another `Get*Executor` for anything a different role owns. Exposing it to the wrong role is a policy change, not a wiring detail.
+- Write the handler in the matching `*_tools.go` file and wire it into the executor that should expose it: `GetCrawlerExecutor` for a collection action, another `Get*Executor` for anything a different role owns. Exposing it to the wrong role is a policy change, not a wiring detail. Anything wired into the crawler executor is phase-gated until that role's first successful `crawl`, so it cannot be the only way to satisfy the gate.
 - Test the refusal path, not just the happy one: a clamped budget, a robots refusal, an off-host skip, a denied path. The refusal is the feature in a collection platform.
 - If the tool changes what a role can hand back, update that role's prompt and its barrier schema together — the barrier payload *is* the contract, and the caller's prompt describes what to expect.
 - Add a row to [docs/tools.md](docs/tools.md), which is the human-readable counterpart of the registry.

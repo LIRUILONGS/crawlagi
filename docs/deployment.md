@@ -57,23 +57,17 @@ COOKIE_SIGNING_SALT=some-long-random-value
 
 `SCRAPER_PRIVATE_URL` is what the application calls for a target that resolves to a private or single-label host; `SCRAPER_PUBLIC_URL` is used for public targets and may be left empty ([`browser.go:302`](../backend/pkg/tools/browser.go)). Inside the compose network the scraper answers HTTPS on port 443 with Basic Auth, which is why the URL has no port and carries the credentials.
 
-### Mount sources the checkout does not have
+### Provider configuration mounts
 
-The stock compose file bind-mounts three provider configuration files from the repository root ([`docker-compose.yml:231`](../docker-compose.yml)):
+The stock compose file bind-mounts three provider configuration files from `examples/configs/` in the repository ([`docker-compose.yml:228`](../docker-compose.yml)):
 
 ```yaml
-${CRAWLAGI_LLM_SERVER_CONFIG_PATH:-./example.custom.provider.yml}
-${CRAWLAGI_OLLAMA_SERVER_CONFIG_PATH:-./example.ollama.provider.yml}
-${CRAWLAGI_BEDROCK_CONFIG_PATH:-./example.bedrock.provider.yml}
+${CRAWLAGI_LLM_SERVER_CONFIG_PATH:-./examples/configs/custom-openai.provider.yml}
+${CRAWLAGI_OLLAMA_SERVER_CONFIG_PATH:-./examples/configs/ollama-llama318b.provider.yml}
+${CRAWLAGI_BEDROCK_CONFIG_PATH:-./examples/configs/bedrock.provider.yml}
 ```
 
-A checkout does not contain those names — Docker creates a **directory** in place of a missing mount source, and the container then reads a directory where it expects a YAML file. Either copy them, or point the variables at the shipped examples:
-
-```bash
-cp examples/configs/custom-openai.provider.yml ./example.custom.provider.yml
-cp examples/configs/ollama-llama318b-instruct.provider.yml ./example.ollama.provider.yml
-cp examples/configs/bedrock.provider.yml ./example.bedrock.provider.yml
-```
+The files ship with the checkout, so a fresh clone needs no copy step. Set a variable only to mount a different file; Docker creates a missing mount source as a **directory**, and the container then reads a directory where it expects a YAML file.
 
 ### Start
 
@@ -315,8 +309,8 @@ Enable it for the application with `GRAPHITI_ENABLED=true` and `GRAPHITI_URL=htt
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| A campaign ends with no pages and `browser` returns `network or TLS error` | The **scraper** container could not fetch the target, not the application. The app trusts the scraper's certificate unconditionally, so this is a target-side or routing problem | Prove the target is reachable from a container on the same network: `docker run --rm --network crawlagi-network curlimages/curl -sS -o /dev/null -w '%{http_code}' http://target/`. Put a local target on `crawlagi-network` and use its service name, never `127.0.0.1`, which inside the scraper means the scraper itself |
-| Every fetch fails with `no scraper URL configured` | `SCRAPER_PRIVATE_URL` and `SCRAPER_PUBLIC_URL` are both empty | Set `SCRAPER_PRIVATE_URL=https://someuser:somepass@scraper/` and make the credentials match `LOCAL_SCRAPER_USERNAME` / `LOCAL_SCRAPER_PASSWORD` |
+| A campaign ends with no pages and `crawl` reports the target unreachable (`browser` returns `network or TLS error` for a non-crawler role) | The **scraper** container could not fetch the target, not the application. The app trusts the scraper's certificate unconditionally, so this is a target-side or routing problem | Prove the target is reachable from a container on the same network: `docker run --rm --network crawlagi-network curlimages/curl -sS -o /dev/null -w '%{http_code}' http://target/`. Put a local target on `crawlagi-network` and use its service name, never `127.0.0.1`, which inside the scraper means the scraper itself |
+| Every fetch fails with `no scraper URL configured` | `SCRAPER_PRIVATE_URL` and `SCRAPER_PUBLIC_URL` are both empty — the stock compose file supplies a private URL, so this means it was explicitly emptied or the application runs outside Compose | Set `SCRAPER_PRIVATE_URL=https://someuser:somepass@scraper/` and make the credentials match `LOCAL_SCRAPER_USERNAME` / `LOCAL_SCRAPER_PASSWORD` |
 | Fetches fail with `unexpected resp code for scraper 'https://scraper/markdown': 401` | Credentials in `SCRAPER_PRIVATE_URL` no longer match the scraper service's `USERNAME` / `PASSWORD` | Set both pairs from the same values and `docker compose up -d scraper` |
 | `failed to pull image 'crawlagi/toolbox:latest' and using default image` in the log, then campaigns run in a bare environment | The toolbox image is not on the worker node; the application fell back to `DOCKER_DEFAULT_IMAGE` | `bash scripts/build-sandbox.sh` on the worker (or `docker pull` your published tag), then set `DOCKER_DEFAULT_IMAGE_FOR_PENTEST` to that tag |
 | A campaign cannot start at all, with `failed to pull default image 'debian:latest'` | Neither the toolbox nor the fallback image can be pulled — registry auth, a registry mirror, or no egress | Check `docker pull debian:latest` on the host; configure a registry mirror or daemon proxy ([`README.md:3092`](../README.md)) |
@@ -326,9 +320,9 @@ Enable it for the application with `GRAPHITI_ENABLED=true` and `GRAPHITI_URL=htt
 | Agent and provider calls fail with `429` / `rate limit` | The provider is throttling concurrent agent calls; each subtask is many calls | Lower concurrency (fewer parallel campaigns), pick a larger quota model, or set `LLM_FALLBACK_PROVIDER` so a failed call is repeated on another provider |
 | Flow creation fails immediately with `failed to select primary docker image via llm call` | The LLM call that picks the image failed — an LLM-backend problem, not Docker | Check the model behind the `simple` agent type, its base URL and key, and that it supports tool calling; or set `DOCKER_IMAGE_SELECTION_MODE=fixed` to remove the call |
 | Sandboxes fail to start with `port is already allocated` | Two instances share a `DOCKER_PORTS_BASE`, or an unrelated process holds a port in the window | Give each instance a disjoint 2000-port window (`28000`, `30000`, …); with 2000 distinct offsets, ids that differ by a multiple of 2000 reuse the same pair, so very old campaigns can collide with new ones |
-| The Docker host's disk fills up | Screenshots: one full-page PNG per fetched page, written to `DATA_DIR/screenshots/flow-<id>/screenshot-<unix>.png` ([`browser.go:362`](../backend/pkg/tools/browser.go)), plus `flow-<id>-data/` per campaign, plus the 50 MB x 7 log files per service | Prune `screenshots/` and finished campaigns' `flow-<id>-data/`; deleting a flow does not remove its data directory ([`README.md:1141`](../README.md)) |
+| The Docker host's disk fills up | Screenshots: one full-page PNG per `browser` `Screenshot` call, written to `DATA_DIR/screenshots/flow-<id>/screenshot-<unix>.png` ([`browser.go:362`](../backend/pkg/tools/browser.go)), plus `flow-<id>-data/` per campaign, plus the 50 MB x 7 log files per service | Prune `screenshots/` and finished campaigns' `flow-<id>-data/`; deleting a flow does not remove its data directory ([`README.md:1141`](../README.md)) |
 | `permission denied while trying to connect to the Docker daemon socket` | The mounted socket's group does not match the container's `docker` GID (998) | Keep `user: root:root`, or set the compose `DOCKER_GID` to the host's `stat -c '%g' /var/run/docker.sock` |
 | `crawlagi` starts, then cannot reach the database | `CRAWLAGI_POSTGRES_*` in `.env` and the credentials baked into the pgvector volume disagree — a volume keeps the password from its first initialisation | Recreate the volume (`docker compose down -v`, after a backup) or set `.env` back to the original credentials |
 | `docker compose -f …-observability.yml up` fails with a missing `observability-network` | The overlay declares its networks `external` | Start the base stack first ([`README.md:882`](../README.md)) |
-| `error while creating mount source path …: not a directory` | One of `./example.*.provider.yml` was created as a directory by an earlier start | Remove the directories and copy the shipped examples into place, or set `CRAWLAGI_*_CONFIG_PATH` |
+| `error while creating mount source path …: not a directory` | One of the provider config mount sources — `examples/configs/*.provider.yml` by default, or the path in a `CRAWLAGI_*_CONFIG_PATH` variable — was created as a directory by an earlier start | Remove the directory, or set the variable to a real YAML file |
 | The UI loads but the browser reports an invalid certificate for `localhost` | The generated certificate's only SAN is `crawlagi.local` | Use `https://crawlagi.local:8443` with a hosts entry, or mount your own certificate and set `SERVER_SSL_CRT` / `SERVER_SSL_KEY` |

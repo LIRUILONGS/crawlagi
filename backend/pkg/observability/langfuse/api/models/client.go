@@ -3,101 +3,99 @@
 package models
 
 import (
-    core "crawlagi/pkg/observability/langfuse/api/core"
-    internal "crawlagi/pkg/observability/langfuse/api/internal"
-    context "context"
-    api "crawlagi/pkg/observability/langfuse/api"
-    option "crawlagi/pkg/observability/langfuse/api/option"
+	context "context"
+	api "crawlagi/pkg/observability/langfuse/api"
+	core "crawlagi/pkg/observability/langfuse/api/core"
+	internal "crawlagi/pkg/observability/langfuse/api/internal"
+	option "crawlagi/pkg/observability/langfuse/api/option"
 )
 
-
 type Client struct {
-    WithRawResponse *RawClient
+	WithRawResponse *RawClient
 
-    options *core.RequestOptions
-    baseURL string
-    caller *internal.Caller
+	options *core.RequestOptions
+	baseURL string
+	caller  *internal.Caller
 }
 
 func NewClient(options *core.RequestOptions) *Client {
-    return &Client{
-        WithRawResponse: NewRawClient(options),
-        options: options,
-        baseURL: options.BaseURL,
-        caller: internal.NewCaller(
-            &internal.CallerParams{
-                Client: options.HTTPClient,
-                MaxAttempts: options.MaxAttempts,
-            },
-        ),
-    }
+	return &Client{
+		WithRawResponse: NewRawClient(options),
+		options:         options,
+		baseURL:         options.BaseURL,
+		caller: internal.NewCaller(
+			&internal.CallerParams{
+				Client:      options.HTTPClient,
+				MaxAttempts: options.MaxAttempts,
+			},
+		),
+	}
 }
 
 // Get all models
 func (c *Client) List(
-    ctx context.Context,
-    request *api.ModelsListRequest,
-    opts ...option.RequestOption,
-) (*api.PaginatedModels, error){
-    response, err := c.WithRawResponse.List(
-        ctx,
-        request,
-        opts...,
-    )
-    if err != nil {
-        return nil, err
-    }
-    return response.Body, nil
+	ctx context.Context,
+	request *api.ModelsListRequest,
+	opts ...option.RequestOption,
+) (*api.PaginatedModels, error) {
+	response, err := c.WithRawResponse.List(
+		ctx,
+		request,
+		opts...,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return response.Body, nil
 }
 
 // Create a model
 func (c *Client) Create(
-    ctx context.Context,
-    request *api.CreateModelRequest,
-    opts ...option.RequestOption,
-) (*api.Model, error){
-    response, err := c.WithRawResponse.Create(
-        ctx,
-        request,
-        opts...,
-    )
-    if err != nil {
-        return nil, err
-    }
-    return response.Body, nil
+	ctx context.Context,
+	request *api.CreateModelRequest,
+	opts ...option.RequestOption,
+) (*api.Model, error) {
+	response, err := c.WithRawResponse.Create(
+		ctx,
+		request,
+		opts...,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return response.Body, nil
 }
 
 // Get a model
 func (c *Client) Get(
-    ctx context.Context,
-    request *api.ModelsGetRequest,
-    opts ...option.RequestOption,
-) (*api.Model, error){
-    response, err := c.WithRawResponse.Get(
-        ctx,
-        request,
-        opts...,
-    )
-    if err != nil {
-        return nil, err
-    }
-    return response.Body, nil
+	ctx context.Context,
+	request *api.ModelsGetRequest,
+	opts ...option.RequestOption,
+) (*api.Model, error) {
+	response, err := c.WithRawResponse.Get(
+		ctx,
+		request,
+		opts...,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return response.Body, nil
 }
 
 // Delete a model. Cannot delete models managed by Langfuse. You can create your own definition with the same modelName to override the definition though.
 func (c *Client) Delete(
-    ctx context.Context,
-    request *api.ModelsDeleteRequest,
-    opts ...option.RequestOption,
-) error{
-    _, err := c.WithRawResponse.Delete(
-        ctx,
-        request,
-        opts...,
-    )
-    if err != nil {
-        return err
-    }
-    return nil
+	ctx context.Context,
+	request *api.ModelsDeleteRequest,
+	opts ...option.RequestOption,
+) error {
+	_, err := c.WithRawResponse.Delete(
+		ctx,
+		request,
+		opts...,
+	)
+	if err != nil {
+		return err
+	}
+	return nil
 }
-

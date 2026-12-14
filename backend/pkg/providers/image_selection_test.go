@@ -13,7 +13,7 @@ func TestImageSelection_Resolve_FallsBackUnlessTheAnswerIsAnAllowedImage(t *test
 
 	kali := &config.Config{
 		DockerDefaultImageForPentest: "crawlagi/toolbox:latest",
-		DockerAllowedImages:          "crawlagi/toolbox:latest, debian:latest",
+		DockerAllowedImages:          "crawlagi/toolbox, debian:latest",
 	}
 	private := &config.Config{
 		DockerDefaultImageForPentest: "crawlagi/toolbox:latest",
@@ -30,7 +30,7 @@ func TestImageSelection_Resolve_FallsBackUnlessTheAnswerIsAnAllowedImage(t *test
 		rejected     bool
 	}{
 		{"a listed image passes", kali, "debian:latest", "debian:latest", "debian:latest", false},
-		{"a listed repository admits any tag", kali, "debian:latest", "crawlagi/toolbox:latest:2026.1", "crawlagi/toolbox:latest:2026.1", false},
+		{"a listed repository admits any tag", kali, "debian:latest", "crawlagi/toolbox:2026.1", "crawlagi/toolbox:2026.1", false},
 		{"an unlisted image falls back", kali, "debian:latest", "node:latest", "crawlagi/toolbox:latest", true},
 		{"prose instead of a name falls back", kali, "debian:latest", "I would use kali linux here", "crawlagi/toolbox:latest", true},
 		{"an empty answer falls back", kali, "debian:latest", "   ", "crawlagi/toolbox:latest", true},

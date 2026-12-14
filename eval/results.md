@@ -1,6 +1,6 @@
 # CrawlAGI evaluation results
 
-- Run: 2026-12-14T08:12:26Z → 2026-12-14T08:14:23Z
+- Run: 2026-12-14T09:59:46Z → 2026-12-14T10:01:37Z
 - LLM: mock (MOCK_LLM_SCENARIO=crawl)
 - Compose project: crawlagi-eval
 - Exit code: 0
@@ -16,7 +16,7 @@
 ### juice-crawl — PASS
 
 - Target: `http://juice:3000`
-- Flow: `97001` / status `waiting` / 30s
+- Flow: `97001` / status `waiting` / 31s
 - Pages fetched: 1 (1 URL(s) recorded)
 - Keywords: juice shop, owasp, application security, web security
 - Off-host pages: 0
@@ -36,7 +36,7 @@
 ### dvwa-robots — PASS
 
 - Target: `http://dvwa/`
-- Flow: `97101` / status `waiting` / 6s
+- Flow: `97101` / status `waiting` / 5s
 - Pages fetched: 0 (0 URL(s) recorded)
 - Keywords: -
 - Off-host pages: 0
@@ -57,7 +57,7 @@
 ### fixture-discovery — PASS
 
 - Target: `http://fixture/`
-- Flow: `97201` / status `waiting` / 18s
+- Flow: `97201` / status `waiting` / 19s
 - Pages fetched: 6 (6 URL(s) recorded)
 - Keywords: ledger, settlement, reconciliation, merchant
 - Off-host pages: 0

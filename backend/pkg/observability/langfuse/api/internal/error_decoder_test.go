@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-    "crawlagi/pkg/observability/langfuse/api/core"
+	"crawlagi/pkg/observability/langfuse/api/core"
 	"github.com/stretchr/testify/assert"
 )
 

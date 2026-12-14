@@ -14,7 +14,7 @@ import (
 
 func TestPullReference_ComposeImageVar_UppercasesTheComponentAndTurnsDashesIntoUnderscores(t *testing.T) {
 	for component, want := range map[string]string{
-		"crawlagi":         "CRAWLAGI_IMAGE",
+		"crawlagi":        "CRAWLAGI_IMAGE",
 		"langfuse-worker": "LANGFUSE_WORKER_IMAGE",
 		"node-exporter":   "NODE_EXPORTER_IMAGE",
 		"clickstore":      "CLICKSTORE_IMAGE",
@@ -45,7 +45,7 @@ func TestPullReference_PullReferencesForStack_KeepsOnlyResolvedComponentsOfThatS
 	}
 
 	assert.Equal(t, map[string]string{
-		"CRAWLAGI_IMAGE":  "crawlagi/crawlagi:2.3.4",
+		"CRAWLAGI_IMAGE": "crawlagi/crawlagi:2.3.4",
 		"PGVECTOR_IMAGE": "vxcontrol/pgvector:latest",
 	}, pullReferencesForStack(updates, "crawlagi"),
 		"an unresolved component must not be written, and another stack must not leak in")

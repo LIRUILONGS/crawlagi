@@ -73,8 +73,8 @@ func TestProductInfo_GatherProductInfo_DemultiplexesTheExecStream(t *testing.T) 
 			docker := checkerFakeDocker(t, map[string]http.HandlerFunc{
 				"GET /containers/crawlagi/json":  checkerJSON(http.StatusOK, fmt.Sprintf(`{"State":{"Running":%t}}`, tt.running)),
 				"POST /containers/crawlagi/exec": checkerJSON(http.StatusCreated, `{"Id":"info"}`),
-				"POST /exec/info/start":         productInfoExecStream(t, stream.Bytes()),
-				"GET /exec/info/json":           checkerJSON(http.StatusOK, fmt.Sprintf(`{"ExitCode":%d}`, tt.exitCode)),
+				"POST /exec/info/start":          productInfoExecStream(t, stream.Bytes()),
+				"GET /exec/info/json":            checkerJSON(http.StatusOK, fmt.Sprintf(`{"ExitCode":%d}`, tt.exitCode)),
 			})
 			handler := &defaultCheckHandler{mx: &sync.Mutex{}, dockerClient: docker}
 

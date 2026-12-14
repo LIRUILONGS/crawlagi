@@ -1,8 +1,8 @@
 package models
 
 import (
-	"fmt"
 	"crawlagi/pkg/tools"
+	"fmt"
 	"time"
 
 	"github.com/jinzhu/gorm"

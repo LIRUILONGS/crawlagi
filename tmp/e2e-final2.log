@@ -1,0 +1,99 @@
+==> preconditions
+    images present
+    ports: app=8544 pg=5544 scraper=9644
+    flow id base: 96001
+==> starting isolated stack in project crawlagi-crawl-e2e
+ Network crawlagi-crawl-e2e-network  Creating
+ Network crawlagi-crawl-e2e-network  Created
+ Volume "crawlagi-crawl-e2e_scraper-ssl"  Creating
+ Volume "crawlagi-crawl-e2e_scraper-ssl"  Created
+ Volume "crawlagi-crawl-e2e_crawlagi-postgres-data"  Creating
+ Volume "crawlagi-crawl-e2e_crawlagi-postgres-data"  Created
+ Container crawlagi-crawl-e2e-pgvector  Creating
+ Container crawlagi-crawl-e2e-mock-llm  Creating
+ Container crawlagi-crawl-e2e-scraper  Creating
+ Container crawlagi-crawl-e2e-mock-llm  Created
+ Container crawlagi-crawl-e2e-pgvector  Created
+ Container crawlagi-crawl-e2e-scraper  Created
+ Container crawlagi-crawl-e2e-scraper  Starting
+ Container crawlagi-crawl-e2e-pgvector  Starting
+ Container crawlagi-crawl-e2e-mock-llm  Starting
+ Container crawlagi-crawl-e2e-mock-llm  Started
+ Container crawlagi-crawl-e2e-scraper  Started
+ Container crawlagi-crawl-e2e-pgvector  Started
+ Container crawlagi-crawl-e2e-mock-llm  Waiting
+ Container crawlagi-crawl-e2e-pgvector  Waiting
+ Container crawlagi-crawl-e2e-scraper  Waiting
+ Container crawlagi-crawl-e2e-mock-llm  Healthy
+ Container crawlagi-crawl-e2e-scraper  Healthy
+ Container crawlagi-crawl-e2e-pgvector  Healthy
+ Network crawlagi-crawl-e2e-langfuse-network  Creating
+ Network crawlagi-crawl-e2e-langfuse-network  Created
+ Network crawlagi-crawl-e2e-observability-network  Creating
+ Network crawlagi-crawl-e2e-observability-network  Created
+ Volume "crawlagi-crawl-e2e_crawlagi-data"  Creating
+ Volume "crawlagi-crawl-e2e_crawlagi-data"  Created
+ Volume "crawlagi-crawl-e2e_crawlagi-ssl"  Creating
+ Volume "crawlagi-crawl-e2e_crawlagi-ssl"  Created
+ Volume "crawlagi-crawl-e2e_crawlagi-ollama"  Creating
+ Volume "crawlagi-crawl-e2e_crawlagi-ollama"  Created
+ Container crawlagi-crawl-e2e-dvwa  Creating
+ Container crawlagi-crawl-e2e-pgvector  Running
+ Container crawlagi-crawl-e2e-scraper  Running
+ Container crawlagi-crawl-e2e-mock-llm  Running
+ Container crawlagi-crawl-e2e-juice-shop  Creating
+ Container crawlagi-crawl-e2e  Creating
+ Container crawlagi-crawl-e2e-dvwa  Created
+ Container crawlagi-crawl-e2e  Created
+ Container crawlagi-crawl-e2e-juice-shop  Created
+ Container crawlagi-crawl-e2e-dvwa  Starting
+ Container crawlagi-crawl-e2e-juice-shop  Starting
+ Container crawlagi-crawl-e2e-scraper  Waiting
+ Container crawlagi-crawl-e2e-pgvector  Waiting
+ Container crawlagi-crawl-e2e-mock-llm  Waiting
+ Container crawlagi-crawl-e2e-scraper  Healthy
+ Container crawlagi-crawl-e2e-pgvector  Healthy
+ Container crawlagi-crawl-e2e-mock-llm  Healthy
+ Container crawlagi-crawl-e2e  Starting
+ Container crawlagi-crawl-e2e-juice-shop  Started
+ Container crawlagi-crawl-e2e-dvwa  Started
+ Container crawlagi-crawl-e2e  Started
+ Container crawlagi-crawl-e2e-dvwa  Waiting
+ Container crawlagi-crawl-e2e  Waiting
+ Container crawlagi-crawl-e2e-pgvector  Waiting
+ Container crawlagi-crawl-e2e-scraper  Waiting
+ Container crawlagi-crawl-e2e-mock-llm  Waiting
+ Container crawlagi-crawl-e2e-juice-shop  Waiting
+ Container crawlagi-crawl-e2e-dvwa  Healthy
+ Container crawlagi-crawl-e2e-pgvector  Healthy
+ Container crawlagi-crawl-e2e-juice-shop  Healthy
+ Container crawlagi-crawl-e2e-scraper  Healthy
+ Container crawlagi-crawl-e2e-mock-llm  Healthy
+ Container crawlagi-crawl-e2e  Healthy
+==> waiting for DVWA to answer on the campaign network
+    sequence flows_id_seq restarts at 96001
+==> login as admin@crawlagi.com
+    logged in
+==> create flow
+    flow 96001 created
+==> waiting for the campaign to settle (timeout 420s)
+    flow settled at 'waiting'
+==> closing the campaign
+==> asserting against postgres
+PASS   flow status is finished                                status=finished
+PASS   crawl toolcall recorded                                rows=1
+PASS   crawl result fetched >= 1                              fetched=1
+PASS   crawl pages[] has a dvwa URL                           http://dvwa/login.php
+PASS   collect_result keywords[] non-empty                    3: damn vulnerable web application, dvwa, login
+PASS   report_result written by the reporter                  rows=1
+
+--- proof: crawl toolcall result kept in postgres (trimmed) ---
+{"fetched":1,"skipped":1,"clamped":false,"truncated":false,"links_seen":1,"budget":{"max_depth":1,"max_pages":3,"delay_ms":1000,"same_host":true,"respect_robots":false},"pages":[{"url":"http://dvwa/login.php","content":"Title: Login :: Damn Vulnerable Web Application (DVWA) v1.10 *Development*\n\nContent:\n  \n\n![](dvwa/images/login_logo.png)\n\n  \n\n  \n  \n  \n  \n  \n  \n  \n  \n  \n\n[Damn Vulnerable Web Application (DVWA)](\u003chttp://www.dvwa.co.uk/\u003e)","content_hash":"sha256:11accc2fcd1b505ee2ca5b6173565891907a51de42f46303fa61bf6038f7ea78","depth":0,"status":200,"bytes":222},{"url":"http://www.dvwa.co.uk","skipped_reason":"off-host","depth":1}]}
+
+--- proof: mock-llm transcript turns ---
+[mock-llm] crawl-agent-crawl: plain tools=[crawl]
+[mock-llm] crawl-collect-result: plain tools=[collect_result,advice,coder,maintenance,memorist,search,terminal,file,crawl,store_guide,search_guide,web_search]
+[mock-llm] crawl-agent-done: plain tools=[done,advice,coder,maintenance,memorist,crawler,search]
+[mock-llm] crawl-task-report: plain tools=[report_result]
+
+e2e-crawl: PASS (flow 96001, project crawlagi-crawl-e2e)

@@ -393,7 +393,7 @@ func ConvertDefaultPrompts(prompts *templates.DefaultPrompts) *model.DefaultProm
 		Agents: &model.AgentsPrompts{
 			PrimaryAgent:  ConvertAgentPrompt(&prompts.AgentsPrompts.PrimaryAgent),
 			Assistant:     ConvertAgentPrompt(&prompts.AgentsPrompts.Assistant),
-			Crawler:     ConvertAgentPrompts(&prompts.AgentsPrompts.Crawler),
+			Crawler:       ConvertAgentPrompts(&prompts.AgentsPrompts.Crawler),
 			Coder:         ConvertAgentPrompts(&prompts.AgentsPrompts.Coder),
 			Installer:     ConvertAgentPrompts(&prompts.AgentsPrompts.Installer),
 			Searcher:      ConvertAgentPrompts(&prompts.AgentsPrompts.Searcher),
@@ -692,7 +692,7 @@ func ConvertProviderConfigToGqlModel(cfg *pconfig.ProviderConfig) *model.AgentsC
 		Enricher:     ConvertAgentConfigToGqlModel(cfg.Enricher),
 		Coder:        ConvertAgentConfigToGqlModel(cfg.Coder),
 		Installer:    ConvertAgentConfigToGqlModel(cfg.Installer),
-		Crawler:    ConvertAgentConfigToGqlModel(cfg.Crawler),
+		Crawler:      ConvertAgentConfigToGqlModel(cfg.Crawler),
 	}
 }
 
@@ -797,7 +797,7 @@ func ConvertAgentsConfigFromGqlModel(cfg *model.AgentsConfig) *pconfig.ProviderC
 		Enricher:     ConvertAgentConfigFromGqlModel(cfg.Enricher),
 		Coder:        ConvertAgentConfigFromGqlModel(cfg.Coder),
 		Installer:    ConvertAgentConfigFromGqlModel(cfg.Installer),
-		Crawler:    ConvertAgentConfigFromGqlModel(cfg.Crawler),
+		Crawler:      ConvertAgentConfigFromGqlModel(cfg.Crawler),
 	}
 
 	rawConfig, err := json.Marshal(pc)
@@ -954,7 +954,7 @@ func ConvertProviderTestResults(results tester.ProviderTestResults) *model.Provi
 		Enricher:     ConvertTestResults(results.Enricher),
 		Coder:        ConvertTestResults(results.Coder),
 		Installer:    ConvertTestResults(results.Installer),
-		Crawler:    ConvertTestResults(results.Crawler),
+		Crawler:      ConvertTestResults(results.Crawler),
 	}
 }
 

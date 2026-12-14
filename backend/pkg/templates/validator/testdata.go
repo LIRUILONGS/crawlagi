@@ -27,7 +27,7 @@ func CreateDummyTemplateData() map[string]any {
 		// Tool names - exact values from tools package constants
 		"FinalyToolName":             tools.FinalyToolName,
 		"SearchToolName":             tools.SearchToolName,
-		"CrawlerToolName":          tools.CrawlerToolName,
+		"CrawlerToolName":            tools.CrawlerToolName,
 		"CoderToolName":              tools.CoderToolName,
 		"AdviceToolName":             tools.AdviceToolName,
 		"MemoristToolName":           tools.MemoristToolName,
@@ -51,7 +51,7 @@ func CreateDummyTemplateData() map[string]any {
 		"MemoristResultToolName":     tools.MemoristResultToolName,
 		"MaintenanceResultToolName":  tools.MaintenanceResultToolName,
 		"CodeResultToolName":         tools.CodeResultToolName,
-		"CollectResultToolName":         tools.CollectResultToolName,
+		"CollectResultToolName":      tools.CollectResultToolName,
 		"EnricherResultToolName":     tools.EnricherResultToolName,
 		"ReportResultToolName":       tools.ReportResultToolName,
 		"SubtaskListToolName":        tools.SubtaskListToolName,

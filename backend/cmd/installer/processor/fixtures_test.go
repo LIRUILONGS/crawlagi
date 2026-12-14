@@ -431,7 +431,7 @@ type mockCheckConfig struct {
 
 	UpdateServerAccessible  bool
 	InstallerIsUpToDate     bool
-	CrawlagiIsUpToDate       bool
+	CrawlagiIsUpToDate      bool
 	GraphitiIsUpToDate      bool
 	LangfuseIsUpToDate      bool
 	ObservabilityIsUpToDate bool
@@ -455,7 +455,7 @@ func newMockCheckHandler() *mockCheckHandler {
 			SysDiskFreeSpaceOK:      true,
 			UpdateServerAccessible:  true,
 			InstallerIsUpToDate:     true,
-			CrawlagiIsUpToDate:       true,
+			CrawlagiIsUpToDate:      true,
 			GraphitiIsUpToDate:      true,
 			LangfuseIsUpToDate:      true,
 			ObservabilityIsUpToDate: true,

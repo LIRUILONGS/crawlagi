@@ -24,6 +24,7 @@ type verdict struct {
 	CrawlCalls     int    `json:"crawl_calls"`
 	CrawlSucceeded bool   `json:"crawl_succeeded"`
 	Deviations     int    `json:"deviations"`
+	GateRefusals   int    `json:"gate_refusals"`
 	Turns          int    `json:"turns"`
 	CollectResult  bool   `json:"collect_result"`
 	Keywords       int    `json:"keywords"`

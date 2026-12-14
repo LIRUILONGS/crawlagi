@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	composeFileCrawlagi       = "docker-compose.yml"
+	composeFileCrawlagi      = "docker-compose.yml"
 	composeFileGraphiti      = "docker-compose-graphiti.yml"
 	composeFileLangfuse      = "docker-compose-langfuse.yml"
 	composeFileObservability = "docker-compose-observability.yml"

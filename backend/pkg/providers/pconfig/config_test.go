@@ -73,7 +73,7 @@ var configAgentCallsCarryTools = map[ProviderOptionsType]bool{
 	OptionsTypeEnricher:     true,
 	OptionsTypeCoder:        true,
 	OptionsTypeInstaller:    true,
-	OptionsTypeCrawler:    true,
+	OptionsTypeCrawler:      true,
 }
 
 // configChatServer answers every chat completion, so an error from the door is a refusal raised before sending.

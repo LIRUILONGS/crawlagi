@@ -13,7 +13,7 @@ Each specialist terminates by calling a **barrier tool**. The barrier payload *i
 | `refiner` | Re-plans the remaining subtasks after each completion. | `subtask_patch` |
 | `reflector` | Reviews a failed or drifting subtask and proposes the correction. | `done` |
 | `enricher` | Adds missing context — site structure, publication cadence, language. | `enricher_result` |
-| `crawler` | Executes collection: walks sites, reads pages, extracts keywords with hot weights. | `collect_result` |
+| `crawler` | Executes collection: walks sites with `crawl`, reads the pages it returns, extracts keywords with hot weights. | `collect_result` |
 | `searcher` | Finds sources and candidate keywords across the search backends. | `search_result` |
 | `coder` | Writes and runs parsing, cleaning, merging and frequency scripts. | `code_result` |
 | `installer` | Installs missing tooling into the sandbox and verifies it. | `maintenance_result` |
@@ -41,7 +41,7 @@ primary_agent
 └── reporter  ──► report_result
 ```
 
-`crawler` is the only role with the `crawl` tool, and `crawl` is the only tool that advances a frontier. Every other role reads what the crawler already brought back.
+`crawler` is the only role with the `crawl` tool, and `crawl` is the only tool that advances a frontier. Every other role reads what the crawler already brought back. Until its first successful `crawl` the crawler is offered nothing else — `collect_result` included — and the successful call opens the rest of its toolset.
 
 ## Exit schemas
 
@@ -81,6 +81,8 @@ Every barrier except `collect_result` therefore carries *only* these two, and a 
 ```
 
 `keywords` is free-form and lowercase. `hot_signals[].weight` is 0..1 and must be justified by placement (title, lead, heading, body count) and freshness — the schema says so in `args.go` and the prompt repeats it. `content_hash` is how a later subtask detects the same article served under another URL. `pages_collected` and `pages_skipped` are honest counts, including zero.
+
+`CollectResult.Validate()` enforces the shape the caller can rely on: `result`, `message` and `summary` must be non-empty, and once `pages_collected` is above zero so must `url`, `keywords` and every `hot_signals[].term`, with each `weight` inside 0..1. A batch that collected nothing may legitimately carry empty keywords.
 
 ### `done` and `report_result`
 

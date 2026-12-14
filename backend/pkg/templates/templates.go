@@ -30,8 +30,8 @@ type PromptType string
 const (
 	PromptTypePrimaryAgent             PromptType = "primary_agent"              // orchestrates subtask execution using AI agents
 	PromptTypeAssistant                PromptType = "assistant"                  // interactive AI assistant for user conversations
-	PromptTypeCrawler                PromptType = "crawler"                  // walks target sites and extracts structured collection results
-	PromptTypeQuestionCrawler        PromptType = "question_crawler"         // human input scoping a collection task
+	PromptTypeCrawler                  PromptType = "crawler"                    // walks target sites and extracts structured collection results
+	PromptTypeQuestionCrawler          PromptType = "question_crawler"           // human input scoping a collection task
 	PromptTypeCoder                    PromptType = "coder"                      // writes and runs parsing, cleaning and merging scripts
 	PromptTypeQuestionCoder            PromptType = "question_coder"             // human input requesting code development
 	PromptTypeInstaller                PromptType = "installer"                  // sets up testing environment and tools
@@ -459,7 +459,7 @@ type AgentPrompts struct {
 type AgentsPrompts struct {
 	PrimaryAgent  AgentPrompt
 	Assistant     AgentPrompt
-	Crawler     AgentPrompts
+	Crawler       AgentPrompts
 	Coder         AgentPrompts
 	Installer     AgentPrompts
 	Searcher      AgentPrompts

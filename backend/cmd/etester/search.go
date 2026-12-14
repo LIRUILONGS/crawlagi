@@ -51,11 +51,11 @@ func validateSearchOptions(opts *SearchOptions) error {
 	// Validate answer_type if provided
 	if opts.AnswerType != "" {
 		validAnswerTypes := map[string]bool{
-			"guide":         true,
-			"finding":      true,
-			"code":          true,
-			"tool":          true,
-			"other":         true,
+			"guide":   true,
+			"finding": true,
+			"code":    true,
+			"tool":    true,
+			"other":   true,
 		}
 		if !validAnswerTypes[opts.AnswerType] {
 			return fmt.Errorf("invalid answer_type: %s. Valid values are: guide, finding, code, tool, other", opts.AnswerType)

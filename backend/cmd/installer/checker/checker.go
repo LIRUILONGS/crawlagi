@@ -26,8 +26,8 @@ const (
 	ObservabilityComposeFile        = "docker-compose-observability.yml"
 	ExampleCustomConfigLLMFile      = "example.custom.provider.yml"
 	ExampleOllamaConfigLLMFile      = "example.ollama.provider.yml"
-	CrawlagiScriptFile               = "/usr/local/bin/crawlagi"
-	CrawlagiContainerName            = "crawlagi"
+	CrawlagiScriptFile              = "/usr/local/bin/crawlagi"
+	CrawlagiContainerName           = "crawlagi"
 	ScraperContainerName            = "scraper"
 	PgvectorContainerName           = "pgvector"
 	PgexporterContainerName         = "pgexporter"
@@ -56,7 +56,7 @@ const (
 	DefaultUpdateServerEndpoint     = "https://update.crawlagi.local"
 	DefaultSupportServerEndpoint    = "https://support.crawlagi.local"
 	MinFreeMemGB                    = 0.5
-	MinFreeMemGBForCrawlagi          = 0.5
+	MinFreeMemGBForCrawlagi         = 0.5
 	MinFreeMemGBForGraphiti         = 2.0
 	MinFreeMemGBForLangfuse         = 1.5
 	MinFreeMemGBForObservability    = 1.5
@@ -82,11 +82,11 @@ type CheckResult struct {
 	DockerVersionOK         bool   `json:"docker_version_ok" yaml:"docker_version_ok"`
 	DockerComposeVersion    string `json:"docker_compose_version" yaml:"docker_compose_version"`
 	DockerComposeVersionOK  bool   `json:"docker_compose_version_ok" yaml:"docker_compose_version_ok"`
-	CrawlagiScriptInstalled  bool   `json:"crawlagi_script_installed" yaml:"crawlagi_script_installed"`
-	CrawlagiExtracted        bool   `json:"crawlagi_extracted" yaml:"crawlagi_extracted"`
-	CrawlagiInstalled        bool   `json:"crawlagi_installed" yaml:"crawlagi_installed"`
-	CrawlagiRunning          bool   `json:"crawlagi_running" yaml:"crawlagi_running"`
-	CrawlagiVolumesExist     bool   `json:"crawlagi_volumes_exist" yaml:"crawlagi_volumes_exist"`
+	CrawlagiScriptInstalled bool   `json:"crawlagi_script_installed" yaml:"crawlagi_script_installed"`
+	CrawlagiExtracted       bool   `json:"crawlagi_extracted" yaml:"crawlagi_extracted"`
+	CrawlagiInstalled       bool   `json:"crawlagi_installed" yaml:"crawlagi_installed"`
+	CrawlagiRunning         bool   `json:"crawlagi_running" yaml:"crawlagi_running"`
+	CrawlagiVolumesExist    bool   `json:"crawlagi_volumes_exist" yaml:"crawlagi_volumes_exist"`
 	GraphitiConnected       bool   `json:"graphiti_connected" yaml:"graphiti_connected"`
 	GraphitiExternal        bool   `json:"graphiti_external" yaml:"graphiti_external"`
 	GraphitiExtracted       bool   `json:"graphiti_extracted" yaml:"graphiti_extracted"`
@@ -110,7 +110,7 @@ type CheckResult struct {
 	SysDiskFreeSpaceOK      bool   `json:"sys_disk_free_space_ok" yaml:"sys_disk_free_space_ok"`
 	UpdateServerAccessible  bool   `json:"update_server_accessible" yaml:"update_server_accessible"`
 	InstallerIsUpToDate     bool   `json:"installer_is_up_to_date" yaml:"installer_is_up_to_date"`
-	CrawlagiIsUpToDate       bool   `json:"crawlagi_is_up_to_date" yaml:"crawlagi_is_up_to_date"`
+	CrawlagiIsUpToDate      bool   `json:"crawlagi_is_up_to_date" yaml:"crawlagi_is_up_to_date"`
 	GraphitiIsUpToDate      bool   `json:"graphiti_is_up_to_date" yaml:"graphiti_is_up_to_date"`
 	LangfuseIsUpToDate      bool   `json:"langfuse_is_up_to_date" yaml:"langfuse_is_up_to_date"`
 	ObservabilityIsUpToDate bool   `json:"observability_is_up_to_date" yaml:"observability_is_up_to_date"`

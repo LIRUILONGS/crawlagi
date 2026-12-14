@@ -39,7 +39,7 @@ func TestUpdates_RecordUpdateFailure_ResetsEveryVerdictAndSaysWhy(t *testing.T) 
 		t.Run(tt.name, func(t *testing.T) {
 			result := &CheckResult{
 				UpdateServerAccessible: true,
-				CrawlagiIsUpToDate:      true, GraphitiIsUpToDate: true, LangfuseIsUpToDate: true,
+				CrawlagiIsUpToDate:     true, GraphitiIsUpToDate: true, LangfuseIsUpToDate: true,
 				ObservabilityIsUpToDate: true, InstallerIsUpToDate: true, WorkerIsUpToDate: true,
 				StackUpdates: []StackUpdate{{Stack: "crawlagi"}},
 			}

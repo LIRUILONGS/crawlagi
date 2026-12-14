@@ -23,7 +23,9 @@ import (
 var fsStackFiles = map[ProductStack][]string{
 	ProductStackCrawlagi: {
 		"docker-compose.yml",
-		"example.custom.provider.yml", "example.ollama.provider.yml", "example.bedrock.provider.yml",
+		"examples/configs/custom-openai.provider.yml",
+		"examples/configs/ollama-llama318b.provider.yml",
+		"examples/configs/bedrock.provider.yml",
 	},
 	ProductStackGraphiti:      {"docker-compose-graphiti.yml", "graphiti", "neo4j"},
 	ProductStackLangfuse:      {"docker-compose-langfuse.yml"},
@@ -111,7 +113,7 @@ func TestFs_VerifyStackIntegrity_RestoresEveryMissingFileItVerifies(t *testing.T
 }
 
 func TestFs_VerifyStackIntegrity_RestoresAProviderExampleThatIsNotAFile(t *testing.T) {
-	bedrock := "example.bedrock.provider.yml"
+	bedrock := "examples/configs/bedrock.provider.yml"
 	for _, tc := range []struct {
 		name        string
 		directories []string
@@ -125,22 +127,24 @@ func TestFs_VerifyStackIntegrity_RestoresAProviderExampleThatIsNotAFile(t *testi
 		{name: "a forced update overwrites the compose file and no example", force: true, want: []string{"docker-compose.yml"}},
 		{name: "a missing example is written", missing: []string{bedrock}, want: []string{bedrock}},
 		{name: "every directory in place of an example is replaced, in the order they are mounted",
-			directories: []string{bedrock, "example.custom.provider.yml"},
-			want:        []string{"example.custom.provider.yml", bedrock}},
+			directories: []string{bedrock, "examples/configs/custom-openai.provider.yml"},
+			want:        []string{"examples/configs/custom-openai.provider.yml", bedrock}},
 		{name: "an example that cannot be written is reported and does not fail the stack",
 			directories: []string{bedrock}, copyErr: errors.New("disk full"), want: []string{bedrock},
-			wantLog: "Missing file example.bedrock.provider.yml was not created: disk full"},
+			wantLog: "Missing file examples/configs/bedrock.provider.yml was not created: disk full"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ops, embedded, dir := fsOperations(t)
 			embedded.copyErr = tc.copyErr
 			for _, name := range fsStackFiles[ProductStackCrawlagi] {
+				path := filepath.Join(dir, name)
+				require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
 				switch {
 				case slices.Contains(tc.missing, name):
 				case slices.Contains(tc.directories, name):
-					require.NoError(t, os.Mkdir(filepath.Join(dir, name), 0o755))
+					require.NoError(t, os.Mkdir(path, 0o755))
 				default:
-					require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte("edited: true\n"), 0o644))
+					require.NoError(t, os.WriteFile(path, []byte("edited: true\n"), 0o644))
 				}
 			}
 			state := testOperationState(t)
@@ -165,7 +169,8 @@ func TestFs_EnsureStackIntegrity_ExtractsEveryFileItsComposeFileMounts(t *testin
 	}{
 		{ProductStackCrawlagi, "docker-compose.yml", []string{
 			"./docker-ssl",
-			"./example.bedrock.provider.yml", "./example.custom.provider.yml", "./example.ollama.provider.yml",
+			"./examples/configs/bedrock.provider.yml", "./examples/configs/custom-openai.provider.yml",
+			"./examples/configs/ollama-llama318b.provider.yml",
 		}},
 		{ProductStackGraphiti, "docker-compose-graphiti.yml", []string{
 			"./graphiti", "./neo4j/backups", "./neo4j/conf", "./neo4j/import", "./neo4j/logs",
@@ -242,22 +247,24 @@ func TestFs_ADirectoryInPlaceOfAProviderExampleBecomesTheExample(t *testing.T) {
 			dir := filepath.Dir(state.envPath)
 			ops := newFileSystemOperations(&processor{state: state, files: embedded})
 			require.NoError(t, os.WriteFile(filepath.Join(dir, "docker-compose.yml"), []byte("services: {}\n"), 0o644))
-			require.NoError(t, os.WriteFile(filepath.Join(dir, "example.custom.provider.yml"), []byte("edited: true\n"), 0o644))
-			require.NoError(t, os.Mkdir(filepath.Join(dir, "example.bedrock.provider.yml"), 0o755))
+			require.NoError(t, os.MkdirAll(filepath.Join(dir, "examples/configs"), 0o755))
+			customPath := filepath.Join(dir, "examples/configs/custom-openai.provider.yml")
+			require.NoError(t, os.WriteFile(customPath, []byte("edited: true\n"), 0o644))
+			require.NoError(t, os.Mkdir(filepath.Join(dir, "examples/configs/bedrock.provider.yml"), 0o755))
 			forced := testOperationState(t)
 			forced.force = true
 
 			require.NoError(t, tc.run(ops, t.Context(), ProductStackCrawlagi, forced))
 
-			for _, name := range []string{"example.bedrock.provider.yml", "example.ollama.provider.yml"} {
+			for _, name := range []string{"examples/configs/bedrock.provider.yml", "examples/configs/ollama-llama318b.provider.yml"} {
 				written, err := os.ReadFile(filepath.Join(dir, name))
 				require.NoError(t, err)
 				assert.Equal(t, example(name), string(written), name)
 			}
-			custom, err := os.ReadFile(filepath.Join(dir, "example.custom.provider.yml"))
+			custom, err := os.ReadFile(customPath)
 			require.NoError(t, err)
 			if tc.wantCustom == "the example" {
-				tc.wantCustom = example("example.custom.provider.yml")
+				tc.wantCustom = example("examples/configs/custom-openai.provider.yml")
 			}
 			assert.Equal(t, tc.wantCustom, string(custom))
 		})
@@ -285,7 +292,9 @@ func TestFs_CleanupStackFiles_RemovesEveryFileOfTheStackAndNothingElse(t *testin
 				if filepath.Ext(name) == "" {
 					require.NoError(t, os.MkdirAll(filepath.Join(dir, name, "conf"), 0o755))
 				} else {
-					require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o644))
+					path := filepath.Join(dir, name)
+					require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+					require.NoError(t, os.WriteFile(path, []byte("x"), 0o644))
 				}
 			}
 

@@ -126,20 +126,20 @@ const (
 	// It stands between the menu entry and UpdateCrawlagiScreen below, which the
 	// entry used to point at directly.
 	UpdateOverviewScreen      ScreenID = "update_overview"
-	InstallCrawlagiScreen      ScreenID = "processor_operation_form§all§install"
-	StartCrawlagiScreen        ScreenID = "processor_operation_form§all§start"
-	StopCrawlagiScreen         ScreenID = "processor_operation_form§all§stop"
-	RestartCrawlagiScreen      ScreenID = "processor_operation_form§all§restart"
+	InstallCrawlagiScreen     ScreenID = "processor_operation_form§all§install"
+	StartCrawlagiScreen       ScreenID = "processor_operation_form§all§start"
+	StopCrawlagiScreen        ScreenID = "processor_operation_form§all§stop"
+	RestartCrawlagiScreen     ScreenID = "processor_operation_form§all§restart"
 	DownloadWorkerImageScreen ScreenID = "processor_operation_form§worker§download"
 	UpdateWorkerImageScreen   ScreenID = "processor_operation_form§worker§update"
-	UpdateCrawlagiScreen       ScreenID = "processor_operation_form§compose§update"
+	UpdateCrawlagiScreen      ScreenID = "processor_operation_form§compose§update"
 	// InstallerUpdateScreen is its own screen and not an operation form: what it does is
 	// download one verified file, which the generic form described as replacing the
 	// running binary and exiting.
 	InstallerUpdateScreen ScreenID = "installer_update"
 	FactoryResetScreen    ScreenID = "processor_operation_form§all§factory_reset"
-	RemoveCrawlagiScreen   ScreenID = "processor_operation_form§all§remove"
-	PurgeCrawlagiScreen    ScreenID = "processor_operation_form§all§purge"
+	RemoveCrawlagiScreen  ScreenID = "processor_operation_form§all§remove"
+	PurgeCrawlagiScreen   ScreenID = "processor_operation_form§all§purge"
 	ResetPasswordScreen   ScreenID = "reset_password"
 	MaintenanceScreen     ScreenID = "maintenance"
 )

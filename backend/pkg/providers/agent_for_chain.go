@@ -13,7 +13,7 @@ var agentByChain = map[database.MsgchainType]pconfig.ProviderOptionsType{
 	database.MsgchainTypeGenerator:     pconfig.OptionsTypeGenerator,
 	database.MsgchainTypeInstaller:     pconfig.OptionsTypeInstaller,
 	database.MsgchainTypeMemorist:      pconfig.OptionsTypeSearcher,
-	database.MsgchainTypeCrawler:     pconfig.OptionsTypeCrawler,
+	database.MsgchainTypeCrawler:       pconfig.OptionsTypeCrawler,
 	database.MsgchainTypePrimaryAgent:  pconfig.OptionsTypePrimaryAgent,
 	database.MsgchainTypeRefiner:       pconfig.OptionsTypeRefiner,
 	database.MsgchainTypeReflector:     pconfig.OptionsTypeReflector,

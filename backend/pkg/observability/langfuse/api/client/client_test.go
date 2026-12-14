@@ -3,9 +3,9 @@
 package client
 
 import (
+	option "crawlagi/pkg/observability/langfuse/api/option"
 	assert "github.com/stretchr/testify/assert"
 	http "net/http"
-	option "crawlagi/pkg/observability/langfuse/api/option"
 	testing "testing"
 	time "time"
 )

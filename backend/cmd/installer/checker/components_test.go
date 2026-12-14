@@ -30,7 +30,7 @@ func composeContainerNames(t *testing.T) map[string]string {
 		}
 		for _, line := range strings.Split(string(content), "\n") {
 			if name, found := strings.CutPrefix(strings.TrimSpace(line), "container_name:"); found {
-				names[strings.TrimSpace(name)] = filepath.Base(path)
+				names[composeContainerName(strings.TrimSpace(name))] = filepath.Base(path)
 			}
 		}
 	}
@@ -38,6 +38,18 @@ func composeContainerNames(t *testing.T) map[string]string {
 		t.Fatal("no container names found —the compose files moved or changed shape")
 	}
 	return names
+}
+
+// composeContainerName resolves the default of ${VAR:-default}, which is the name a fresh stack gets.
+func composeContainerName(raw string) string {
+	if inner, found := strings.CutPrefix(raw, "${"); found {
+		if body, ok := strings.CutSuffix(inner, "}"); ok {
+			if _, def, ok := strings.Cut(body, ":-"); ok {
+				return def
+			}
+		}
+	}
+	return raw
 }
 
 // inventoryContainers is the component-to-container mapping as the gathering holds it.

@@ -82,7 +82,7 @@ func TestRunner_GroupResults_FilesEachAgentsResultsUnderItsOwnField(t *testing.T
 			pconfig.OptionsTypeEnricher:     r.Enricher,
 			pconfig.OptionsTypeCoder:        r.Coder,
 			pconfig.OptionsTypeInstaller:    r.Installer,
-			pconfig.OptionsTypeCrawler:    r.Crawler,
+			pconfig.OptionsTypeCrawler:      r.Crawler,
 		}
 	}
 

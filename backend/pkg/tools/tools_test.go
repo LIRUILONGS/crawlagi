@@ -951,7 +951,7 @@ func TestTools_GetExecutors_RequireWhatTheyUse(t *testing.T) {
 		"Coder":             "coder handler is required",
 		"Installer":         "installer handler is required",
 		"Memorist":          "memorist handler is required",
-		"Crawler":         "crawler handler is required",
+		"Crawler":           "crawler handler is required",
 		"Searcher":          "searcher handler is required",
 		"MaintenanceResult": "maintenance result handler is required",
 		"CodeResult":        "code result handler is required",

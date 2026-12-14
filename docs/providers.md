@@ -874,14 +874,14 @@ By default the Bedrock provider uses a per-agent config and model catalog compil
 
 This is useful to expose a Bedrock model newer than the compiled-in catalog — for example Z.AI's `zai.glm-4.7-flash`. Use the exact Model ID from the model's AWS Bedrock detail page; add a `us.`/`eu.`/`apac.` inference-profile prefix only when that page marks the model as requiring cross-region inference (`zai.glm-4.7-flash` is In-Region, so it is used as-is, with no prefix).
 
-With Docker Compose the file is mounted from the host at `/opt/pentagi/conf/bedrock.provider.yml`. The default source is `./example.bedrock.provider.yml` beside `docker-compose.yml`, a copy of the built-in config ([`examples/configs/bedrock.provider.yml`](examples/configs/bedrock.provider.yml)) that the installer extracts, so editing it and pointing the backend at the mounted path is enough:
+With Docker Compose the file is mounted from the host at `/opt/crawlagi/conf/bedrock.provider.yml`. The default source is [`examples/configs/bedrock.provider.yml`](examples/configs/bedrock.provider.yml) in the checkout, so editing it and pointing the backend at the mounted path is enough:
 
 ```bash
 # tell the backend to read the mounted file
-BEDROCK_CONFIG_PATH=/opt/pentagi/conf/bedrock.provider.yml
+BEDROCK_CONFIG_PATH=/opt/crawlagi/conf/bedrock.provider.yml
 
-# optional: mount another file from the host instead of ./example.bedrock.provider.yml
-PENTAGI_BEDROCK_CONFIG_PATH=/path/on/host/my-bedrock.provider.yml
+# optional: mount another file from the host instead of examples/configs/bedrock.provider.yml
+CRAWLAGI_BEDROCK_CONFIG_PATH=/path/on/host/my-bedrock.provider.yml
 ```
 
 #### Supported Models

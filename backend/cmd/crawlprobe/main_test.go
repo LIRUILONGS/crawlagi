@@ -1,6 +1,12 @@
 package main
 
 import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"io"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -185,6 +191,39 @@ func TestCrawlprobe_Gate_CountsAPreCrawlAttemptAsADeviation(t *testing.T) {
 	}
 }
 
+type scriptedModel struct {
+	calls []llms.ToolCall
+}
+
+func (m *scriptedModel) GenerateContent(_ context.Context, _ []llms.MessageContent, _ ...llms.CallOption) (*llms.ContentResponse, error) {
+	return &llms.ContentResponse{Choices: []*llms.ContentChoice{{ToolCalls: m.calls}}}, nil
+}
+
+func (m *scriptedModel) Call(_ context.Context, _ string, _ ...llms.CallOption) (string, error) {
+	return "", nil
+}
+
+func TestCrawlprobe_Probe_CountsGateRefusalsPerTurn(t *testing.T) {
+	refusal := llms.ToolCall{FunctionCall: &llms.FunctionCall{Name: tools.MemoristToolName, Arguments: `{}`}}
+	p := &probe{
+		model:    &scriptedModel{calls: []llms.ToolCall{refusal, refusal}},
+		maxTurns: 1,
+		stdout:   io.Discard,
+		stderr:   io.Discard,
+		quiet:    true,
+	}
+
+	tr := &transcript{}
+	p.run(t.Context(), nil, tr)
+
+	if tr.Verdict.Deviations != 2 {
+		t.Fatalf("deviations = %d, want 2", tr.Verdict.Deviations)
+	}
+	if tr.Verdict.GateRefusals != 1 {
+		t.Fatalf("gate refusals = %d, want 1 for one turn with two gated calls", tr.Verdict.GateRefusals)
+	}
+}
+
 func TestCrawlprobe_CollectResult_Issues(t *testing.T) {
 	complete := tools.CollectResult{
 		Result:   "Collected the ledger and settlement articles.",
@@ -277,5 +316,64 @@ func TestCrawlprobe_Budget_CapsToFlags(t *testing.T) {
 				t.Fatalf("capBudget(%d, %d) = %d, want %d", test.requested, test.ceiling, got, test.want)
 			}
 		})
+	}
+}
+
+func TestCrawlprobe_Prompt_RendersFileWithDummyDataAndHashesItsBytes(t *testing.T) {
+	raw := []byte("question={{ .Question }} collect={{ .CollectResultToolName }} time={{ .CurrentTime }}")
+	path := filepath.Join(t.TempDir(), "variant.tmpl")
+	if err := os.WriteFile(path, raw, 0o644); err != nil {
+		t.Fatalf("WriteFile() error = %v", err)
+	}
+
+	opts := &options{promptPath: path, question: "collect the fixture"}
+	first, err := renderPrompts(opts)
+	if err != nil {
+		t.Fatalf("renderPrompts() error = %v", err)
+	}
+	second, err := renderPrompts(opts)
+	if err != nil {
+		t.Fatalf("renderPrompts() second error = %v", err)
+	}
+
+	sum := sha256.Sum256(raw)
+	if want := hex.EncodeToString(sum[:]); first.SHA256 != want {
+		t.Fatalf("prompt_sha256 = %q, want %q", first.SHA256, want)
+	}
+	if first.SHA256 != second.SHA256 {
+		t.Fatalf("prompt_sha256 changed between renders: %q then %q", first.SHA256, second.SHA256)
+	}
+	if first.Label != path {
+		t.Fatalf("prompt label = %q, want %q", first.Label, path)
+	}
+	for _, want := range []string{
+		"question=collect the fixture",
+		"collect=" + tools.CollectResultToolName,
+		"time=2025-07-02 12:30:45",
+	} {
+		if !strings.Contains(first.System, want) {
+			t.Fatalf("rendered prompt = %q, want containing %q", first.System, want)
+		}
+	}
+	if !strings.Contains(first.Human, "collect the fixture") {
+		t.Fatalf("human prompt = %q, want the question", first.Human)
+	}
+}
+
+func TestCrawlprobe_Prompt_BadTemplateFailsFast(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "broken.tmpl")
+	if err := os.WriteFile(path, []byte("{{ .Question "), 0o644); err != nil {
+		t.Fatalf("WriteFile() error = %v", err)
+	}
+
+	var stderr strings.Builder
+	code := run([]string{"-target", "http://127.0.0.1:9/", "-prompt", path}, io.Discard, &stderr)
+	if code != exitInfra {
+		t.Fatalf("run() = %d, want %d", code, exitInfra)
+	}
+	for _, want := range []string{"-prompt file", "not a valid Go text/template", "failed to parse template"} {
+		if !strings.Contains(stderr.String(), want) {
+			t.Fatalf("stderr = %q, want containing %q", stderr.String(), want)
+		}
 	}
 }

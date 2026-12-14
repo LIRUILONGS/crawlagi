@@ -3,41 +3,39 @@
 package api
 
 import (
-    internal "crawlagi/pkg/observability/langfuse/api/internal"
-    core "crawlagi/pkg/observability/langfuse/api/core"
+	core "crawlagi/pkg/observability/langfuse/api/core"
+	internal "crawlagi/pkg/observability/langfuse/api/internal"
 )
 
-
 var ErrorCodes internal.ErrorCodes = internal.ErrorCodes{
-    400: func(apiError *core.APIError) error{
-        return &BadRequestError{
-            APIError: apiError,
-        }
-    },
-    401: func(apiError *core.APIError) error{
-        return &UnauthorizedError{
-            APIError: apiError,
-        }
-    },
-    403: func(apiError *core.APIError) error{
-        return &ForbiddenError{
-            APIError: apiError,
-        }
-    },
-    404: func(apiError *core.APIError) error{
-        return &NotFoundError{
-            APIError: apiError,
-        }
-    },
-    405: func(apiError *core.APIError) error{
-        return &MethodNotAllowedError{
-            APIError: apiError,
-        }
-    },
-    503: func(apiError *core.APIError) error{
-        return &ServiceUnavailableError{
-            APIError: apiError,
-        }
-    },
+	400: func(apiError *core.APIError) error {
+		return &BadRequestError{
+			APIError: apiError,
+		}
+	},
+	401: func(apiError *core.APIError) error {
+		return &UnauthorizedError{
+			APIError: apiError,
+		}
+	},
+	403: func(apiError *core.APIError) error {
+		return &ForbiddenError{
+			APIError: apiError,
+		}
+	},
+	404: func(apiError *core.APIError) error {
+		return &NotFoundError{
+			APIError: apiError,
+		}
+	},
+	405: func(apiError *core.APIError) error {
+		return &MethodNotAllowedError{
+			APIError: apiError,
+		}
+	},
+	503: func(apiError *core.APIError) error {
+		return &ServiceUnavailableError{
+			APIError: apiError,
+		}
+	},
 }
-

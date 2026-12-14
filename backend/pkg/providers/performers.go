@@ -613,8 +613,8 @@ func (fp *flowProvider) performCrawler(
 ) (string, error) {
 	var (
 		collectResult tools.CollectResult
-		msgChainType = database.MsgchainTypeCrawler
-		optAgentType = agentByChain[msgChainType]
+		msgChainType  = database.MsgchainTypeCrawler
+		optAgentType  = agentByChain[msgChainType]
 	)
 
 	adviser, err := fp.GetAskAdviceHandler(ctx, taskID, subtaskID)

@@ -20,7 +20,7 @@ const (
 	MsgchainTypeMemorist      MsgchainType = "memorist"
 	MsgchainTypeSearcher      MsgchainType = "searcher"
 	MsgchainTypeInstaller     MsgchainType = "installer"
-	MsgchainTypeCrawler     MsgchainType = "crawler"
+	MsgchainTypeCrawler       MsgchainType = "crawler"
 	MsgchainTypeSummarizer    MsgchainType = "summarizer"
 	MsgchainTypeToolCallFixer MsgchainType = "tool_call_fixer"
 	MsgchainTypeAssistant     MsgchainType = "assistant"

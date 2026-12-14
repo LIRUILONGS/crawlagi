@@ -447,7 +447,7 @@ func groupResults(responses []testResponse) ProviderTestResults {
 		Enricher:     AgentTestResults(resultMap[pconfig.OptionsTypeEnricher]),
 		Coder:        AgentTestResults(resultMap[pconfig.OptionsTypeCoder]),
 		Installer:    AgentTestResults(resultMap[pconfig.OptionsTypeInstaller]),
-		Crawler:    AgentTestResults(resultMap[pconfig.OptionsTypeCrawler]),
+		Crawler:      AgentTestResults(resultMap[pconfig.OptionsTypeCrawler]),
 	}
 }
 

@@ -3,8 +3,8 @@
 package api
 
 import (
-	json "encoding/json"
 	core "crawlagi/pkg/observability/langfuse/api/core"
+	json "encoding/json"
 )
 
 type BadRequestError struct {

@@ -3,6 +3,7 @@ package flowfiles
 import (
 	"archive/tar"
 	"archive/zip"
+	"crawlagi/pkg/docker"
 	"crypto/md5"
 	"encoding/hex"
 	"errors"
@@ -13,7 +14,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"crawlagi/pkg/docker"
 	"sort"
 	"strings"
 	"time"

@@ -3,108 +3,106 @@
 package client
 
 import (
-    annotationqueues "crawlagi/pkg/observability/langfuse/api/annotationqueues"
-    blobstorageintegrations "crawlagi/pkg/observability/langfuse/api/blobstorageintegrations"
-    comments "crawlagi/pkg/observability/langfuse/api/comments"
-    datasetitems "crawlagi/pkg/observability/langfuse/api/datasetitems"
-    datasetrunitems "crawlagi/pkg/observability/langfuse/api/datasetrunitems"
-    datasets "crawlagi/pkg/observability/langfuse/api/datasets"
-    health "crawlagi/pkg/observability/langfuse/api/health"
-    ingestion "crawlagi/pkg/observability/langfuse/api/ingestion"
-    llmconnections "crawlagi/pkg/observability/langfuse/api/llmconnections"
-    media "crawlagi/pkg/observability/langfuse/api/media"
-    metricsv2 "crawlagi/pkg/observability/langfuse/api/metricsv2"
-    metrics "crawlagi/pkg/observability/langfuse/api/metrics"
-    models "crawlagi/pkg/observability/langfuse/api/models"
-    observationsv2 "crawlagi/pkg/observability/langfuse/api/observationsv2"
-    observations "crawlagi/pkg/observability/langfuse/api/observations"
-    opentelemetry "crawlagi/pkg/observability/langfuse/api/opentelemetry"
-    organizations "crawlagi/pkg/observability/langfuse/api/organizations"
-    projects "crawlagi/pkg/observability/langfuse/api/projects"
-    promptversion "crawlagi/pkg/observability/langfuse/api/promptversion"
-    prompts "crawlagi/pkg/observability/langfuse/api/prompts"
-    scim "crawlagi/pkg/observability/langfuse/api/scim"
-    scoreconfigs "crawlagi/pkg/observability/langfuse/api/scoreconfigs"
-    scorev2 "crawlagi/pkg/observability/langfuse/api/scorev2"
-    score "crawlagi/pkg/observability/langfuse/api/score"
-    sessions "crawlagi/pkg/observability/langfuse/api/sessions"
-    trace "crawlagi/pkg/observability/langfuse/api/trace"
-    core "crawlagi/pkg/observability/langfuse/api/core"
-    internal "crawlagi/pkg/observability/langfuse/api/internal"
-    option "crawlagi/pkg/observability/langfuse/api/option"
+	annotationqueues "crawlagi/pkg/observability/langfuse/api/annotationqueues"
+	blobstorageintegrations "crawlagi/pkg/observability/langfuse/api/blobstorageintegrations"
+	comments "crawlagi/pkg/observability/langfuse/api/comments"
+	core "crawlagi/pkg/observability/langfuse/api/core"
+	datasetitems "crawlagi/pkg/observability/langfuse/api/datasetitems"
+	datasetrunitems "crawlagi/pkg/observability/langfuse/api/datasetrunitems"
+	datasets "crawlagi/pkg/observability/langfuse/api/datasets"
+	health "crawlagi/pkg/observability/langfuse/api/health"
+	ingestion "crawlagi/pkg/observability/langfuse/api/ingestion"
+	internal "crawlagi/pkg/observability/langfuse/api/internal"
+	llmconnections "crawlagi/pkg/observability/langfuse/api/llmconnections"
+	media "crawlagi/pkg/observability/langfuse/api/media"
+	metrics "crawlagi/pkg/observability/langfuse/api/metrics"
+	metricsv2 "crawlagi/pkg/observability/langfuse/api/metricsv2"
+	models "crawlagi/pkg/observability/langfuse/api/models"
+	observations "crawlagi/pkg/observability/langfuse/api/observations"
+	observationsv2 "crawlagi/pkg/observability/langfuse/api/observationsv2"
+	opentelemetry "crawlagi/pkg/observability/langfuse/api/opentelemetry"
+	option "crawlagi/pkg/observability/langfuse/api/option"
+	organizations "crawlagi/pkg/observability/langfuse/api/organizations"
+	projects "crawlagi/pkg/observability/langfuse/api/projects"
+	prompts "crawlagi/pkg/observability/langfuse/api/prompts"
+	promptversion "crawlagi/pkg/observability/langfuse/api/promptversion"
+	scim "crawlagi/pkg/observability/langfuse/api/scim"
+	score "crawlagi/pkg/observability/langfuse/api/score"
+	scoreconfigs "crawlagi/pkg/observability/langfuse/api/scoreconfigs"
+	scorev2 "crawlagi/pkg/observability/langfuse/api/scorev2"
+	sessions "crawlagi/pkg/observability/langfuse/api/sessions"
+	trace "crawlagi/pkg/observability/langfuse/api/trace"
 )
 
-
 type Client struct {
-    Annotationqueues *annotationqueues.Client
-    Blobstorageintegrations *blobstorageintegrations.Client
-    Comments *comments.Client
-    Datasetitems *datasetitems.Client
-    Datasetrunitems *datasetrunitems.Client
-    Datasets *datasets.Client
-    Health *health.Client
-    Ingestion *ingestion.Client
-    Llmconnections *llmconnections.Client
-    Media *media.Client
-    Metricsv2 *metricsv2.Client
-    Metrics *metrics.Client
-    Models *models.Client
-    Observationsv2 *observationsv2.Client
-    Observations *observations.Client
-    Opentelemetry *opentelemetry.Client
-    Organizations *organizations.Client
-    Projects *projects.Client
-    Promptversion *promptversion.Client
-    Prompts *prompts.Client
-    SCIM *scim.Client
-    Scoreconfigs *scoreconfigs.Client
-    Scorev2 *scorev2.Client
-    Score *score.Client
-    Sessions *sessions.Client
-    Trace *trace.Client
+	Annotationqueues        *annotationqueues.Client
+	Blobstorageintegrations *blobstorageintegrations.Client
+	Comments                *comments.Client
+	Datasetitems            *datasetitems.Client
+	Datasetrunitems         *datasetrunitems.Client
+	Datasets                *datasets.Client
+	Health                  *health.Client
+	Ingestion               *ingestion.Client
+	Llmconnections          *llmconnections.Client
+	Media                   *media.Client
+	Metricsv2               *metricsv2.Client
+	Metrics                 *metrics.Client
+	Models                  *models.Client
+	Observationsv2          *observationsv2.Client
+	Observations            *observations.Client
+	Opentelemetry           *opentelemetry.Client
+	Organizations           *organizations.Client
+	Projects                *projects.Client
+	Promptversion           *promptversion.Client
+	Prompts                 *prompts.Client
+	SCIM                    *scim.Client
+	Scoreconfigs            *scoreconfigs.Client
+	Scorev2                 *scorev2.Client
+	Score                   *score.Client
+	Sessions                *sessions.Client
+	Trace                   *trace.Client
 
-    options *core.RequestOptions
-    baseURL string
-    caller *internal.Caller
+	options *core.RequestOptions
+	baseURL string
+	caller  *internal.Caller
 }
 
 func NewClient(opts ...option.RequestOption) *Client {
-    options := core.NewRequestOptions(opts...)
-    return &Client{
-        Annotationqueues: annotationqueues.NewClient(options),
-        Blobstorageintegrations: blobstorageintegrations.NewClient(options),
-        Comments: comments.NewClient(options),
-        Datasetitems: datasetitems.NewClient(options),
-        Datasetrunitems: datasetrunitems.NewClient(options),
-        Datasets: datasets.NewClient(options),
-        Health: health.NewClient(options),
-        Ingestion: ingestion.NewClient(options),
-        Llmconnections: llmconnections.NewClient(options),
-        Media: media.NewClient(options),
-        Metricsv2: metricsv2.NewClient(options),
-        Metrics: metrics.NewClient(options),
-        Models: models.NewClient(options),
-        Observationsv2: observationsv2.NewClient(options),
-        Observations: observations.NewClient(options),
-        Opentelemetry: opentelemetry.NewClient(options),
-        Organizations: organizations.NewClient(options),
-        Projects: projects.NewClient(options),
-        Promptversion: promptversion.NewClient(options),
-        Prompts: prompts.NewClient(options),
-        SCIM: scim.NewClient(options),
-        Scoreconfigs: scoreconfigs.NewClient(options),
-        Scorev2: scorev2.NewClient(options),
-        Score: score.NewClient(options),
-        Sessions: sessions.NewClient(options),
-        Trace: trace.NewClient(options),
-        options: options,
-        baseURL: options.BaseURL,
-        caller: internal.NewCaller(
-            &internal.CallerParams{
-                Client: options.HTTPClient,
-                MaxAttempts: options.MaxAttempts,
-            },
-        ),
-    }
+	options := core.NewRequestOptions(opts...)
+	return &Client{
+		Annotationqueues:        annotationqueues.NewClient(options),
+		Blobstorageintegrations: blobstorageintegrations.NewClient(options),
+		Comments:                comments.NewClient(options),
+		Datasetitems:            datasetitems.NewClient(options),
+		Datasetrunitems:         datasetrunitems.NewClient(options),
+		Datasets:                datasets.NewClient(options),
+		Health:                  health.NewClient(options),
+		Ingestion:               ingestion.NewClient(options),
+		Llmconnections:          llmconnections.NewClient(options),
+		Media:                   media.NewClient(options),
+		Metricsv2:               metricsv2.NewClient(options),
+		Metrics:                 metrics.NewClient(options),
+		Models:                  models.NewClient(options),
+		Observationsv2:          observationsv2.NewClient(options),
+		Observations:            observations.NewClient(options),
+		Opentelemetry:           opentelemetry.NewClient(options),
+		Organizations:           organizations.NewClient(options),
+		Projects:                projects.NewClient(options),
+		Promptversion:           promptversion.NewClient(options),
+		Prompts:                 prompts.NewClient(options),
+		SCIM:                    scim.NewClient(options),
+		Scoreconfigs:            scoreconfigs.NewClient(options),
+		Scorev2:                 scorev2.NewClient(options),
+		Score:                   score.NewClient(options),
+		Sessions:                sessions.NewClient(options),
+		Trace:                   trace.NewClient(options),
+		options:                 options,
+		baseURL:                 options.BaseURL,
+		caller: internal.NewCaller(
+			&internal.CallerParams{
+				Client:      options.HTTPClient,
+				MaxAttempts: options.MaxAttempts,
+			},
+		),
+	}
 }
-

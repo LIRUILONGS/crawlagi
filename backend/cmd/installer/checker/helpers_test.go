@@ -221,9 +221,9 @@ func TestHelpers_CheckCPUResources_AgreesWithTheHostCPUCount(t *testing.T) {
 
 func TestHelpers_CalculateRequiredMemoryGB_AddsWhatEachStartingComponentNeeds(t *testing.T) {
 	tests := []struct {
-		name                                       string
+		name                                        string
 		crawlagi, graphiti, langfuse, observability bool
-		want                                       float64
+		want                                        float64
 	}{
 		{"nothing to start", false, false, false, false, 0.5},
 		{"crawlagi", true, false, false, false, 1.0},
@@ -262,7 +262,7 @@ func TestHelpers_CheckMemoryResources_PassesWhenNothingStartsAndTheHostHasRoom(t
 func TestHelpers_CountLocalComponentsToInstall_CountsLocalStacksNotYetInstalled(t *testing.T) {
 	tests := []struct {
 		name                                             string
-		crawlagi                                          bool
+		crawlagi                                         bool
 		graphitiConnected, graphitiExternal, graphitiIns bool
 		langfuseConnected, langfuseExternal, langfuseIns bool
 		obsConnected, obsExternal, obsIns                bool

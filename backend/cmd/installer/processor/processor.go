@@ -13,7 +13,7 @@ import (
 type ProductStack string
 
 const (
-	ProductStackCrawlagi       ProductStack = "crawlagi"
+	ProductStackCrawlagi      ProductStack = "crawlagi"
 	ProductStackGraphiti      ProductStack = "graphiti"
 	ProductStackLangfuse      ProductStack = "langfuse"
 	ProductStackObservability ProductStack = "observability"
@@ -43,7 +43,7 @@ const (
 type ProductDockerNetwork string
 
 const (
-	ProductDockerNetworkCrawlagi       ProductDockerNetwork = "crawlagi-network"
+	ProductDockerNetworkCrawlagi      ProductDockerNetwork = "crawlagi-network"
 	ProductDockerNetworkObservability ProductDockerNetwork = "observability-network"
 	ProductDockerNetworkLangfuse      ProductDockerNetwork = "langfuse-network"
 )

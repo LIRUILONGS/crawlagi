@@ -1035,7 +1035,7 @@ func TestPerformer_PerformAgentChain_WritesAMissingScopeToGraphitiAsADash(t *tes
 				{
 					name:   "tool_execution_collect_result",
 					source: "CrawlAGI tool execution in flow 42, task 7, subtask 11",
-					content: "Tool: collect_result\nDescription: Send the penetration test result to the user with detailed report\n" +
+					content: "Tool: collect_result\nDescription: Finish the collection subtask: a structured payload with the pages kept, the keywords and their hot signals, and the evidence\n" +
 						"Barrier Function: true\nArguments: {}\nInvoked by: crawler Agent\nStatus: success\nResult: ok\n" +
 						"Context: Task 7, Subtask 11\n\n",
 				},

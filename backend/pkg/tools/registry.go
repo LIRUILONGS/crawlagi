@@ -1,8 +1,8 @@
 package tools
 
 import (
-	"maps"
 	"crawlagi/pkg/database"
+	"maps"
 
 	"github.com/invopop/jsonschema"
 	"github.com/vxcontrol/langchaingo/llms"
@@ -15,8 +15,8 @@ const (
 	MaintenanceResultToolName  = "maintenance_result"
 	CoderToolName              = "coder"
 	CodeResultToolName         = "code_result"
-	CrawlerToolName          = "crawler"
-	CollectResultToolName         = "collect_result"
+	CrawlerToolName            = "crawler"
+	CollectResultToolName      = "collect_result"
 	AdviceToolName             = "advice"
 	MemoristToolName           = "memorist"
 	MemoristResultToolName     = "memorist_result"
@@ -103,9 +103,9 @@ var toolsTypeMapping = map[string]ToolType{
 	MaintenanceResultToolName:  StoreAgentResultToolType,
 	CoderToolName:              AgentToolType,
 	CodeResultToolName:         StoreAgentResultToolType,
-	CrawlerToolName:          AgentToolType,
+	CrawlerToolName:            AgentToolType,
 	CrawlToolName:              EnvironmentToolType,
-	CollectResultToolName:         StoreAgentResultToolType,
+	CollectResultToolName:      StoreAgentResultToolType,
 	AdviceToolName:             AgentToolType,
 	MemoristToolName:           AgentToolType,
 	MemoristResultToolName:     StoreAgentResultToolType,

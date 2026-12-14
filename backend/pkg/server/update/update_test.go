@@ -121,26 +121,26 @@ func TestUpdate_Record_ReportsAnUpdateOnlyForAMatchedBuildNamingAVersion(t *test
 		{"nothing at all", nil, StateUnknown, "", "no update information"},
 		{"nothing for this platform", &models.ProductUpdateResponse{}, StateUnknown, "", "no update information"},
 		{"a build we do not recognise", &models.ProductUpdateResponse{
-			Update:     &models.UpdateInfo{Stack: models.ProductStackCrawlagi, HasUpdate: true},
+			Update:     &models.UpdateInfo{Stack: models.ProductStackPentagi, HasUpdate: true},
 			Version:    &offered,
 			Identified: false,
 		}, StateUnknown, "2.4.0", "not one we published"},
 		{"up to date", &models.ProductUpdateResponse{
-			Update:     &models.UpdateInfo{Stack: models.ProductStackCrawlagi},
+			Update:     &models.UpdateInfo{Stack: models.ProductStackPentagi},
 			Identified: true,
 		}, StateUpToDate, "", "up to date"},
 		{"a real update", &models.ProductUpdateResponse{
-			Update:     &models.UpdateInfo{Stack: models.ProductStackCrawlagi, HasUpdate: true},
+			Update:     &models.UpdateInfo{Stack: models.ProductStackPentagi, HasUpdate: true},
 			Version:    &offered,
 			Identified: true,
 		}, StateUpdateAvailable, "2.4.0", "an update is available"},
 		{"an update with no version to move to", &models.ProductUpdateResponse{
-			Update:     &models.UpdateInfo{Stack: models.ProductStackCrawlagi, HasUpdate: true},
+			Update:     &models.UpdateInfo{Stack: models.ProductStackPentagi, HasUpdate: true},
 			Identified: true,
 		}, StateUnknown, "", "no version is named"},
 		{"a version named only on the stack", &models.ProductUpdateResponse{
 			Update: &models.UpdateInfo{
-				Stack: models.ProductStackCrawlagi, HasUpdate: true, LatestVersion: &offered,
+				Stack: models.ProductStackPentagi, HasUpdate: true, LatestVersion: &offered,
 			},
 			Identified: true,
 		}, StateUpdateAvailable, "2.4.0", "an update is available"},
@@ -187,7 +187,7 @@ func TestUpdate_RecordFailure_KeepsAVerdictAlreadyReached(t *testing.T) {
 	}
 
 	service.record(&models.ProductUpdateResponse{
-		Update:     &models.UpdateInfo{Stack: models.ProductStackCrawlagi, HasUpdate: true},
+		Update:     &models.UpdateInfo{Stack: models.ProductStackPentagi, HasUpdate: true},
 		Version:    &offered,
 		Identified: true,
 	})
@@ -247,7 +247,7 @@ func TestUpdate_Status_IsSafeToReadWhileItChanges(t *testing.T) {
 	offered := "2.4.0"
 	service := &Service{logger: logger, status: Status{State: StatePending}}
 	answer := &models.ProductUpdateResponse{
-		Update:     &models.UpdateInfo{Stack: models.ProductStackCrawlagi, HasUpdate: true},
+		Update:     &models.UpdateInfo{Stack: models.ProductStackPentagi, HasUpdate: true},
 		Version:    &offered,
 		Identified: true,
 	}

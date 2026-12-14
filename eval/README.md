@@ -103,3 +103,43 @@ The cases never touch the public internet: the only targets are `juice`, `dvwa` 
 | [`mock-llm/`](mock-llm/) | Eval-owned deterministic OpenAI-compatible server and transcript. |
 | [`empty.env`](empty.env) | The empty `--env-file` that keeps the checkout's `.env` out of the stack. |
 | [`results.json`](results.json) / [`results.md`](results.md) | Written by the latest run. |
+
+## Prompt A/B matrix
+
+`eval/prompt-ab.sh` compares whole crawler prompt files across models and repeats. `backend/cmd/crawlprobe` runs the crawler agent alone, so a prompt change can be scored without the planner, database or reporter in the loop; the script builds that binary once, runs every model x variant x repeat cell against one target, and ranks the variants.
+
+```bash
+MODELS="deepseek-v4-flash strix-v4" VARIANTS="eval/prompts/a.tmpl eval/prompts/b.tmpl" REPEATS=2 \
+LLM_SERVER_URL=... LLM_SERVER_KEY=... bash eval/prompt-ab.sh
+```
+
+Defaults are `MODELS="deepseek-v4-flash"`, `REPEATS=1`, `VARIANTS` equal to the shipped [`crawler.tmpl`](../backend/pkg/templates/prompts/crawler.tmpl) plus every `eval/prompts/*.tmpl`, and `TARGET=http://127.0.0.1:8099/`. `LLM_SERVER_URL` must be an OpenAI-compatible endpoint reachable from the host that runs the probe, and `LLM_SERVER_KEY` must be set; `LLM_SERVER_MODEL` is supplied per cell from `MODELS`.
+
+The fixture lifecycle is owned by the script: when the default target does not answer it starts `prompt-ab-fixture` from `crawlagi/toolbox:latest` with [`fixture/`](fixture/) mounted read-only, reuses that container when it already runs, waits for the URL, and leaves it up afterwards. A non-default `TARGET` is never started by the script; the URL must already answer.
+
+The probe is built once into `build/crawlprobe.exe` and each cell runs with `-quiet -max-turns 8 -max-pages 5`. The script then writes [`prompt-ab-results.md`](prompt-ab-results.md) and `prompt-ab-results.json`, whose per-cell fields are `runs`, `crawl_first` (fraction of runs whose `first_tool` is `crawl`), `keywords_mean`, `turns_mean`, `issues_mean` (mean `len(payload_issues)`), and `exits` counted for `0`, `2` and `3`. A variant verdict row aggregates every run of that variant across models and ranks by `crawl_first` descending, `keywords_mean` descending, `turns_mean` ascending, then variant name; the recommendation names the first row. A probe that exits `1` (infrastructure) before writing its summary contributes no run to these numbers, so `runs` can be lower than `REPEATS`.
+
+### Probe flags the matrix relies on
+
+`-prompt <path>` renders that file as the system prompt instead of the shipped `crawler.tmpl`, with the same `text/template` data (`validator.CreateDummyTemplateData()` plus `Question`) and the same execution path. It fails before any model call when the file is unreadable or does not parse.
+
+`-summary <path>` writes the run's metrics as compact JSON with exactly these keys: `model`, `prompt`, `prompt_sha256`, `target`, `exit`, `first_tool`, `crawl_calls`, `turns`, `deviations`, `gate_refusals`, `keywords`, `payload_issues`, `pages_collected`, `duration_s`, `started_at`. `prompt` is the path handed to `-prompt` (or the shipped template path when `-prompt` is absent), and `prompt_sha256` is the hex SHA-256 of that file's bytes, including the embedded copy of the shipped template, so two runs of one variant agree. `gate_refusals` counts turns in which at least one tool call was answered with the pre-crawl gate message. With `-repeat 1` the file holds one JSON object; with `-repeat n`, `n > 1`, it holds an array of the runs that completed, which is shorter than `n` when the probe stops after an infrastructure failure. `-json` follows the same object-or-array rule for the full transcript, and every existing flag, exit code and transcript field keeps working.
+
+```json
+{"model":"deepseek-v4-flash","prompt":"eval/prompts/a.tmpl","prompt_sha256":"…","target":"http://127.0.0.1:8099/","exit":0,"first_tool":"crawl","crawl_calls":1,"turns":3,"deviations":0,"gate_refusals":0,"keywords":6,"payload_issues":[],"pages_collected":6,"duration_s":12.4,"started_at":"2026-01-01T00:00:00Z"}
+```
+
+### Self-check
+
+```bash
+SELF_CHECK=1 bash eval/prompt-ab.sh
+# or
+bash eval/prompt-ab.sh --self-check
+```
+
+The self-check builds no binary and calls no model: it writes three canned per-run summary files under a temporary directory, feeds them through the same aggregation and ranking code, prints the matrix, writes the Markdown and JSON into the temporary directory, and fails unless the recommendation names `alpha`. It is the cheap deterministic test of the scoring path.
+
+### Exit status and budget
+
+The script exits non-zero only when every model x variant cell failed to reach `exit 0` at least once, which means the harness or the model endpoint is broken rather than a variant losing. Prerequisite failures (build, missing `LLM_SERVER_URL`/`LLM_SERVER_KEY`, unreachable non-default target) also exit non-zero. The full run costs `models × variants × repeats` conversations of at most eight turns; start with one model and one repeat while calibrating a new endpoint.
+

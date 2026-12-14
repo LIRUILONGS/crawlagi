@@ -3,6 +3,8 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"net/url"
+	"slices"
 	"strings"
 )
 
@@ -37,13 +39,32 @@ var fetchBinaries = map[string]struct{}{
 
 var pythonHTTPModules = []string{"requests", "urllib", "urllib3", "httpx", "aiohttp", "http.client", "socket"}
 
+var perlHTTPModules = []string{"LWP::", "HTTP::Tiny", "HTTP::Request", "IO::Socket", "Net::HTTP", "Net::FTP"}
+
+var phpNetworkFunctions = []string{"curl_exec", "curl_init", "curl_multi", "fsockopen", "stream_socket_client", "socket_connect", "get_headers"}
+
+var phpURLReaders = []string{"file_get_contents", "readfile", "fopen", "copy"}
+
+var rubyHTTPModules = []string{"open-uri", "net/http", "net/https", "socket", "httparty", "rest-client", "faraday"}
+
+var rubyHTTPMarkers = []string{"Net::HTTP", "URI.open", "open-uri", "HTTParty", "RestClient", "Faraday"}
+
+// Cloning from a code host installs tooling; cloning from any other host fetches that target.
+var codeHosts = []string{"github.com", "gitlab.com", "bitbucket.org", "codeberg.org", "gitee.com", "sourceforge.net"}
+
 // refusesFetchCommand classifies a terminal command by the simple command it runs
 // and the program it hands to an interpreter.
-// Textual aliases in the same command are followed; aliases built by eval, functions or command substitution are not.
+// Textual aliases assigned in the same command are followed. Out of reach: aliases produced by
+// eval or command substitution, a function that only forwards its arguments (f(){ "$@"; }; f curl URL),
+// an interpreter script read from a file instead of -c/-e/-r, and encoded or split payloads.
 func refusesFetchCommand(cmd string) (bool, string) {
 	aliases := make(map[string]string)
 
 	for _, words := range shellCommands(expandHeredocs(cmd)) {
+		if redirectsToDevTCP(words) {
+			return true, "bash /dev/tcp redirect"
+		}
+
 		command := words
 
 		for len(command) > 0 {
@@ -58,7 +79,7 @@ func refusesFetchCommand(cmd string) (bool, string) {
 			}
 
 			switch base := commandBase(command[0]); base {
-			case "sudo", "env", "command", "exec", "nohup", "time":
+			case "sudo", "env", "command", "exec", "nohup", "time", "busybox":
 				command = command[1:]
 				continue
 			case "timeout":
@@ -89,17 +110,214 @@ func refusesFetchCommand(cmd string) (bool, string) {
 		case isFetchBinary(base):
 			return true, base
 		case isPythonCommand(base):
+			if module := flagValue(args, "-m"); module != "" && isPythonFetchModule(module) {
+				return true, base + " -m HTTP module"
+			}
 			if program := interpreterProgram(args, "-c", "-"); containsAnyWord(program, pythonHTTPModules) {
+				return true, base + " HTTP client"
+			}
+		case isVersionedCommand(base, "perl"):
+			if perlFetches(args) {
+				return true, base + " HTTP client"
+			}
+		case isVersionedCommand(base, "php"):
+			if phpFetches(interpreterProgram(args, "-r")) {
+				return true, base + " HTTP client"
+			}
+		case isVersionedCommand(base, "ruby"):
+			if rubyFetches(args) {
 				return true, base + " HTTP client"
 			}
 		case base == "node" || base == "nodejs":
 			if program := interpreterProgram(args, "-e", "--eval"); containsNodeFetch(program) {
 				return true, base + " fetch"
 			}
+		case base == "openssl":
+			if opensslSubcommand(args) == "s_client" {
+				return true, "openssl s_client"
+			}
+		case base == "git" || base == "svn":
+			if scmFetches(base, args) {
+				return true, base + " fetch"
+			}
+		case isShellCommand(base):
+			if program := interpreterProgram(args, "-c"); program != "" {
+				if refused, _ := refusesFetchCommand(program); refused {
+					return true, base + " -c"
+				}
+			}
 		}
 	}
 
 	return false, ""
+}
+
+func isVersionedCommand(base, name string) bool {
+	if !strings.HasPrefix(base, name) {
+		return false
+	}
+
+	for _, r := range strings.TrimPrefix(base, name) {
+		if r != '.' && (r < '0' || r > '9') {
+			return false
+		}
+	}
+
+	return true
+}
+
+func flagValue(args []string, flag string) string {
+	for at, arg := range args {
+		if arg == flag && at+1 < len(args) {
+			return args[at+1]
+		}
+	}
+
+	return ""
+}
+
+func isPythonFetchModule(module string) bool {
+	for _, name := range pythonHTTPModules {
+		if module == name || strings.HasPrefix(module, name+".") {
+			return true
+		}
+	}
+
+	return false
+}
+
+func perlFetches(args []string) bool {
+	for _, arg := range args {
+		if len(arg) > 2 && (strings.HasPrefix(arg, "-M") || strings.HasPrefix(arg, "-m")) &&
+			containsAny(arg[2:], perlHTTPModules) {
+			return true
+		}
+	}
+
+	return containsAny(interpreterProgram(args, "-e", "-E", "-"), perlHTTPModules)
+}
+
+func phpFetches(program string) bool {
+	if containsAny(program, phpNetworkFunctions) {
+		return true
+	}
+
+	return strings.Contains(program, "://") && containsAny(program, phpURLReaders)
+}
+
+func rubyFetches(args []string) bool {
+	for _, arg := range args {
+		if len(arg) > 2 && strings.HasPrefix(arg, "-r") && slices.Contains(rubyHTTPModules, arg[2:]) {
+			return true
+		}
+	}
+
+	return containsAny(interpreterProgram(args, "-e", "-"), rubyHTTPMarkers)
+}
+
+func containsAny(text string, needles []string) bool {
+	for _, needle := range needles {
+		if strings.Contains(text, needle) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func opensslSubcommand(args []string) string {
+	for _, arg := range args {
+		if !strings.HasPrefix(arg, "-") {
+			return arg
+		}
+	}
+
+	return ""
+}
+
+func scmFetches(base string, args []string) bool {
+	verbs := []string{"clone"}
+	if base == "svn" {
+		verbs = []string{"checkout", "co", "export"}
+	}
+
+	for at, arg := range args {
+		if !slices.Contains(verbs, arg) {
+			continue
+		}
+
+		for _, remote := range args[at+1:] {
+			if strings.HasPrefix(remote, "-") {
+				continue
+			}
+			if host, ok := remoteHost(remote); ok && !isCodeHost(host) {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// remoteHost returns the host of a repository URL or scp-style remote; a local path has none.
+func remoteHost(arg string) (string, bool) {
+	if strings.Contains(arg, "://") {
+		parsed, err := url.Parse(arg)
+		if err != nil || parsed.Hostname() == "" {
+			return "", false
+		}
+		return strings.ToLower(parsed.Hostname()), true
+	}
+
+	if arg == "" || strings.HasPrefix(arg, "/") || strings.HasPrefix(arg, ".") || strings.HasPrefix(arg, "~") {
+		return "", false
+	}
+
+	rest := arg
+	if at := strings.LastIndexByte(rest, '@'); at >= 0 {
+		rest = rest[at+1:]
+	}
+
+	colon := strings.IndexByte(rest, ':')
+	if colon <= 0 || strings.Contains(rest[:colon], "/") {
+		return "", false
+	}
+
+	return strings.ToLower(rest[:colon]), true
+}
+
+func isCodeHost(host string) bool {
+	for _, codeHost := range codeHosts {
+		if host == codeHost || strings.HasSuffix(host, "."+codeHost) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func isShellCommand(base string) bool {
+	switch base {
+	case "sh", "bash", "dash", "zsh", "ash", "ksh":
+		return true
+	}
+
+	return false
+}
+
+func redirectsToDevTCP(words []string) bool {
+	for at, word := range words {
+		marker := strings.Index(word, "/dev/tcp/")
+		if marker < 0 {
+			continue
+		}
+		if strings.ContainsAny(word[:marker], "<>") ||
+			at > 0 && strings.ContainsAny(words[at-1], "<>") {
+			return true
+		}
+	}
+
+	return false
 }
 
 func isFetchBinary(base string) bool {
@@ -141,17 +359,7 @@ func fetchesThroughNetcat(base string, args []string) bool {
 }
 
 func isPythonCommand(base string) bool {
-	if !strings.HasPrefix(base, "python") {
-		return false
-	}
-
-	for _, r := range strings.TrimPrefix(base, "python") {
-		if r != '.' && (r < '0' || r > '9') {
-			return false
-		}
-	}
-
-	return true
+	return isVersionedCommand(base, "python")
 }
 
 // interpreterProgram returns the text an interpreter runs from a flag or stdin.

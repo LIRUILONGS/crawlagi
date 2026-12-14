@@ -566,13 +566,13 @@ func (p *processor) updateStacks(ctx context.Context, stack ProductStack, state 
 	)
 
 	composeStacksUpToDate := map[ProductStack]bool{
-		ProductStackCrawlagi:       p.checker.CrawlagiIsUpToDate,
+		ProductStackCrawlagi:      p.checker.CrawlagiIsUpToDate,
 		ProductStackGraphiti:      p.checker.GraphitiIsUpToDate,
 		ProductStackLangfuse:      p.checker.LangfuseIsUpToDate,
 		ProductStackObservability: p.checker.ObservabilityIsUpToDate,
 	}
 	composeStacksGatherInfo := map[ProductStack]func(ctx context.Context) error{
-		ProductStackCrawlagi:       p.checker.GatherCrawlagiInfo,
+		ProductStackCrawlagi:      p.checker.GatherCrawlagiInfo,
 		ProductStackGraphiti:      p.checker.GatherGraphitiInfo,
 		ProductStackLangfuse:      p.checker.GatherLangfuseInfo,
 		ProductStackObservability: p.checker.GatherObservabilityInfo,
@@ -752,7 +752,7 @@ func (p *processor) remove(ctx context.Context, stack ProductStack, state *opera
 	)
 
 	composeStacksGatherInfo := map[ProductStack]func(ctx context.Context) error{
-		ProductStackCrawlagi:       p.checker.GatherCrawlagiInfo,
+		ProductStackCrawlagi:      p.checker.GatherCrawlagiInfo,
 		ProductStackGraphiti:      p.checker.GatherGraphitiInfo,
 		ProductStackLangfuse:      p.checker.GatherLangfuseInfo,
 		ProductStackObservability: p.checker.GatherObservabilityInfo,
@@ -838,7 +838,7 @@ func (p *processor) purge(ctx context.Context, stack ProductStack, state *operat
 	)
 
 	composeStacksGatherInfo := map[ProductStack]func(ctx context.Context) error{
-		ProductStackCrawlagi:       p.checker.GatherCrawlagiInfo,
+		ProductStackCrawlagi:      p.checker.GatherCrawlagiInfo,
 		ProductStackGraphiti:      p.checker.GatherGraphitiInfo,
 		ProductStackLangfuse:      p.checker.GatherLangfuseInfo,
 		ProductStackObservability: p.checker.GatherObservabilityInfo,

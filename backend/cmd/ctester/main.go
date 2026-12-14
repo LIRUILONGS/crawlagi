@@ -283,7 +283,7 @@ func parseAgentTypes(agentStrings []string) []pconfig.ProviderOptionsType {
 		"enricher":      pconfig.OptionsTypeEnricher,
 		"coder":         pconfig.OptionsTypeCoder,
 		"installer":     pconfig.OptionsTypeInstaller,
-		"crawler":     pconfig.OptionsTypeCrawler,
+		"crawler":       pconfig.OptionsTypeCrawler,
 	}
 
 	for _, agentStr := range agentStrings {
@@ -339,7 +339,7 @@ func convertToAgentResults(results tester.ProviderTestResults, prv provider.Prov
 		pconfig.OptionsTypeEnricher:     {"enricher", results.Enricher},
 		pconfig.OptionsTypeCoder:        {"coder", results.Coder},
 		pconfig.OptionsTypeInstaller:    {"installer", results.Installer},
-		pconfig.OptionsTypeCrawler:    {"crawler", results.Crawler},
+		pconfig.OptionsTypeCrawler:      {"crawler", results.Crawler},
 	}
 
 	// Use deterministic order from AllAgentTypes

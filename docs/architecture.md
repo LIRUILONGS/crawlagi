@@ -37,11 +37,11 @@ An open-ended crawler has no natural stop condition: every page exposes more lin
 
 A request above a ceiling is clamped and the response reports `clamped: true`. The frontier is breadth-first, deduplicated by canonical URL, and refuses non-HTML resources. This is the single place where the platform's ethics and load discipline live.
 
-Two guarantees are enforced next to the budget, because a prompt cannot hold either one against a model that would rather take a shortcut:
+Three guarantees are enforced next to the budget, because a prompt cannot hold any of them against a model that would rather take a shortcut:
 
 - **Redirect scope.** After a page is fetched, the engine follows its redirect chain with a plain HTTP probe and compares the landing URL's registrable domain with the seed's. A landing outside the scope is recorded as `off-host`, its body is discarded and its links are not queued — a `?to=` redirect is the common way a site hands a crawler to another domain.
-- **Phase gate.** Until the first successful `crawl`, the crawler is offered only `crawl`: `Tools()` hides every other tool and `Execute` answers a hidden one with a fixed message. A model that would rather investigate the environment than fetch cannot, and a run cannot end (`collect_result` is gated too) before it has read a page.
-- **No second fetch path.** The crawler's `terminal` is wrapped by a guard that refuses `curl`, `wget`, `httpie` and the equivalent `python`/`node` one-liners, returning a message that points at `crawl`; `browser` is not offered to the crawler at all, so there is one page-reading channel rather than two. Fetching with a shell client would bypass robots, the page budget and the per-host delay, all of which the campaign is accountable for. Parsing tools (`jq`, `tidy`, `pup`, `rg`, `python3 parse.py`) are untouched, and the `coder` role keeps its full terminal.
+- **Phase gate.** Until the first successful `crawl`, the crawler is offered only `crawl`: `Tools()` hides every other tool and `Execute` answers a hidden one with a fixed message and a nil error. A model that would rather investigate the environment than fetch cannot, and a run cannot end (`collect_result` is gated too) before it has read a page.
+- **No second fetch path.** The crawler's `terminal` is wrapped by a guard that refuses `curl`, `wget`, `httpie`, `aria2c`, `lynx`, `w3m`, `links`, fetch-style `nc`/`socat` and the equivalent `python`/`node` one-liners, returning a message that points at `crawl`; `browser` is not offered to the crawler at all, so there is one page-reading channel rather than two. Fetching with a shell client would bypass robots, the page budget and the per-host delay, all of which the campaign is accountable for. Parsing tools (`jq`, `tidy`, `pup`, `rg`, `python3 parse.py`) are untouched, and the `coder` role keeps its full terminal.
 
 ## L2 — the control plane
 
@@ -69,7 +69,7 @@ Roles and their contracts are listed in [`docs/agents.md`](agents.md); the tool 
 1. `createFlow` (GraphQL) or `POST /api/v1/flows` (REST) stores the campaign goal and the target list.
 2. `primary_agent` decomposes the goal into tasks; `generator` produces each task's subtasks and `refiner` re-plans after each completed subtask.
 3. Subtasks run one at a time. Each delegates to a specialist — usually the `crawler`, sometimes `searcher`, `coder` or `memorist`.
-4. The specialist calls `crawl` to walk a site, `browser` to read one page, `web_search` to discover sources, and `terminal`/`file` to parse what it fetched, all inside the sandbox.
+4. The specialist calls `crawl` to walk a site or read one page (one seed, `max_pages: 1`), `web_search` to discover sources, and `terminal`/`file` to parse what it fetched, all inside the sandbox. `browser` is not offered to the crawler.
 5. Every result is persisted. `reporter` assembles the campaign report.
 6. Progress reaches the UI over GraphQL subscriptions from `pkg/graph/subscriptions`.
 

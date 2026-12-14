@@ -95,7 +95,7 @@ const (
 	KnowledgeGuideTypeInstall     KnowledgeGuideType = "install"
 	KnowledgeGuideTypeConfigure   KnowledgeGuideType = "configure"
 	KnowledgeGuideTypeUse         KnowledgeGuideType = "use"
-	KnowledgeGuideTypeCollection     KnowledgeGuideType = "collection"
+	KnowledgeGuideTypeCollection  KnowledgeGuideType = "collection"
 	KnowledgeGuideTypeDevelopment KnowledgeGuideType = "development"
 	KnowledgeGuideTypeOther       KnowledgeGuideType = "other"
 )
@@ -119,11 +119,11 @@ func (t KnowledgeGuideType) Valid() error {
 type KnowledgeAnswerType string
 
 const (
-	KnowledgeAnswerTypeGuide         KnowledgeAnswerType = "guide"
+	KnowledgeAnswerTypeGuide   KnowledgeAnswerType = "guide"
 	KnowledgeAnswerTypeFinding KnowledgeAnswerType = "finding"
-	KnowledgeAnswerTypeCode          KnowledgeAnswerType = "code"
-	KnowledgeAnswerTypeTool          KnowledgeAnswerType = "tool"
-	KnowledgeAnswerTypeOther         KnowledgeAnswerType = "other"
+	KnowledgeAnswerTypeCode    KnowledgeAnswerType = "code"
+	KnowledgeAnswerTypeTool    KnowledgeAnswerType = "tool"
+	KnowledgeAnswerTypeOther   KnowledgeAnswerType = "other"
 )
 
 // Valid implements IValid.

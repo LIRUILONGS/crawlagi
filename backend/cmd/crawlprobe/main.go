@@ -26,17 +26,24 @@ import (
 	"github.com/vxcontrol/langchaingo/llms/openai"
 )
 
-const modelCallTimeout = 5 * time.Minute
+const (
+	modelCallTimeout         = 5 * time.Minute
+	shippedCrawlerPromptPath = "backend/pkg/templates/prompts/crawler.tmpl"
+	maxRepeatCount           = 100
+)
 
 type options struct {
-	target     string
-	question   string
-	maxTurns   int
-	maxPages   int
-	maxDepth   int
-	jsonPath   string
-	appendPath string
-	quiet      bool
+	target      string
+	question    string
+	maxTurns    int
+	maxPages    int
+	maxDepth    int
+	jsonPath    string
+	appendPath  string
+	promptPath  string
+	summaryPath string
+	repeat      int
+	quiet       bool
 }
 
 type probe struct {
@@ -64,6 +71,28 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return exitInfra
 	}
 
+	// Rendering happens before the environment check so a broken -prompt file
+	// fails on its own terms, without an LLM endpoint configured.
+	prompts, err := renderPrompts(opts)
+	if err != nil {
+		fmt.Fprintf(stderr, "crawlprobe: %v\n", err)
+		return exitInfra
+	}
+
+	systemPrompt := prompts.System
+	var appendedPrompt string
+	if opts.appendPath != "" {
+		added, err := os.ReadFile(opts.appendPath)
+		if err != nil {
+			fmt.Fprintf(stderr, "crawlprobe: failed to read -append file: %v\n", err)
+			return exitInfra
+		}
+		appendedPrompt = strings.TrimSpace(string(added))
+		if appendedPrompt != "" {
+			systemPrompt = strings.TrimRight(systemPrompt, "\n") + "\n\n" + appendedPrompt + "\n"
+		}
+	}
+
 	baseURL := strings.TrimSpace(os.Getenv("LLM_SERVER_URL"))
 	apiKey := strings.TrimSpace(os.Getenv("LLM_SERVER_KEY"))
 	modelName := strings.TrimSpace(os.Getenv("LLM_SERVER_MODEL"))
@@ -85,25 +114,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-
-	systemPrompt, humanPrompt, err := renderPrompts(opts)
-	if err != nil {
-		fmt.Fprintf(stderr, "crawlprobe: failed to render the shipped prompts: %v\n", err)
-		return exitInfra
-	}
-
-	var appendedPrompt string
-	if opts.appendPath != "" {
-		added, err := os.ReadFile(opts.appendPath)
-		if err != nil {
-			fmt.Fprintf(stderr, "crawlprobe: failed to read -append file: %v\n", err)
-			return exitInfra
-		}
-		appendedPrompt = strings.TrimSpace(string(added))
-		if appendedPrompt != "" {
-			systemPrompt = strings.TrimRight(systemPrompt, "\n") + "\n\n" + appendedPrompt + "\n"
-		}
-	}
 
 	scraperURL := strings.TrimSpace(os.Getenv("SCRAPER_PRIVATE_URL"))
 	fetcher, err := buildFetcher(scraperURL)
@@ -139,33 +149,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return exitInfra
 	}
 
-	tr := &transcript{
-		Target:         opts.target,
-		Question:       opts.question,
-		Model:          modelName,
-		BaseURL:        baseURL,
-		SystemPrompt:   systemPrompt,
-		AppendedPrompt: appendedPrompt,
-		MaxTurns:       opts.maxTurns,
-		MaxPages:       opts.maxPages,
-		MaxDepth:       opts.maxDepth,
-		ScraperURL:     scraperURL,
-		Messages: []messageRecord{
-			{Role: "system", Text: systemPrompt},
-			{Role: "human", Text: humanPrompt},
-		},
-	}
-
-	if !opts.quiet {
-		source := "http"
-		if scraperURL != "" {
-			source = "scraper"
-		}
-		fmt.Fprintf(stdout, "crawlprobe target=%s model=%s tools=%d fetcher=%s max_turns=%d max_pages=%d max_depth=%d\n",
-			opts.target, modelName, len(gateDefs), source, opts.maxTurns, opts.maxPages, opts.maxDepth)
-		fmt.Fprintf(stdout, "question=%s\n", opts.question)
-	}
-
 	p := &probe{
 		model:     modelClient,
 		tools:     toolDefs,
@@ -182,26 +165,88 @@ func run(args []string, stdout, stderr io.Writer) int {
 		quiet:    opts.quiet,
 	}
 
-	chain := []llms.MessageContent{
-		llms.TextParts(llms.ChatMessageTypeSystem, systemPrompt),
-		llms.TextParts(llms.ChatMessageTypeHuman, humanPrompt),
+	if !opts.quiet {
+		source := "http"
+		if scraperURL != "" {
+			source = "scraper"
+		}
+		fmt.Fprintf(stdout, "crawlprobe target=%s model=%s prompt=%s tools=%d fetcher=%s max_turns=%d max_pages=%d max_depth=%d\n",
+			opts.target, modelName, prompts.Label, len(gateDefs), source, opts.maxTurns, opts.maxPages, opts.maxDepth)
+		fmt.Fprintf(stdout, "question=%s\n", opts.question)
 	}
 
-	exitCode := p.run(ctx, chain, tr)
-	tr.ExitCode = exitCode
+	summaries := make([]runSummary, 0, opts.repeat)
+	transcripts := make([]*transcript, 0, opts.repeat)
+	exitCode := exitOK
 
-	if err := writeTranscript(opts.jsonPath, tr); err != nil {
+	for attempt := 1; attempt <= opts.repeat; attempt++ {
+		if opts.repeat > 1 && !opts.quiet {
+			fmt.Fprintf(stdout, "run %d/%d\n", attempt, opts.repeat)
+		}
+
+		tr := &transcript{
+			Target:         opts.target,
+			Question:       opts.question,
+			Model:          modelName,
+			BaseURL:        baseURL,
+			SystemPrompt:   systemPrompt,
+			AppendedPrompt: appendedPrompt,
+			MaxTurns:       opts.maxTurns,
+			MaxPages:       opts.maxPages,
+			MaxDepth:       opts.maxDepth,
+			ScraperURL:     scraperURL,
+			Messages: []messageRecord{
+				{Role: "system", Text: systemPrompt},
+				{Role: "human", Text: prompts.Human},
+			},
+		}
+
+		chain := []llms.MessageContent{
+			llms.TextParts(llms.ChatMessageTypeSystem, systemPrompt),
+			llms.TextParts(llms.ChatMessageTypeHuman, prompts.Human),
+		}
+
+		started := time.Now()
+		code := p.run(ctx, chain, tr)
+		duration := time.Since(started)
+		tr.ExitCode = code
+
+		summaries = append(summaries, newRunSummary(tr, runMeta{
+			model:        modelName,
+			prompt:       prompts.Label,
+			promptSHA256: prompts.SHA256,
+			target:       opts.target,
+			started:      started,
+			duration:     duration,
+		}))
+		transcripts = append(transcripts, tr)
+
+		if !opts.quiet && tr.CollectResult != nil && len(tr.PayloadIssues) > 0 {
+			fmt.Fprintf(stdout, "collect_result payload incomplete: %s\n", strings.Join(tr.PayloadIssues, "; "))
+		}
+
+		fmt.Fprintln(stdout, tr.Verdict.line())
+		if !opts.quiet {
+			fmt.Fprintf(stdout, "exit=%d (%s)\n", code, reasonFor(code))
+		}
+
+		if code != exitOK && exitCode == exitOK {
+			exitCode = code
+		}
+		// A failed model call or an interrupted context makes every later
+		// repeat fail the same way and burn budget for nothing.
+		if code == exitInfra {
+			break
+		}
+	}
+
+	if err := writeTranscripts(opts.jsonPath, transcripts, opts.repeat); err != nil {
 		fmt.Fprintf(stderr, "crawlprobe: failed to write -json transcript: %v\n", err)
 		return exitInfra
 	}
-
-	if !opts.quiet && tr.CollectResult != nil && len(tr.PayloadIssues) > 0 {
-		fmt.Fprintf(stdout, "collect_result payload incomplete: %s\n", strings.Join(tr.PayloadIssues, "; "))
-	}
-
-	fmt.Fprintln(stdout, tr.Verdict.line())
-	if !opts.quiet {
-		fmt.Fprintf(stdout, "exit=%d (%s)\n", exitCode, reasonFor(exitCode))
+	if err := writeSummary(opts.summaryPath, summaries, opts.repeat); err != nil {
+		fmt.Fprintf(stderr, "crawlprobe: failed to write -summary file: %v\n", err)
+		return exitInfra
 	}
 
 	return exitCode
@@ -218,6 +263,9 @@ func parseOptions(args []string, stderr io.Writer) (*options, error) {
 	flags.IntVar(&opts.maxDepth, "max-depth", 2, "link depth per crawl call")
 	flags.StringVar(&opts.jsonPath, "json", "", "write the full transcript to this path")
 	flags.StringVar(&opts.appendPath, "append", "", "append this file's text to the rendered system prompt")
+	flags.StringVar(&opts.promptPath, "prompt", "", "render this template file as the system prompt instead of the shipped crawler.tmpl")
+	flags.StringVar(&opts.summaryPath, "summary", "", "write one-line JSON metrics to this path (an array when -repeat > 1)")
+	flags.IntVar(&opts.repeat, "repeat", 1, "run the whole conversation this many times")
 	flags.BoolVar(&opts.quiet, "quiet", false, "print only the verdict line")
 	flags.Usage = func() {
 		fmt.Fprintln(stderr, "usage: crawlprobe -target URL [options]")
@@ -247,6 +295,9 @@ func parseOptions(args []string, stderr io.Writer) (*options, error) {
 	if opts.maxDepth < 1 || opts.maxDepth > 5 {
 		return nil, errors.New("-max-depth must be between 1 and 5")
 	}
+	if opts.repeat < 1 || opts.repeat > maxRepeatCount {
+		return nil, fmt.Errorf("-repeat must be between 1 and %d", maxRepeatCount)
+	}
 	if strings.TrimSpace(opts.question) == "" {
 		opts.question = fmt.Sprintf(
 			"Collect %s: read the reachable pages and return the keywords and hot signals with evidence.",
@@ -257,24 +308,54 @@ func parseOptions(args []string, stderr io.Writer) (*options, error) {
 	return opts, nil
 }
 
-func renderPrompts(opts *options) (string, string, error) {
-	prompter := templates.NewDefaultPrompter()
+type promptBundle struct {
+	System string
+	Human  string
+	Label  string
+	SHA256 string
+}
+
+func renderPrompts(opts *options) (promptBundle, error) {
 	data := validator.CreateDummyTemplateData()
 	data["Question"] = opts.question
 
-	systemPrompt, err := prompter.RenderTemplate(templates.PromptTypeCrawler, data)
-	if err != nil {
-		return "", "", err
+	bundle := promptBundle{Label: shippedCrawlerPromptPath}
+	var raw []byte
+	if opts.promptPath != "" {
+		file, err := os.ReadFile(opts.promptPath)
+		if err != nil {
+			return bundle, fmt.Errorf("failed to read -prompt file: %w", err)
+		}
+		raw = file
+		bundle.Label = opts.promptPath
+	} else {
+		shipped, err := templates.NewDefaultPrompter().GetTemplate(templates.PromptTypeCrawler)
+		if err != nil {
+			return bundle, fmt.Errorf("failed to read the shipped crawler prompt: %w", err)
+		}
+		raw = []byte(shipped)
 	}
-	humanPrompt, err := prompter.RenderTemplate(
+
+	system, err := templates.RenderPrompt(string(templates.PromptTypeCrawler), string(raw), data)
+	if err != nil {
+		if opts.promptPath != "" {
+			return bundle, fmt.Errorf("-prompt file %q is not a valid Go text/template: %w", opts.promptPath, err)
+		}
+		return bundle, fmt.Errorf("failed to render the shipped crawler prompt: %w", err)
+	}
+	bundle.System = system
+	bundle.SHA256 = sha256Hex(raw)
+
+	human, err := templates.NewDefaultPrompter().RenderTemplate(
 		templates.PromptTypeQuestionCrawler,
 		map[string]any{"Question": opts.question},
 	)
 	if err != nil {
-		return "", "", err
+		return bundle, fmt.Errorf("failed to render the shipped question prompt: %w", err)
 	}
+	bundle.Human = human
 
-	return systemPrompt, humanPrompt, nil
+	return bundle, nil
 }
 
 func buildFetcher(scraperURL string) (crawl.Fetcher, error) {
@@ -362,6 +443,7 @@ func (p *probe) run(ctx context.Context, chain []llms.MessageContent, tr *transc
 		chain = append(chain, llms.MessageContent{Role: llms.ChatMessageTypeAI, Parts: parts})
 		tr.Messages = append(tr.Messages, messageRecord{Role: "assistant", Text: choice.Content, ToolCalls: records})
 
+		gateRefusedThisTurn := false
 		for _, call := range calls {
 			name := call.FunctionCall.Name
 			args := call.FunctionCall.Arguments
@@ -370,6 +452,9 @@ func (p *probe) run(ctx context.Context, chain []llms.MessageContent, tr *transc
 			}
 
 			responseText, preview, kind := p.executeCall(ctx, name, args, &current, tr)
+			if kind == "gate" {
+				gateRefusedThisTurn = true
+			}
 
 			chain = append(chain, llms.MessageContent{
 				Role: llms.ChatMessageTypeTool,
@@ -397,6 +482,9 @@ func (p *probe) run(ctx context.Context, chain []llms.MessageContent, tr *transc
 			if !p.quiet {
 				fmt.Fprintf(p.stdout, "turn %d tool=%s args=%s result=%s\n", turn, name, oneLine(args, 240), preview)
 			}
+		}
+		if gateRefusedThisTurn {
+			current.GateRefusals++
 		}
 
 		if tr.CollectResult != nil {
@@ -508,12 +596,17 @@ func oneLine(value string, limit int) string {
 	return value[:limit] + "..."
 }
 
-func writeTranscript(path string, tr *transcript) error {
+func writeTranscripts(path string, transcripts []*transcript, repeat int) error {
 	if path == "" {
 		return nil
 	}
 
-	blob, err := json.MarshalIndent(tr, "", "  ")
+	var payload any = transcripts
+	if repeat == 1 && len(transcripts) == 1 {
+		payload = transcripts[0]
+	}
+
+	blob, err := json.MarshalIndent(payload, "", "  ")
 	if err != nil {
 		return err
 	}

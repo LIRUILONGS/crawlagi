@@ -216,7 +216,7 @@ func (ap *assistantProvider) PerformAgentChain(ctx context.Context) error {
 		Coder:       coder,
 		Installer:   installer,
 		Memorist:    memorist,
-		Crawler:   crawler,
+		Crawler:     crawler,
 		Searcher:    searcher,
 		Summarizer:  ap.fp.GetSummarizeResultHandler(nil, nil),
 		FlowManager: ap.buildFlowManagerHandlers(),
@@ -330,7 +330,7 @@ func (ap *assistantProvider) getAssistantSystemPrompt(ctx context.Context) (stri
 
 	systemAssistantTmpl, err := ap.fp.Prompter().RenderTemplate(templates.PromptTypeAssistant, map[string]any{
 		"SearchToolName":             tools.SearchToolName,
-		"CrawlerToolName":          tools.CrawlerToolName,
+		"CrawlerToolName":            tools.CrawlerToolName,
 		"CoderToolName":              tools.CoderToolName,
 		"AdviceToolName":             tools.AdviceToolName,
 		"MemoristToolName":           tools.MemoristToolName,

@@ -152,7 +152,7 @@ const (
 	OptionsTypeEnricher     ProviderOptionsType = "enricher"
 	OptionsTypeCoder        ProviderOptionsType = "coder"
 	OptionsTypeInstaller    ProviderOptionsType = "installer"
-	OptionsTypeCrawler    ProviderOptionsType = "crawler"
+	OptionsTypeCrawler      ProviderOptionsType = "crawler"
 	OptionsTypeReflector    ProviderOptionsType = "reflector"
 )
 
@@ -316,7 +316,7 @@ type ProviderConfig struct {
 	Enricher       *AgentConfig      `json:"enricher,omitempty" yaml:"enricher,omitempty"`
 	Coder          *AgentConfig      `json:"coder,omitempty" yaml:"coder,omitempty"`
 	Installer      *AgentConfig      `json:"installer,omitempty" yaml:"installer,omitempty"`
-	Crawler      *AgentConfig      `json:"crawler,omitempty" yaml:"crawler,omitempty"`
+	Crawler        *AgentConfig      `json:"crawler,omitempty" yaml:"crawler,omitempty"`
 	defaultOptions []llms.CallOption `json:"-" yaml:"-"`
 	rawConfig      []byte            `json:"-" yaml:"-"`
 }
@@ -1314,7 +1314,7 @@ func (pc *ProviderConfig) BuildOptionsMap() map[ProviderOptionsType][]llms.CallO
 		OptionsTypeEnricher:     pc.GetOptionsForType(OptionsTypeEnricher),
 		OptionsTypeCoder:        pc.GetOptionsForType(OptionsTypeCoder),
 		OptionsTypeInstaller:    pc.GetOptionsForType(OptionsTypeInstaller),
-		OptionsTypeCrawler:    pc.GetOptionsForType(OptionsTypeCrawler),
+		OptionsTypeCrawler:      pc.GetOptionsForType(OptionsTypeCrawler),
 	}
 
 	return options

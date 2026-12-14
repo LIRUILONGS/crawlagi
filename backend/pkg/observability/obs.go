@@ -2,13 +2,13 @@ package observability
 
 import (
 	"context"
+	"crawlagi/pkg/observability/langfuse"
+	"crawlagi/pkg/version"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"path/filepath"
-	"crawlagi/pkg/observability/langfuse"
-	"crawlagi/pkg/version"
 	"reflect"
 	"runtime"
 	"strings"

@@ -12,7 +12,7 @@ import (
 // A sharper tag of the shipped repository is what a working update pins, not drift.
 func TestReferenceDrift_ReferenceDrift_ReportsOnlyADifferentRepository(t *testing.T) {
 	defaults := map[string]string{
-		"CRAWLAGI_IMAGE":  "crawlagi/crawlagi:latest",
+		"CRAWLAGI_IMAGE": "crawlagi/crawlagi:latest",
 		"POSTGRES_IMAGE": "postgres:16",
 		"NEO4J_IMAGE":    "neo4j:5.26.2",
 		"REDIS_IMAGE":    "redis:7",

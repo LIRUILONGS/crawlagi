@@ -3,9 +3,9 @@
 package api
 
 import (
+	internal "crawlagi/pkg/observability/langfuse/api/internal"
 	json "encoding/json"
 	big "math/big"
-	internal "crawlagi/pkg/observability/langfuse/api/internal"
 )
 
 var (

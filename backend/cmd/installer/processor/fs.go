@@ -14,12 +14,12 @@ import (
 )
 
 const (
-	observabilityDirectory         = "observability"
-	graphitiConfigsDirectory       = "graphiti"
-	neo4jDirectory                 = "neo4j"
-	crawlagiExampleCustomConfigLLM  = "example.custom.provider.yml"
-	crawlagiExampleOllamaConfigLLM  = "example.ollama.provider.yml"
-	crawlagiExampleBedrockConfigLLM = "example.bedrock.provider.yml"
+	observabilityDirectory          = "observability"
+	graphitiConfigsDirectory        = "graphiti"
+	neo4jDirectory                  = "neo4j"
+	crawlagiExampleCustomConfigLLM  = "examples/configs/custom-openai.provider.yml"
+	crawlagiExampleOllamaConfigLLM  = "examples/configs/ollama-llama318b.provider.yml"
+	crawlagiExampleBedrockConfigLLM = "examples/configs/bedrock.provider.yml"
 )
 
 // crawlagiExampleConfigs are the default sources of the provider config mounts in
