@@ -44,3 +44,6 @@ __pycache__/
 
 # OS
 Thumbs.db
+
+# scratch logs from local verification runs
+tmp/
