@@ -40,6 +40,7 @@ A request above a ceiling is clamped and the response reports `clamped: true`. T
 Two guarantees are enforced next to the budget, because a prompt cannot hold either one against a model that would rather take a shortcut:
 
 - **Redirect scope.** After a page is fetched, the engine follows its redirect chain with a plain HTTP probe and compares the landing URL's registrable domain with the seed's. A landing outside the scope is recorded as `off-host`, its body is discarded and its links are not queued — a `?to=` redirect is the common way a site hands a crawler to another domain.
+- **Phase gate.** Until the first successful `crawl`, the crawler is offered only `crawl`: `Tools()` hides every other tool and `Execute` answers a hidden one with a fixed message. A model that would rather investigate the environment than fetch cannot, and a run cannot end (`collect_result` is gated too) before it has read a page.
 - **No second fetch path.** The crawler's `terminal` is wrapped by a guard that refuses `curl`, `wget`, `httpie` and the equivalent `python`/`node` one-liners, returning a message that points at `crawl`; `browser` is not offered to the crawler at all, so there is one page-reading channel rather than two. Fetching with a shell client would bypass robots, the page budget and the per-host delay, all of which the campaign is accountable for. Parsing tools (`jq`, `tidy`, `pup`, `rg`, `python3 parse.py`) are untouched, and the `coder` role keeps its full terminal.
 
 ## L2 — the control plane

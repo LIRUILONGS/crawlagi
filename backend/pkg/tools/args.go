@@ -439,6 +439,22 @@ func (cr CollectResult) Validate() error {
 	if strings.TrimSpace(cr.Summary) == "" {
 		return fmt.Errorf("summary is required: state what the batch establishes and what remains unknown")
 	}
+	if cr.PagesCollected > 0 {
+		if strings.TrimSpace(cr.URL) == "" {
+			return fmt.Errorf("url is required when pages were collected: name the page the batch is built on")
+		}
+		if len(cr.Keywords) == 0 {
+			return fmt.Errorf("keywords is required when pages were collected: list the lowercase phrases the collected pages contain")
+		}
+		for i, signal := range cr.HotSignals {
+			if strings.TrimSpace(signal.Term) == "" {
+				return fmt.Errorf("hot_signals[%d].term is required", i)
+			}
+			if signal.Weight < 0 || signal.Weight > 1 {
+				return fmt.Errorf("hot_signals[%d].weight must be between 0 and 1", i)
+			}
+		}
+	}
 
 	return nil
 }

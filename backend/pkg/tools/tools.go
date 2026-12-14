@@ -189,6 +189,9 @@ type flowToolsExecutor struct {
 
 	definitions map[string]llms.FunctionDefinition
 	handlers    map[string]ExecutorHandler
+
+	// crawlHandlerFactory replaces the crawl tool in tests; nil builds the real one.
+	crawlHandlerFactory func(*config.Config) (ExecutorHandler, error)
 }
 
 type ContextToolsExecutor interface {
@@ -218,7 +221,7 @@ type AssistantExecutorConfig struct {
 	Coder       ExecutorHandler
 	Installer   ExecutorHandler
 	Memorist    ExecutorHandler
-	Crawler   ExecutorHandler
+	Crawler     ExecutorHandler
 	Searcher    ExecutorHandler
 	Summarizer  SummarizeHandler
 	FlowManager FlowManagerHandlers
@@ -241,7 +244,7 @@ type PrimaryExecutorConfig struct {
 	Coder      ExecutorHandler
 	Installer  ExecutorHandler
 	Memorist   ExecutorHandler
-	Crawler  ExecutorHandler
+	Crawler    ExecutorHandler
 	Searcher   ExecutorHandler
 	Summarizer SummarizeHandler
 }
@@ -268,15 +271,15 @@ type CoderExecutorConfig struct {
 }
 
 type CrawlerExecutorConfig struct {
-	TaskID     *int64
-	SubtaskID  *int64
-	Adviser    ExecutorHandler
-	Coder      ExecutorHandler
-	Installer  ExecutorHandler
-	Memorist   ExecutorHandler
-	Searcher   ExecutorHandler
+	TaskID        *int64
+	SubtaskID     *int64
+	Adviser       ExecutorHandler
+	Coder         ExecutorHandler
+	Installer     ExecutorHandler
+	Memorist      ExecutorHandler
+	Searcher      ExecutorHandler
 	CollectResult ExecutorHandler
-	Summarizer SummarizeHandler
+	Summarizer    SummarizeHandler
 }
 
 type SearcherExecutorConfig struct {
@@ -1049,7 +1052,7 @@ func (fte *flowToolsExecutor) GetPrimaryExecutor(cfg PrimaryExecutorConfig) (Con
 			CoderToolName:       cfg.Coder,
 			MaintenanceToolName: cfg.Installer,
 			MemoristToolName:    cfg.Memorist,
-			CrawlerToolName:   cfg.Crawler,
+			CrawlerToolName:     cfg.Crawler,
 			SearchToolName:      cfg.Searcher,
 		},
 		barriers: map[string]struct{}{
@@ -1133,7 +1136,6 @@ func (fte *flowToolsExecutor) GetInstallerExecutor(cfg InstallerExecutorConfig) 
 		},
 		summarizer: cfg.Summarizer,
 	}
-
 
 	browser := NewBrowserTool(
 		fte.flowID,
@@ -1357,14 +1359,14 @@ func (fte *flowToolsExecutor) GetCrawlerExecutor(cfg CrawlerExecutorConfig) (Con
 			registryDefinitions[FileToolName],
 		},
 		handlers: map[string]ExecutorHandler{
-			CollectResultToolName:  cfg.CollectResult,
-			AdviceToolName:      cfg.Adviser,
-			CoderToolName:       cfg.Coder,
-			MaintenanceToolName: cfg.Installer,
-			MemoristToolName:    cfg.Memorist,
-			SearchToolName:      cfg.Searcher,
-			TerminalToolName:    guardCollectionTerminal(term.Handle),
-			FileToolName:        term.Handle,
+			CollectResultToolName: cfg.CollectResult,
+			AdviceToolName:        cfg.Adviser,
+			CoderToolName:         cfg.Coder,
+			MaintenanceToolName:   cfg.Installer,
+			MemoristToolName:      cfg.Memorist,
+			SearchToolName:        cfg.Searcher,
+			TerminalToolName:      guardCollectionTerminal(term.Handle),
+			FileToolName:          term.Handle,
 		},
 		barriers: map[string]struct{}{
 			CollectResultToolName: {},
@@ -1372,10 +1374,22 @@ func (fte *flowToolsExecutor) GetCrawlerExecutor(cfg CrawlerExecutorConfig) (Con
 		summarizer: cfg.Summarizer,
 	}
 
+	buildCrawlHandler := fte.crawlHandlerFactory
+	if buildCrawlHandler == nil {
+		buildCrawlHandler = newCrawlHandler
+	}
 
-	if crawlExec, err := newCrawlTool(fte.cfg); err == nil {
+	gateEnabled := false
+	if crawlHandler, err := buildCrawlHandler(fte.cfg); err == nil {
 		ce.definitions = append(ce.definitions, registryDefinitions[CrawlToolName])
-		ce.handlers[CrawlToolName] = crawlExec.Handle
+		ce.handlers[CrawlToolName] = func(ctx context.Context, name string, args json.RawMessage) (string, error) {
+			out, err := crawlHandler(ctx, name, args)
+			if err == nil {
+				ce.openGate()
+			}
+			return out, err
+		}
+		gateEnabled = true
 	} else {
 		logrus.WithContext(context.Background()).WithError(err).Warn("the crawl tool is unavailable")
 	}
@@ -1417,7 +1431,25 @@ func (fte *flowToolsExecutor) GetCrawlerExecutor(cfg CrawlerExecutorConfig) (Con
 		ce.handlers[WebSearchToolName] = webSearch.Handle
 	}
 
+	if gateEnabled {
+		ce.gated = make(map[string]struct{}, len(ce.handlers)-1)
+		for name := range ce.handlers {
+			if name != CrawlToolName {
+				ce.gated[name] = struct{}{}
+			}
+		}
+	}
+
 	return ce, nil
+}
+
+func newCrawlHandler(cfg *config.Config) (ExecutorHandler, error) {
+	tool, err := newCrawlTool(cfg)
+	if err != nil {
+		return nil, err
+	}
+
+	return tool.Handle, nil
 }
 
 func (fte *flowToolsExecutor) GetSearcherExecutor(cfg SearcherExecutorConfig) (ContextToolsExecutor, error) {

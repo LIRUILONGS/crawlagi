@@ -1,7 +1,7 @@
 {
   "suite": "crawlagi-eval",
-  "started_at": "2026-12-14T06:43:32Z",
-  "finished_at": "2026-12-14T06:46:06Z",
+  "started_at": "2026-12-14T08:12:26Z",
+  "finished_at": "2026-12-14T08:14:23Z",
   "llm": "mock (MOCK_LLM_SCENARIO=crawl)",
   "project": "crawlagi-eval",
   "exit_code": 0,
@@ -44,7 +44,7 @@
       "target": "http://juice:3000",
       "flow_id": 97001,
       "flow_status": "waiting",
-      "duration_seconds": 55,
+      "duration_seconds": 30,
       "expected_failure": false,
       "reason": null,
       "expect": {
@@ -127,7 +127,7 @@
       "target": "http://dvwa/",
       "flow_id": 97101,
       "flow_status": "waiting",
-      "duration_seconds": 5,
+      "duration_seconds": 6,
       "expected_failure": false,
       "reason": null,
       "expect": {
@@ -210,7 +210,7 @@
       "target": "http://fixture/",
       "flow_id": 97201,
       "flow_status": "waiting",
-      "duration_seconds": 19,
+      "duration_seconds": 18,
       "expected_failure": false,
       "reason": null,
       "expect": {

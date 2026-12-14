@@ -123,6 +123,7 @@ Collection policy is enforced in code, not requested in a prompt. Four guarantee
 | Page and depth budget | `backend/pkg/crawl` | clamps `max_pages`/`max_depth`, reports `clamped: true`, never asks permission to go deeper |
 | `robots.txt` | `backend/pkg/crawl` | fetched and cached per host; a disallowed path is reported as `skipped_reason: "robots"` and never retried |
 | Redirect scope | `backend/pkg/crawl` | follows the redirect chain with a plain HTTP probe; a landing on another registrable domain is reported `off-host` and its body discarded |
+| Phase gate | `backend/pkg/tools/executor.go` | until the first successful `crawl`, the crawler is offered only `crawl`; `collect_result` is gated too, so a run cannot end before it has read a page |
 | One fetch channel | `backend/pkg/tools/crawl_guard.go` | the crawler's `terminal` refuses `curl`, `wget`, `httpie` and HTTP one-liners in `python`/`node`, pointing at `crawl` and `browser` instead |
 
 The reason each one is code rather than prose is in [`docs/architecture.md`](docs/architecture.md); the contracts are in [`docs/tools.md`](docs/tools.md).
