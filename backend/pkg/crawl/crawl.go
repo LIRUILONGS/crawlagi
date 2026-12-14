@@ -261,7 +261,8 @@ func (v *visitor) visit(ctx context.Context, item Item) (Page, []string, bool, e
 
 	if !v.includeContent {
 		page.Status = http.StatusOK
-		return page, v.canonicalLinks(item.URL, links), true, nil
+		resolvedPage, resolvedLinks, fetched := v.applyRedirect(ctx, page, v.canonicalLinks(item.URL, links))
+		return resolvedPage, resolvedLinks, fetched, nil
 	}
 
 	content, err := v.engine.fetcher.Markdown(ctx, item.URL)
@@ -278,7 +279,35 @@ func (v *visitor) visit(ctx context.Context, item Item) (Page, []string, bool, e
 	page.ContentHash = contentHash(content)
 	page.Title = firstH1(content)
 	page.Bytes = len(content)
-	return page, v.canonicalLinks(item.URL, links), true, nil
+	resolvedPage, resolvedLinks, fetched := v.applyRedirect(ctx, page, v.canonicalLinks(item.URL, links))
+	return resolvedPage, resolvedLinks, fetched, nil
+}
+
+// applyRedirect applies the redirect chain the scraper followed on its own. A
+// landing outside the seed's registrable domain is not the page the walk
+// requested, so the page is reported off-host with its body and links dropped.
+// A landing inside it renames the page to the final URL only when that URL is
+// already canonical, because the frontier deduplicates by canonical URL and a
+// raw final URL would otherwise become a second entry for one page. A failed
+// resolution leaves the page exactly as requested: a probe must not cost the
+// body the crawler already paid for.
+func (v *visitor) applyRedirect(ctx context.Context, page Page, links []string) (Page, []string, bool) {
+	final, err := v.engine.fetcher.Resolve(ctx, page.URL)
+	if err != nil {
+		return page, links, true
+	}
+
+	finalURL, err := url.Parse(final)
+	if err != nil || finalURL.Host == "" {
+		return page, links, true
+	}
+	if v.budget.SameHost && !v.sameHost(finalURL) {
+		return Page{URL: page.URL, Depth: page.Depth, SkippedReason: SkipOffHost}, nil, false
+	}
+	if canonical, err := Canonicalize(final, ""); err == nil && canonical == final && final != page.URL {
+		page.URL = final
+	}
+	return page, links, true
 }
 
 func (v *visitor) sameHost(parsed *url.URL) bool {

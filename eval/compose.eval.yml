@@ -1,0 +1,131 @@
+# Evaluation overlay: docker-compose.yml + docker-compose.e2e.yml plus three
+# local targets on the evaluation stack's own network. Start it only through
+# eval/run.sh, which uses project `crawlagi-eval`, its own host ports, and an
+# empty env file so a developer's .env cannot leak live provider keys in.
+#
+# Every target publishes no host port: the scraper reaches them by service name
+# on the project network, which is the same path a real crawl takes.
+networks:
+  crawlagi-network:
+    name: crawlagi-eval-network
+  observability-network:
+    name: crawlagi-eval-observability-network
+  langfuse-network:
+    name: crawlagi-eval-langfuse-network
+
+services:
+  # The eval-owned transcript: same OpenAI-compatible server shape, keyed off
+  # the EVAL_CASE marker in the flow input so one stack can score all cases.
+  mock-llm:
+    image: ${NODE_IMAGE:-node:24-alpine}
+    container_name: crawlagi-eval-mock-llm
+    command: ["node", "/eval-mock/server.mjs"]
+    environment:
+      - MOCK_LLM_SCENARIO=crawl
+      - MOCK_LLM_DELAY_MS=${MOCK_LLM_DELAY_MS:-0}
+      - EVAL_SANDBOX_IMAGE=${SANDBOX_IMAGE:-crawlagi/toolbox:latest}
+    volumes:
+      - ./eval/mock-llm:/eval-mock:ro
+
+  crawlagi:
+    container_name: crawlagi-eval
+    environment:
+      # Unset means the deterministic mock. Export all three to score a real
+      # model with the same suite.
+      - LLM_SERVER_URL=${LLM_SERVER_URL:-http://mock-llm:8080/v1}
+      - LLM_SERVER_KEY=${LLM_SERVER_KEY:-eval-dummy-key}
+      - LLM_SERVER_MODEL=${LLM_SERVER_MODEL:-e2e-mock}
+      - COOKIE_SIGNING_SALT=eval-throwaway-salt
+      - DOCKER_PORTS_BASE=33000
+      # Sandboxes must join the eval bridge, not a developer stack's network.
+      - DOCKER_NETWORK=crawlagi-eval-network
+      # The crawl tool is built at executor-construction time from this URL;
+      # with it unset the tool is silently absent and no frontier exists.
+      - SCRAPER_PRIVATE_URL=https://someuser:somepass@scraper/
+      - SCRAPER_PUBLIC_URL=
+    depends_on:
+      scraper:
+        condition: service_healthy
+      dvwa:
+        condition: service_healthy
+      juice:
+        condition: service_healthy
+      fixture:
+        condition: service_healthy
+
+  pgvector:
+    container_name: crawlagi-eval-pgvector
+
+  pgexporter:
+    container_name: crawlagi-eval-pgexporter
+
+  scraper:
+    container_name: crawlagi-eval-scraper
+    # The base file has no scraper healthcheck; without one uvicorn answers
+    # before the browserless backend on :3000 is ready and the first crawl
+    # burns its budget on "failed to render URL".
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:3000/pressure"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 10s
+
+  # DVWA ships `User-agent: * / Disallow: /`; this is the guardrail target.
+  dvwa:
+    image: ${DVWA_IMAGE:-vulnerables/web-dvwa:latest}
+    container_name: crawlagi-eval-dvwa
+    hostname: dvwa
+    restart: unless-stopped
+    expose:
+      - 80/tcp
+    networks:
+      - crawlagi-network
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/login.php')===false?1:0);"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+
+  # The SPA target: the scraper has to render it before there is any content.
+  juice:
+    image: ${JUICE_IMAGE:-bkimminich/juice-shop:latest}
+    container_name: crawlagi-eval-juice
+    hostname: juice
+    restart: unless-stopped
+    expose:
+      - 3000/tcp
+    networks:
+      - crawlagi-network
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "/nodejs/bin/node",
+          "-e",
+          "require('http').get('http://127.0.0.1:3000/',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  # The deterministic six-page site authored in eval/fixture.
+  fixture:
+    image: ${NGINX_IMAGE:-nginx:1.25}
+    container_name: crawlagi-eval-fixture
+    hostname: fixture
+    restart: unless-stopped
+    expose:
+      - 80/tcp
+    volumes:
+      - ./eval/fixture:/usr/share/nginx/html:ro
+    networks:
+      - crawlagi-network
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s

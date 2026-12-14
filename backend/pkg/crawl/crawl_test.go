@@ -192,6 +192,116 @@ func TestCrawl_Run_AllowsOffHostWhenSameHostDisabled(t *testing.T) {
 	}
 }
 
+func TestCrawl_Run_ReportsAnOffHostRedirectAsOffHost(t *testing.T) {
+	const seed = "https://a.example"
+	const goURL = "https://a.example/go"
+	const offHost = "https://b.example/x"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = []string{"/go"}
+	fetcher.markdown[seed] = "# A"
+	fetcher.links[goURL] = []string{"https://a.example/hidden"}
+	fetcher.markdown[goURL] = "# B body that belongs to b.example"
+	fetcher.redirects[goURL] = offHost
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs:       []string{seed + "/"},
+		MaxDepth:       2,
+		MaxPages:       10,
+		RespectRobots:  boolPtr(false),
+		IncludeContent: true,
+	})
+
+	redirected := pageWith(t, result.Pages, goURL, SkipOffHost)
+	if redirected.Content != "" {
+		t.Errorf("off-host redirect Content = %q, want empty", redirected.Content)
+	}
+	if redirected.Status != 0 {
+		t.Errorf("off-host redirect Status = %d, want 0", redirected.Status)
+	}
+	if got := countPages(result.Pages, offHost, ""); got != 0 {
+		t.Errorf("pages reported as fetched at %q = %d, want 0", offHost, got)
+	}
+	if result.Fetched != 1 {
+		t.Errorf("Fetched = %d, want 1", result.Fetched)
+	}
+	if got := fetcher.linkCallCount("https://a.example/hidden"); got != 0 {
+		t.Errorf("link from an off-host redirect fetched %d times, want 0", got)
+	}
+}
+
+func TestCrawl_Run_KeepsASameHostRedirect(t *testing.T) {
+	const seed = "https://a.example"
+	const oldURL = "https://a.example/old"
+	const newURL = "https://a.example/new"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = []string{"/old"}
+	fetcher.markdown[seed] = "# Root"
+	fetcher.links[oldURL] = nil
+	fetcher.markdown[oldURL] = "# New body"
+	fetcher.redirects[oldURL] = newURL
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs:       []string{seed},
+		MaxDepth:       1,
+		MaxPages:       10,
+		RespectRobots:  boolPtr(false),
+		IncludeContent: true,
+	})
+
+	if got := countPages(result.Pages, oldURL, ""); got != 0 {
+		t.Errorf("pages reported at the redirecting URL = %d, want 0", got)
+	}
+	moved := pageWith(t, result.Pages, newURL, "")
+	if moved.Content != "# New body" {
+		t.Errorf("redirected Content = %q, want %q", moved.Content, "# New body")
+	}
+	if got := countPages(result.Pages, newURL, ""); got != 1 {
+		t.Errorf("pages reported at the final URL = %d, want 1", got)
+	}
+	if len(result.Pages) != 2 {
+		t.Errorf("pages = %d, want 2 (the seed and one redirected page)", len(result.Pages))
+	}
+	if result.Fetched != 2 {
+		t.Errorf("Fetched = %d, want 2", result.Fetched)
+	}
+}
+
+func TestCrawl_Run_KeepsThePageWhenResolutionFails(t *testing.T) {
+	const seed = "https://a.example"
+	const kept = "https://a.example/kept"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = []string{"/kept"}
+	fetcher.markdown[seed] = "# Root"
+	fetcher.links[kept] = nil
+	fetcher.markdown[kept] = "# Kept"
+	fetcher.resolveErr = errors.New("resolver unavailable")
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs:       []string{seed},
+		MaxDepth:       1,
+		MaxPages:       10,
+		RespectRobots:  boolPtr(false),
+		IncludeContent: true,
+	})
+
+	page := pageWith(t, result.Pages, kept, "")
+	if page.Status != http.StatusOK {
+		t.Errorf("Status = %d, want 200 when resolution fails", page.Status)
+	}
+	if page.Content != "# Kept" {
+		t.Errorf("Content = %q, want %q", page.Content, "# Kept")
+	}
+	if result.Fetched != 2 {
+		t.Errorf("Fetched = %d, want 2", result.Fetched)
+	}
+}
+
 func TestCrawl_Run_FetchesDuplicateURLOnce(t *testing.T) {
 	const seed = "https://site.example"
 	const page = "https://site.example/page"

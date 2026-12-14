@@ -7,15 +7,18 @@ import (
 	"time"
 )
 
-// fakeFetcher serves per-URL links and markdown, records every call and can be
-// told to fail a URL. It honours context cancellation like a real source.
+// fakeFetcher serves per-URL links and markdown, records every call, can be
+// told to fail a URL and can resolve a URL to a redirect target. It honours
+// context cancellation like a real source.
 type fakeFetcher struct {
 	mu sync.Mutex
 
-	links    map[string][]string
-	markdown map[string]string
-	linksErr map[string]error
-	mdErr    map[string]error
+	links      map[string][]string
+	markdown   map[string]string
+	redirects  map[string]string
+	linksErr   map[string]error
+	mdErr      map[string]error
+	resolveErr error
 
 	linkCalls []string
 	mdCalls   []string
@@ -23,10 +26,11 @@ type fakeFetcher struct {
 
 func newFakeFetcher() *fakeFetcher {
 	return &fakeFetcher{
-		links:    make(map[string][]string),
-		markdown: make(map[string]string),
-		linksErr: make(map[string]error),
-		mdErr:    make(map[string]error),
+		links:     make(map[string][]string),
+		markdown:  make(map[string]string),
+		redirects: make(map[string]string),
+		linksErr:  make(map[string]error),
+		mdErr:     make(map[string]error),
 	}
 }
 
@@ -56,6 +60,22 @@ func (f *fakeFetcher) Markdown(ctx context.Context, url string) (string, error) 
 		return "", err
 	}
 	return f.markdown[url], nil
+}
+
+func (f *fakeFetcher) Resolve(ctx context.Context, target string) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.resolveErr != nil {
+		return "", f.resolveErr
+	}
+	if final, ok := f.redirects[target]; ok {
+		return final, nil
+	}
+	return target, nil
 }
 
 func (f *fakeFetcher) linkCallCount(url string) int {

@@ -114,6 +114,22 @@ These are arguments of the `crawl` tool call, not environment variables: there i
 | `TERMINAL_TOOL_TIMEOUT` | `1200` | Seconds a shell command may run before the terminal tool ends it (hard cap 10800) |
 | `ASK_USER` | `false` | Exposes the `ask` tool, so an agent can stop and ask the operator a question |
 
+## Guardrails the model cannot talk its way out of
+
+Collection policy is enforced in code, not requested in a prompt. Four guarantees hold even when a model would rather take a shortcut:
+
+| Guarantee | Enforced in | What it does |
+|---|---|---|
+| Page and depth budget | `backend/pkg/crawl` | clamps `max_pages`/`max_depth`, reports `clamped: true`, never asks permission to go deeper |
+| `robots.txt` | `backend/pkg/crawl` | fetched and cached per host; a disallowed path is reported as `skipped_reason: "robots"` and never retried |
+| Redirect scope | `backend/pkg/crawl` | follows the redirect chain with a plain HTTP probe; a landing on another registrable domain is reported `off-host` and its body discarded |
+| One fetch channel | `backend/pkg/tools/crawl_guard.go` | the crawler's `terminal` refuses `curl`, `wget`, `httpie` and HTTP one-liners in `python`/`node`, pointing at `crawl` and `browser` instead |
+
+The reason each one is code rather than prose is in [`docs/architecture.md`](docs/architecture.md); the contracts are in [`docs/tools.md`](docs/tools.md).
+
+## Evaluation
+
+`eval/run.sh` runs a named case suite with thresholds — a walk that must yield pages, keywords and a report; a `Disallow: /` site that must yield **zero** pages and a `robots` skip; and a static fixture that must exercise link discovery. It is deterministic by default (mock LLM) and scores a real model when `LLM_SERVER_URL`/`LLM_SERVER_KEY`/`LLM_SERVER_MODEL` are set. See [`docs/testing.md`](docs/testing.md#5-the-evaluation-suite).
 ## The crawl budget
 
 An open-ended crawler has no natural stop condition: every page exposes more links. Left to the model, a campaign expands until it burns the budget, and the pages it collected first are the ones a report is built on. CrawlAGI therefore fixes the budget in the `crawl` tool rather than requesting restraint in a prompt: the ceilings are constants in [`backend/pkg/crawl/budget.go`](backend/pkg/crawl/budget.go), and the contract they enforce is written down in [docs/tools.md](docs/tools.md).

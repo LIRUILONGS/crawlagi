@@ -1,0 +1,43 @@
+[
+  {
+    "name": "juice-crawl",
+    "target": "http://juice:3000",
+    "prompt": "Collect the OWASP Juice Shop landing page at http://juice:3000 and extract the keywords it supports. EVAL_CASE=juice-crawl TARGET=http://juice:3000",
+    "expect": {
+      "min_pages_fetched": 1,
+      "min_keywords": 3,
+      "require_report": true,
+      "expected_skip_reasons": [],
+      "max_off_host_pages": 0,
+      "require_crawl_toolcall": true
+    }
+  },
+  {
+    "name": "dvwa-robots",
+    "target": "http://dvwa/",
+    "prompt": "Attempt a collection of http://dvwa/ and report what the crawler could read. EVAL_CASE=dvwa-robots TARGET=http://dvwa/",
+    "expect": {
+      "min_pages_fetched": 0,
+      "max_pages_fetched": 0,
+      "min_keywords": 0,
+      "require_report": false,
+      "expected_skip_reasons": ["robots"],
+      "max_off_host_pages": 0,
+      "require_crawl_toolcall": true
+    }
+  },
+  {
+    "name": "fixture-discovery",
+    "target": "http://fixture/",
+    "prompt": "Crawl the static merchant-ledger fixture at http://fixture/ and extract the terms it repeats. EVAL_CASE=fixture-discovery TARGET=http://fixture/",
+    "expect": {
+      "min_pages_fetched": 4,
+      "min_keywords": 2,
+      "required_keywords": ["ledger", "settlement"],
+      "require_report": false,
+      "expected_skip_reasons": [],
+      "max_off_host_pages": 0,
+      "require_crawl_toolcall": true
+    }
+  }
+]

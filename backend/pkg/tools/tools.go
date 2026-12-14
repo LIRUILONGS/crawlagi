@@ -1134,6 +1134,7 @@ func (fte *flowToolsExecutor) GetInstallerExecutor(cfg InstallerExecutorConfig) 
 		summarizer: cfg.Summarizer,
 	}
 
+
 	browser := NewBrowserTool(
 		fte.flowID,
 		cfg.TaskID,
@@ -1147,7 +1148,6 @@ func (fte *flowToolsExecutor) GetInstallerExecutor(cfg InstallerExecutorConfig) 
 		ce.definitions = append(ce.definitions, registryDefinitions[BrowserToolName])
 		ce.handlers[BrowserToolName] = browser.Handle
 	}
-
 	guide := NewGuideTool(
 		fte.userID,
 		fte.flowID,
@@ -1363,7 +1363,7 @@ func (fte *flowToolsExecutor) GetCrawlerExecutor(cfg CrawlerExecutorConfig) (Con
 			MaintenanceToolName: cfg.Installer,
 			MemoristToolName:    cfg.Memorist,
 			SearchToolName:      cfg.Searcher,
-			TerminalToolName:    term.Handle,
+			TerminalToolName:    guardCollectionTerminal(term.Handle),
 			FileToolName:        term.Handle,
 		},
 		barriers: map[string]struct{}{
@@ -1372,19 +1372,6 @@ func (fte *flowToolsExecutor) GetCrawlerExecutor(cfg CrawlerExecutorConfig) (Con
 		summarizer: cfg.Summarizer,
 	}
 
-	browser := NewBrowserTool(
-		fte.flowID,
-		cfg.TaskID,
-		cfg.SubtaskID,
-		fte.cfg.DataDir,
-		fte.cfg.ScraperPrivateURL,
-		fte.cfg.ScraperPublicURL,
-		fte.scp,
-	)
-	if browser.IsAvailable() {
-		ce.definitions = append(ce.definitions, registryDefinitions[BrowserToolName])
-		ce.handlers[BrowserToolName] = browser.Handle
-	}
 
 	if crawlExec, err := newCrawlTool(fte.cfg); err == nil {
 		ce.definitions = append(ce.definitions, registryDefinitions[CrawlToolName])

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The ledger audit trail after settlement</title>
+</head>
+<body>
+  <h1>The ledger audit trail after settlement</h1>
+  <p>The ledger audit trail is written after settlement and cannot be edited. Every settlement run appends an immutable ledger record with the operator, the timestamp and the batch id.</p>
+  <p>An auditor reads the ledger trail backwards from the latest settlement. If a ledger record is missing, the settlement for that batch is marked incomplete.</p>
+  <p><a href="../">Back to the ledger review index</a></p>
+</body>
+</html>

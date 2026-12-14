@@ -14,22 +14,33 @@ import (
 	"time"
 )
 
-const scraperTimeout = 65 * time.Second
+const (
+	scraperTimeout = 65 * time.Second
+
+	resolveTimeout   = 10 * time.Second
+	resolveRedirects = 10
+	resolveUserAgent = "CrawlAGI/1.0"
+)
+
+var errTooManyRedirects = errors.New("crawl: too many redirects")
 
 // Fetcher is the page source of the engine. Links returns the outbound links
-// of one page; Markdown returns its readable body.
+// of one page; Markdown returns its readable body; Resolve reports where a URL
+// lands once its redirect chain has been followed.
 type Fetcher interface {
 	Links(ctx context.Context, url string) ([]string, error)
 	Markdown(ctx context.Context, url string) (string, error)
+	Resolve(ctx context.Context, target string) (finalURL string, err error)
 }
 
 // ScraperFetcher talks to the scraper service over its HTTP endpoints.
 type ScraperFetcher struct {
-	base     *url.URL
-	username string
-	password string
-	hasAuth  bool
-	client   *http.Client
+	base          *url.URL
+	username      string
+	password      string
+	hasAuth       bool
+	client        *http.Client
+	resolveClient *http.Client
 }
 
 func NewScraperFetcher(baseURL string) (*ScraperFetcher, error) {
@@ -51,6 +62,23 @@ func NewScraperFetcher(baseURL string) (*ScraperFetcher, error) {
 			Timeout: scraperTimeout,
 			Transport: &http.Transport{
 				TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+			},
+		},
+		resolveClient: &http.Client{
+			Timeout: resolveTimeout,
+			// The target may be an internal host with a self-signed certificate,
+			// so this client mirrors the scraper transport. It never talks to the
+			// scraper service, so the scraper connection is not weakened by it.
+			Transport: &http.Transport{
+				TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+			},
+			CheckRedirect: func(_ *http.Request, via []*http.Request) error {
+				// via holds the requests already made, so exceeding ten of them
+				// is where the eleventh redirect is refused.
+				if len(via) > resolveRedirects {
+					return errTooManyRedirects
+				}
+				return nil
 			},
 		},
 	}
@@ -78,6 +106,26 @@ func (f *ScraperFetcher) Markdown(ctx context.Context, target string) (string, e
 		return "", err
 	}
 	return string(body), nil
+}
+
+// Resolve follows up to ten redirects with a plain HTTP client, because the
+// scraper returns the body of the landing page without saying where it landed.
+// Range keeps the exchange to headers: only the final URL is wanted.
+func (f *ScraperFetcher) Resolve(ctx context.Context, target string) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	if err != nil {
+		return "", fmt.Errorf("crawl: cannot build resolve request: %w", err)
+	}
+	req.Header.Set("User-Agent", resolveUserAgent)
+	req.Header.Set("Range", "bytes=0-0")
+
+	resp, err := f.resolveClient.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("crawl: resolve request failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	return resp.Request.URL.String(), nil
 }
 
 func (f *ScraperFetcher) get(ctx context.Context, path, target string) ([]byte, error) {

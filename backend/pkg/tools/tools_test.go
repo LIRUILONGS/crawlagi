@@ -686,10 +686,10 @@ func toolsAgentExecutorCases() ([]toolsAgentExecutorCase, func(ExecutorHandler) 
 			tools: map[string]string{
 				"collect_result": "CollectResult", "advice": "Adviser", "coder": "Coder", "maintenance": "Installer",
 				"memorist": "Memorist", "search": "Searcher",
-				"terminal": "", "file": "", "browser": "", "crawl": "", "store_guide": "", "search_guide": "",
+				"terminal": "", "file": "", "crawl": "", "store_guide": "", "search_guide": "",
 				"graphiti_search": "", "web_search": "",
 			},
-			optional: []string{"browser", "crawl", "store_guide", "search_guide", "graphiti_search", "web_search"},
+			optional: []string{"crawl", "store_guide", "search_guide", "graphiti_search", "web_search"},
 			barriers: []string{"collect_result"},
 			required: []string{"CollectResult", "Adviser", "Coder", "Installer", "Memorist", "Searcher"},
 			sandbox:  true,

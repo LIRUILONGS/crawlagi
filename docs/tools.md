@@ -59,6 +59,7 @@ Guarantees, enforced in `backend/pkg/crawl/` rather than requested in a prompt:
 
 - `max_pages` and `max_depth` are clamped to their ceilings and `clamped` reports it;
 - `same_host` compares the *registrable* domain, so `www.` and `blog.` on one site count as one target;
+- a redirect that leaves the registrable domain is reported as `off-host` and its body is discarded;
 - `respect_robots` fetches and caches `robots.txt` per host (15-minute TTL, allow-all on 404/5xx) and refuses disallowed paths, reporting `skipped_reason: "robots"`;
 - requests to one host are spaced by at least `delay_ms`, whatever the agent asks for;
 - non-HTML suffixes are skipped without a request (`binary`);
@@ -69,7 +70,7 @@ The frontier is an in-memory queue for the duration of one call. When the budget
 
 ### `browser` — one page
 
-The scraper client: `ContentMD`, `ContentHTML`, `Links`, `Screenshot` against the `scraper` service. It answers "what does *this* URL say", never "what else is on this site". Use it for a page the crawler already discovered and JavaScript-rendered bodies the crawler returned as a shell, and for the screenshot that backs an evidence claim.
+The scraper client: `ContentMD`, `ContentHTML`, `Links`, `Screenshot` against the `scraper` service. It answers "what does *this* URL say", never "what else is on this site". It is offered to the searcher, enricher and assistant, not to the crawler: the crawler reads one URL with `crawl` (single seed, `max_pages: 1`) so that every page goes through the budget.
 
 ### `web_search` — discovery
 
@@ -82,6 +83,8 @@ The `exploit` intent and the Sploitus backend still exist in the code from the u
 `terminal`, `file`, `code` and the `coder` agent all execute inside the flow's sandbox container, built from `docker/sandbox/Dockerfile` as `crawlagi/toolbox:latest`. The image carries Python 3.12 with `requests`, `httpx`, `beautifulsoup4`, `lxml`, `trafilatura`, `readability-lxml`, `jieba`, `pandas`, `openpyxl`, `PyYAML` and `tldextract`, plus `curl`, `wget`, `jq`, `git`, `ripgrep`, `pup`, `tidy`, `xmllint`, `sqlite3` and Node 18. It runs as uid 1000 (`crawler`) in `/workspace` and deliberately has no Chromium, no offensive tooling and no Docker socket.
 
 `installer` exists because the image is a floor, not a ceiling: it can add a package for one campaign with `pip install --user`, and it must verify the install before reporting success.
+
+The `crawler` role is the one exception in this section: its `terminal` is wrapped by a guard that refuses `curl`, `wget`, `httpie` and the equivalent `python`/`node` HTTP one-liners, returning `the terminal is not a fetch channel: use the crawl tool to walk a site or the browser tool to read one URL (curl/wget/http clients are refused for collection)`. It keeps `file`, and every parsing tool. The reason is in `docs/architecture.md`: a shell fetch bypasses robots, the budget and the delay.
 
 ## Control tools
 

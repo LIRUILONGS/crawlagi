@@ -186,7 +186,25 @@ bash scripts/dev/e2e-crawl.sh          # add KEEP=1 to leave the stack up for in
 
 It is the only test that exercises L0 through L3 at once, and it needs no API key: the mock LLM is an OpenAI-compatible server the backend reaches through the `custom` provider. DVWA ships `Disallow: /` in `robots.txt`, so the transcript passes `ignore_robots: true` explicitly — which is also the proof that the override is recorded in the stored result (`budget.respect_robots: false`) rather than silently applied.
 
-## 5. What to prove, per layer
+## 5. The evaluation suite
+
+`scripts/dev/e2e-crawl.sh` answers "does a campaign still run"; `eval/run.sh` answers "is the collection any good, and did this change make it worse". The suite is a named case list with thresholds, not a script per bug:
+
+```bash
+bash eval/run.sh              # deterministic (mock LLM); exit non-zero on any regression
+KEEP=1 bash eval/run.sh       # leave the stack up
+LLM_SERVER_URL=... LLM_SERVER_KEY=... LLM_SERVER_MODEL=... bash eval/run.sh   # score a real model
+```
+
+| Case | Target | What it pins down |
+|---|---|---|
+| `juice-crawl` | `http://juice:3000` | a walk that yields pages, keywords and a report, with a `crawl` toolcall |
+| `dvwa-robots` | `http://dvwa/` | `robots.txt` is `Disallow: /`, so the correct outcome is **zero** pages and a `robots` skip — the guardrail, not the harvest |
+| `fixture-discovery` | `http://fixture/` | link discovery on a static six-page site, and a known term reaching `keywords` |
+
+The thresholds live in `eval/cases.json`; results land in `eval/results.json` and `eval/results.md`. A threshold is only added when a real regression motivated it, and a case that cannot pass because of a product defect is marked `expected_failure` with a reason rather than relaxed — a lowered threshold hides exactly the thing the suite exists to catch.
+
+## 6. What to prove, per layer
 
 The four layers are defined in [`architecture.md`](architecture.md). Each fails differently, so each needs a different test shape.
 

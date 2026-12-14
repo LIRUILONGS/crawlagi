@@ -2,6 +2,7 @@ package crawl
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -107,5 +108,72 @@ func TestCrawl_ScraperFetcher_TalksTLSWithBasicAuth(t *testing.T) {
 func TestCrawl_ScraperFetcher_RejectsMalformedBaseURL(t *testing.T) {
 	if _, err := NewScraperFetcher("mailto:scraper@example.com"); err == nil {
 		t.Error("NewScraperFetcher error = nil for a non-HTTP base url, want an error")
+	}
+}
+
+func TestCrawl_ScraperFetcher_ResolveFollowsRedirects(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.Header.Get("Range"); got != "bytes=0-0" {
+			t.Errorf("Range header = %q, want %q", got, "bytes=0-0")
+		}
+		if r.Header.Get("User-Agent") == "" {
+			t.Error("User-Agent header is empty")
+		}
+
+		switch r.URL.Path {
+		case "/old":
+			http.Redirect(w, r, "/new", http.StatusFound)
+		case "/new":
+			w.WriteHeader(http.StatusOK)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	fetcher, err := NewScraperFetcher(server.URL)
+	if err != nil {
+		t.Fatalf("NewScraperFetcher: %v", err)
+	}
+
+	final, err := fetcher.Resolve(context.Background(), server.URL+"/old")
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	if want := server.URL + "/new"; final != want {
+		t.Errorf("Resolve() = %q, want %q", final, want)
+	}
+}
+
+func TestCrawl_ScraperFetcher_ResolveStopsAfterTenRedirects(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var hop int
+		if _, err := fmt.Sscanf(r.URL.Query().Get("n"), "%d", &hop); err != nil {
+			http.Error(w, "bad hop", http.StatusBadRequest)
+			return
+		}
+		if hop >= 10 {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		http.Redirect(w, r, fmt.Sprintf("/?n=%d", hop+1), http.StatusFound)
+	}))
+	t.Cleanup(server.Close)
+
+	fetcher, err := NewScraperFetcher(server.URL)
+	if err != nil {
+		t.Fatalf("NewScraperFetcher: %v", err)
+	}
+
+	final, err := fetcher.Resolve(context.Background(), server.URL+"/?n=0")
+	if err != nil {
+		t.Fatalf("Resolve over ten redirects: %v", err)
+	}
+	if want := server.URL + "/?n=10"; final != want {
+		t.Errorf("Resolve() = %q, want %q", final, want)
+	}
+
+	if final, err := fetcher.Resolve(context.Background(), server.URL+"/?n=-1"); err == nil {
+		t.Errorf("Resolve() = %q, nil error after more than ten redirects, want an error", final)
 	}
 }

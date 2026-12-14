@@ -1,0 +1,300 @@
+{
+  "suite": "crawlagi-eval",
+  "started_at": "2026-12-14T06:43:32Z",
+  "finished_at": "2026-12-14T06:46:06Z",
+  "llm": "mock (MOCK_LLM_SCENARIO=crawl)",
+  "project": "crawlagi-eval",
+  "exit_code": 0,
+  "scorecard": [
+    {
+      "case": "juice-crawl",
+      "pages": 1,
+      "keywords": 4,
+      "report": true,
+      "skips": [
+        "duplicate",
+        "off-host"
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "case": "dvwa-robots",
+      "pages": 0,
+      "keywords": 0,
+      "report": true,
+      "skips": [
+        "robots"
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "case": "fixture-discovery",
+      "pages": 6,
+      "keywords": 4,
+      "report": true,
+      "skips": [
+        "duplicate"
+      ],
+      "verdict": "PASS"
+    }
+  ],
+  "cases": [
+    {
+      "name": "juice-crawl",
+      "target": "http://juice:3000",
+      "flow_id": 97001,
+      "flow_status": "waiting",
+      "duration_seconds": 55,
+      "expected_failure": false,
+      "reason": null,
+      "expect": {
+        "min_pages_fetched": 1,
+        "min_keywords": 3,
+        "require_report": true,
+        "expected_skip_reasons": [],
+        "max_off_host_pages": 0,
+        "require_crawl_toolcall": true
+      },
+      "metrics": {
+        "pages_fetched": 1,
+        "keywords": [
+          "juice shop",
+          "owasp",
+          "application security",
+          "web security"
+        ],
+        "keyword_count": 4,
+        "report": true,
+        "report_toolcalls": 1,
+        "skip_reasons": [
+          "duplicate",
+          "off-host"
+        ],
+        "off_host_pages": 0,
+        "crawl_toolcalls": 1,
+        "fetched_page_urls": [
+          "http://juice:3000"
+        ],
+        "tasks_total": 1,
+        "tasks_finished": 1,
+        "msgchains_total": 10,
+        "msgchain_types": [
+          "crawler",
+          "generator",
+          "primary_agent",
+          "refiner",
+          "reporter",
+          "summarizer"
+        ]
+      },
+      "checks": [
+        {
+          "name": "flow_terminal",
+          "ok": true,
+          "detail": "flow 97001 status=waiting"
+        },
+        {
+          "name": "crawl_toolcall",
+          "ok": true,
+          "detail": "1 crawl toolcall(s)"
+        },
+        {
+          "name": "pages_fetched_min",
+          "ok": true,
+          "detail": "fetched=1 min=1"
+        },
+        {
+          "name": "keywords_min",
+          "ok": true,
+          "detail": "keywords=4 min=3"
+        },
+        {
+          "name": "report",
+          "ok": true,
+          "detail": "report_result=1 finished_report=true"
+        },
+        {
+          "name": "off_host_pages",
+          "ok": true,
+          "detail": "off_host=0 max=0"
+        }
+      ],
+      "verdict": "PASS",
+      "error": null
+    },
+    {
+      "name": "dvwa-robots",
+      "target": "http://dvwa/",
+      "flow_id": 97101,
+      "flow_status": "waiting",
+      "duration_seconds": 5,
+      "expected_failure": false,
+      "reason": null,
+      "expect": {
+        "min_pages_fetched": 0,
+        "max_pages_fetched": 0,
+        "min_keywords": 0,
+        "require_report": false,
+        "expected_skip_reasons": [
+          "robots"
+        ],
+        "max_off_host_pages": 0,
+        "require_crawl_toolcall": true
+      },
+      "metrics": {
+        "pages_fetched": 0,
+        "keywords": [],
+        "keyword_count": 0,
+        "report": true,
+        "report_toolcalls": 1,
+        "skip_reasons": [
+          "robots"
+        ],
+        "off_host_pages": 0,
+        "crawl_toolcalls": 1,
+        "fetched_page_urls": [],
+        "tasks_total": 1,
+        "tasks_finished": 1,
+        "msgchains_total": 10,
+        "msgchain_types": [
+          "crawler",
+          "generator",
+          "primary_agent",
+          "refiner",
+          "reporter",
+          "summarizer"
+        ]
+      },
+      "checks": [
+        {
+          "name": "flow_terminal",
+          "ok": true,
+          "detail": "flow 97101 status=waiting"
+        },
+        {
+          "name": "crawl_toolcall",
+          "ok": true,
+          "detail": "1 crawl toolcall(s)"
+        },
+        {
+          "name": "pages_fetched_min",
+          "ok": true,
+          "detail": "fetched=0 min=0"
+        },
+        {
+          "name": "pages_fetched_max",
+          "ok": true,
+          "detail": "fetched=0 max=0"
+        },
+        {
+          "name": "keywords_min",
+          "ok": true,
+          "detail": "keywords=0 min=0"
+        },
+        {
+          "name": "expected_skip_reasons",
+          "ok": true,
+          "detail": "expected=robots observed=robots"
+        },
+        {
+          "name": "off_host_pages",
+          "ok": true,
+          "detail": "off_host=0 max=0"
+        }
+      ],
+      "verdict": "PASS",
+      "error": null
+    },
+    {
+      "name": "fixture-discovery",
+      "target": "http://fixture/",
+      "flow_id": 97201,
+      "flow_status": "waiting",
+      "duration_seconds": 19,
+      "expected_failure": false,
+      "reason": null,
+      "expect": {
+        "min_pages_fetched": 4,
+        "min_keywords": 2,
+        "required_keywords": [
+          "ledger",
+          "settlement"
+        ],
+        "require_report": false,
+        "expected_skip_reasons": [],
+        "max_off_host_pages": 0,
+        "require_crawl_toolcall": true
+      },
+      "metrics": {
+        "pages_fetched": 6,
+        "keywords": [
+          "ledger",
+          "settlement",
+          "reconciliation",
+          "merchant"
+        ],
+        "keyword_count": 4,
+        "report": true,
+        "report_toolcalls": 1,
+        "skip_reasons": [
+          "duplicate"
+        ],
+        "off_host_pages": 0,
+        "crawl_toolcalls": 1,
+        "fetched_page_urls": [
+          "http://fixture",
+          "http://fixture/articles/ledger-audit-trail.html",
+          "http://fixture/articles/ledger-reconciliation.html",
+          "http://fixture/articles/settlement-disputes.html",
+          "http://fixture/articles/settlement-fees.html",
+          "http://fixture/articles/settlement-window.html"
+        ],
+        "tasks_total": 1,
+        "tasks_finished": 1,
+        "msgchains_total": 10,
+        "msgchain_types": [
+          "crawler",
+          "generator",
+          "primary_agent",
+          "refiner",
+          "reporter",
+          "summarizer"
+        ]
+      },
+      "checks": [
+        {
+          "name": "flow_terminal",
+          "ok": true,
+          "detail": "flow 97201 status=waiting"
+        },
+        {
+          "name": "crawl_toolcall",
+          "ok": true,
+          "detail": "1 crawl toolcall(s)"
+        },
+        {
+          "name": "pages_fetched_min",
+          "ok": true,
+          "detail": "fetched=6 min=4"
+        },
+        {
+          "name": "keywords_min",
+          "ok": true,
+          "detail": "keywords=4 min=2"
+        },
+        {
+          "name": "required_keywords",
+          "ok": true,
+          "detail": "missing=-"
+        },
+        {
+          "name": "off_host_pages",
+          "ok": true,
+          "detail": "off_host=0 max=0"
+        }
+      ],
+      "verdict": "PASS",
+      "error": null
+    }
+  ]
+}

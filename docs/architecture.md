@@ -35,7 +35,12 @@ An open-ended crawler has no natural stop condition: every page exposes more lin
 | `respect_robots` | true | — |
 | `delay_ms` | 1000 | minimum 500 |
 
-A request above a ceiling is clamped and the response reports `clamped: true`. The frontier is breadth-first, deduplicated by canonical URL, and refuses non-HTML resources and off-host redirects. This is the single place where the platform's ethics and load discipline live.
+A request above a ceiling is clamped and the response reports `clamped: true`. The frontier is breadth-first, deduplicated by canonical URL, and refuses non-HTML resources. This is the single place where the platform's ethics and load discipline live.
+
+Two guarantees are enforced next to the budget, because a prompt cannot hold either one against a model that would rather take a shortcut:
+
+- **Redirect scope.** After a page is fetched, the engine follows its redirect chain with a plain HTTP probe and compares the landing URL's registrable domain with the seed's. A landing outside the scope is recorded as `off-host`, its body is discarded and its links are not queued — a `?to=` redirect is the common way a site hands a crawler to another domain.
+- **No second fetch path.** The crawler's `terminal` is wrapped by a guard that refuses `curl`, `wget`, `httpie` and the equivalent `python`/`node` one-liners, returning a message that points at `crawl`; `browser` is not offered to the crawler at all, so there is one page-reading channel rather than two. Fetching with a shell client would bypass robots, the page budget and the per-host delay, all of which the campaign is accountable for. Parsing tools (`jq`, `tidy`, `pup`, `rg`, `python3 parse.py`) are untouched, and the `coder` role keeps its full terminal.
 
 ## L2 — the control plane
 
