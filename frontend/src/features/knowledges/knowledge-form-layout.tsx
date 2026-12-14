@@ -99,7 +99,7 @@ function KnowledgeIntroBlock({ isNew, knowledge }: KnowledgeIntroBlockProps) {
                     <Badge variant={knowledge.manual ? 'secondary' : 'outline'}>
                         {knowledge.manual ? 'manual' : 'agent'}
                     </Badge>
-                    {knowledge.flowId ? <Badge variant="outline">flow #{knowledge.flowId}</Badge> : null}
+                    {knowledge.flowId ? <Badge variant="outline">campaign #{knowledge.flowId}</Badge> : null}
                     {knowledge.taskId ? <Badge variant="outline">task #{knowledge.taskId}</Badge> : null}
                     {knowledge.subtaskId ? <Badge variant="outline">subtask #{knowledge.subtaskId}</Badge> : null}
                     <span>·</span>

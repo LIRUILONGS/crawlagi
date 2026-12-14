@@ -87,7 +87,7 @@ export function DashboardOverview() {
                     error={!!flowsTotalError && !flowsTotalData}
                     icon={<GitFork className="text-muted-foreground size-4" />}
                     loading={flowsTotalLoading && !flowsTotalData}
-                    title="Total Flows"
+                    title="Total Campaigns"
                     value={flowsTotal ? formatNumber(flowsTotal.totalFlowsCount) : '0'}
                 />
                 <MetricCard

@@ -41,12 +41,12 @@ export const routeTitles = {
         title: apolloTitle({
             document: FlowDocument,
             select: (data, { flowId }) =>
-                data?.flow?.title && flowId ? `Flow #${flowId} — ${data.flow.title}` : 'Flow',
+                data?.flow?.title && flowId ? `Campaign #${flowId} — ${data.flow.title}` : 'Campaign',
             variables: ({ flowId }) => (flowId ? { id: flowId } : null),
         }),
     },
-    flowReport: { title: 'Flow report' },
-    flows: { title: 'Flows' },
+    flowReport: { title: 'Campaign report' },
+    flows: { title: 'Campaigns' },
     knowledge: {
         title: apolloTitle({
             document: KnowledgeDocumentDocument,
@@ -57,7 +57,7 @@ export const routeTitles = {
     },
     knowledges: { title: 'Knowledges' },
     login: { title: 'Login' },
-    newFlow: { title: 'New flow' },
+    newFlow: { title: 'New campaign' },
     oauth: { title: 'OAuth' },
     prompt: {
         title: (params: RouteParams) => (params.promptId ? formatPromptId(params.promptId) : 'Prompt'),

@@ -140,7 +140,7 @@ export function FlowDashboardOverview({ flowId }: { flowId: string }) {
                     value={formatTokenCount(totalTokens)}
                 />
                 <MetricCard
-                    description="LLM spending for this flow"
+                    description="LLM spending for this campaign"
                     error={!!usageError && !usageData}
                     icon={<CircleDollarSign className="text-muted-foreground size-4" />}
                     loading={anyLoading}
@@ -230,7 +230,7 @@ export function FlowDashboardOverview({ flowId }: { flowId: string }) {
                 <Card>
                     <CardHeader>
                         <CardTitle>Usage by Agent Type</CardTitle>
-                        <CardDescription>LLM token usage and costs per agent type in this flow</CardDescription>
+                        <CardDescription>LLM token usage and costs per agent type in this campaign</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Table aria-label="Usage by Agent Type">
@@ -264,7 +264,7 @@ export function FlowDashboardOverview({ flowId }: { flowId: string }) {
                 <Card>
                     <CardHeader>
                         <CardTitle>Tool Calls by Function</CardTitle>
-                        <CardDescription>Execution statistics per tool function in this flow</CardDescription>
+                        <CardDescription>Execution statistics per tool function in this campaign</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Table aria-label="Tool Calls by Function">

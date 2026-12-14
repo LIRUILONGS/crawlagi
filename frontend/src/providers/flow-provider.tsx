@@ -511,7 +511,7 @@ export function FlowProvider({ children }: FlowProviderProps) {
         }
 
         if (isNotFoundError(flowError)) {
-            toast.error('Flow not found', { id: 'flow-load-error' });
+            toast.error('Campaign not found', { id: 'flow-load-error' });
         }
 
         Log.error('Error loading flow:', flowError);
@@ -562,8 +562,8 @@ export function FlowProvider({ children }: FlowProviderProps) {
                 },
             });
         } catch (error) {
-            const description = error instanceof Error ? error.message : 'An error occurred while stopping flow';
-            toast.error('Failed to stop flow', {
+            const description = error instanceof Error ? error.message : 'An error occurred while stopping campaign';
+            toast.error('Failed to stop campaign', {
                 description,
             });
             Log.error('Error stopping flow:', error);

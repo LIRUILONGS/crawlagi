@@ -67,6 +67,18 @@ describe('FlowCollection', () => {
         expect(within(row).getByText('2.5s')).toBeInTheDocument();
     });
 
+    it('renders the robots skip chip count without opacity-based dimming', () => {
+        renderCollection([crawlCall()]);
+
+        const row = screen.getByRole('listitem');
+        const chip = within(row).getByText(/robots/);
+        const count = within(chip).getByText('×1');
+
+        expect(count).toBeInTheDocument();
+        expect(count).toHaveTextContent('×1');
+        expect(count.className).not.toMatch(/\bopacity-\d+/);
+    });
+
     it('still renders a crawl call whose payloads are empty', () => {
         renderCollection([crawlCall({ args: '', result: '' })]);
 

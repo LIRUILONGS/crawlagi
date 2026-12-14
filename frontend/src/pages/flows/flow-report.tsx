@@ -3,8 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 
 import Logo from '@/components/icons/logo';
-import Markdown from '@/components/shared/markdown';
-import { FlowReportDocument } from '@/graphql/types';
+import CampaignReport from '@/features/flows/report/report-campaign';
+import { FlowDocument } from '@/graphql/types';
 import { Log } from '@/lib/log';
 import { generateFileName, generatePDFFromMarkdown, generateReport } from '@/lib/report';
 
@@ -30,12 +30,14 @@ function FlowReport() {
     }
 
     const { data, loading } = useQuery(
-        FlowReportDocument,
+        FlowDocument,
         flowId ? { errorPolicy: 'all', variables: { id: flowId } } : skipToken,
     );
 
     // Under `errorPolicy:'all'` a partial error arrives alongside a flow that loaded fine.
     const dataReady = !loading && !!data?.flow;
+
+    const toolCalls = useMemo(() => data?.toolCallLogs ?? [], [data?.toolCallLogs]);
 
     const reportContent = useMemo(
         () => (dataReady ? generateReport(data.tasks || [], data.flow!) : ''),
@@ -109,7 +111,7 @@ function FlowReport() {
         );
     }
 
-    if (state === 'error') {
+    if (state === 'error' || !data?.flow) {
         return (
             <div className="min-h-screen bg-linear-to-br from-red-50 via-white to-orange-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
                 <div className="flex min-h-screen flex-col items-center justify-center p-8">
@@ -136,10 +138,14 @@ function FlowReport() {
     return (
         <div className="min-h-screen bg-white dark:bg-gray-900">
             <div className="h-screen w-full overflow-auto p-8">
-                <div className="mx-auto max-w-4xl">
-                    <div className="prose prose-slate dark:prose-invert max-w-none">
-                        <Markdown>{reportContent}</Markdown>
-                    </div>
+                <div className="mx-auto max-w-5xl">
+                    <CampaignReport
+                        flow={data.flow}
+                        reportContent={reportContent}
+                        screenshots={data.screenshots}
+                        tasks={data.tasks}
+                        toolCalls={toolCalls}
+                    />
                 </div>
             </div>
         </div>

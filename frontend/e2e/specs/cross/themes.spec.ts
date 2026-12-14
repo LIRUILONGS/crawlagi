@@ -17,7 +17,9 @@ test.describe('themes', { tag: '@cross' }, () => {
 
         await expect(page.locator('html')).toHaveClass(/dark/);
         await expect(page.locator(MESSAGE_ID_SELECTOR).first()).toBeVisible();
-        await expect(page.locator('.xterm')).toBeVisible();
+        // The Collection tab is the default side panel; its summary tile replaces the old
+        // terminal panel as the "detail page has rendered" landmark.
+        await expect(page.getByText('Crawl calls', { exact: true })).toBeVisible();
         expectCleanPage(pageErrorLog);
     });
 

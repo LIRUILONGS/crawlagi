@@ -9,6 +9,7 @@ import type {
     FlowStatsByFlowDocument,
     MessageLogFragmentFragment,
     TerminalLogFragmentFragment,
+    ToolCallLogFragmentFragment,
     ToolcallsStatsByFlowDocument,
     ToolcallsStatsByFunctionForFlowDocument,
     UsageStatsByAgentTypeForFlowDocument,
@@ -25,6 +26,7 @@ import {
     StatusType,
     TerminalLogType,
     TerminalType,
+    ToolCallStatus,
     VectorStoreAction,
 } from '@/graphql/types';
 
@@ -304,6 +306,75 @@ const TABS_VECTOR_LOG = entity('VectorStoreLog', {
     taskId: '11',
 });
 
+const toolCall = (
+    id: string,
+    name: string,
+    args: Record<string, unknown>,
+    result: Record<string, unknown>,
+): ToolCallLogFragmentFragment =>
+    entity('ToolCallLog', {
+        args: JSON.stringify(args),
+        callId: `call-${id}`,
+        createdAt: T,
+        durationSeconds: 4.2,
+        flowId: '5',
+        id,
+        name,
+        result: JSON.stringify(result),
+        status: ToolCallStatus.Finished,
+        subtaskId: null,
+        taskId: '11',
+        updatedAt: T,
+    });
+
+// The Collection tab decodes the crawl tool's args/result; the Keywords tab decodes each
+// collect_result payload. Every page was fetched, so the timeline renders without a skip chip.
+const TABS_CRAWL_ARGS = { max_pages: 25, seed_urls: ['https://e2e.invalid/docs', 'https://e2e.invalid/blog'] };
+
+const TABS_CRAWL_RESULT = {
+    clamped: false,
+    fetched: 3,
+    links_seen: 14,
+    pages: [
+        { url: 'https://e2e.invalid/docs' },
+        { url: 'https://e2e.invalid/blog' },
+        { url: 'https://e2e.invalid/docs/guide' },
+    ],
+    skipped: 0,
+    truncated: false,
+};
+
+const TABS_COLLECT_DOCS = {
+    excerpt: 'CrawlAGI budgets every crawl.',
+    hot_signals: [
+        { source: 'title', term: 'crawler', weight: 0.9 },
+        { source: 'heading', term: 'budget', weight: 0.4 },
+    ],
+    keywords: ['crawler', 'budget'],
+    pages_collected: 2,
+    pages_skipped: 1,
+    summary: 'Two pages collected from the docs.',
+    title: 'Docs home',
+    url: 'https://e2e.invalid/docs',
+};
+
+const TABS_COLLECT_BLOG = {
+    excerpt: 'Evidence beats a hunch.',
+    hot_signals: [{ source: 'heading', term: 'crawler', weight: 0.7 }],
+    keywords: ['crawler', 'evidence'],
+    pages_collected: 1,
+    pages_skipped: 0,
+    summary: 'One page collected from the blog.',
+    title: 'Blog',
+    url: 'https://e2e.invalid/blog',
+};
+
+const TABS_TOOL_CALLS = [
+    toolCall('81', 'crawl', TABS_CRAWL_ARGS, TABS_CRAWL_RESULT),
+    toolCall('82', 'collect_result', TABS_COLLECT_DOCS, {}),
+    toolCall('83', 'collect_result', TABS_COLLECT_BLOG, {}),
+];
+
 export const TABS_SCREENSHOT_ID = '71';
 export const TABS_SCREENSHOT_NAME = 'login-form';
 export const TABS_SCREENSHOT_URL = 'https://e2e.invalid/login-form';
@@ -391,7 +462,7 @@ const flowTabsData: ResultOf<typeof FlowDocument> = {
     searchLogs: [TABS_SEARCH_LOG],
     tasks: [TABS_TASK],
     terminalLogs: [],
-    toolCallLogs: [],
+    toolCallLogs: TABS_TOOL_CALLS,
     vectorStoreLogs: [TABS_VECTOR_LOG],
 };
 
@@ -617,6 +688,15 @@ export const flowReportCassette = (): Cassette =>
         queries: {
             flow: [{ data: flowTabsData, variables: { id: '5' } }],
             flowReport: [{ data: flowReportData, variables: { id: '5' } }],
+        },
+        // The structured report's Evidence section renders every screenshot as an <img>, so the
+        // binary endpoints need an entry even though no assertion looks at the pixels.
+        rest: {
+            [`GET /api/v1/flows/5/screenshots/${TABS_SCREENSHOT_ID}/file`]: [
+                { body: PNG_1X1, contentType: 'image/png' },
+            ],
+            'GET /api/v1/flows/5/screenshots/70/file': [{ body: PNG_1X1, contentType: 'image/png' }],
+            'GET /api/v1/flows/5/screenshots/72/file': [{ body: PNG_1X1, contentType: 'image/png' }],
         },
         subscriptions: { messageLogAdded: [{ frames: [], variables: { flowId: '5' } }] },
     });

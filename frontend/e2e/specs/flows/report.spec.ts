@@ -16,10 +16,17 @@ const openReportMenu = async (page: Page) => {
 test.describe('flow report', { tag: '@flows' }, () => {
     test.use({ cassette: flowReportCassette() });
 
-    test('the standalone route renders the generated markdown', async ({ page, pageErrorLog }) => {
+    test('the standalone route renders the structured report and its raw markdown', async ({ page, pageErrorLog }) => {
         await page.goto('/flows/5/report');
 
-        await expect(page.getByRole('heading', { name: /E2E Alpha/ })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Campaign report' })).toBeVisible();
+        await expect(page.getByText('E2E Alpha')).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Summary' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Coverage' })).toBeVisible();
+
+        // The raw markdown is folded away by default; the toggle reveals the reporter's document.
+        await page.getByRole('button', { name: 'Raw report' }).click();
+
         await expect(page.getByRole('heading', { level: 3, name: /E2E Task Alpha/ })).toBeVisible();
         await expect(page.getByText('Ports 22, 80 open')).toBeVisible();
         // The contents links are slugs of the rendered headings; a mismatch scrolls nowhere.
@@ -40,7 +47,8 @@ test.describe('flow report', { tag: '@flows' }, () => {
         expect(new URL(opened.url()).pathname).toBe('/flows/5/report');
         // This tab is mocked only because the fixture re-arms the route on every page the context
         // opens; without that it talks to the preview proxy and the report never arrives.
-        await expect(opened.getByRole('heading', { name: /E2E Alpha/ })).toBeVisible();
+        await expect(opened.getByRole('heading', { name: 'Campaign report' })).toBeVisible();
+        await expect(opened.getByText('E2E Alpha')).toBeVisible();
         await opened.close();
         expectCleanPage(pageErrorLog);
     });

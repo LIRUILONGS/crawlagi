@@ -420,7 +420,7 @@ function FlowAssistantMessages({ className }: FlowAssistantMessagesProps) {
 
     const placeholder = useMemo(() => {
         if (!flowId) {
-            return 'Select a flow...';
+            return 'Select a campaign...';
         }
 
         if (isAssistantCreating) {

@@ -93,10 +93,10 @@ export const generateReport = (tasks: TaskFragmentFragment[], flow?: FlowFragmen
         if (flow) {
             const flowEmoji = getStatusEmoji(flow.status);
 
-            return `# ${flowEmoji} ${flow.id}. ${flow.title}\n\nNo collection results are available for this flow yet.`;
+            return `# ${flowEmoji} ${flow.id}. ${flow.title}\n\nNo collection results are available for this campaign yet.`;
         }
 
-        return 'No collection results are available for this flow yet.';
+        return 'No collection results are available for this campaign yet.';
     }
 
     const sortedTasks = [...tasks].sort((a, b) => +a.id - +b.id);

@@ -20,6 +20,7 @@ forms with no sibling navigation, so neither has a feature nav hook.
 ## Table of Contents
 
 - [Overview](#overview)
+- [The flow detail tabs](#the-flow-detail-tabs)
 - [Mental model](#mental-model)
 - [Where the code lives](#where-the-code-lives)
 - [Core concepts](#core-concepts)
@@ -52,6 +53,10 @@ Two rules make the whole thing predictable:
 2. **Prev/Next walks the same subset** — the detail toolbar filters on the same
    `?q=` the table does, so siblings stay in step with the list. The two
    matchers are close but not identical; see the caveat below.
+
+## The flow detail tabs
+
+The flow detail page is a list/detail pair whose detail half is tabbed, and two of its side tabs answer the questions an operator brings to a run. **Collection** (the default side tab) shows what the crawler did: summary tiles for crawl calls, pages fetched, pages skipped and truncated/clamped runs, then a per-call timeline with seeds, budget, the fetched-vs-skipped split, skip-reason chips, duration and status; the raw sandbox output sits in a collapsed **Sandbox output** section at the bottom, which is the only place the terminal component is mounted there. **Keywords** ranks every term the crawler returned in its `collect_result` batches — term, weight, distinct-source count, strongest placement and supporting URL — with a client-side filter and copy-as-CSV. Read Collection to confirm the crawl stayed inside its budget and refusal rules; read Keywords to see what the run actually extracted. The tab strip is `features/flows/flow-tabs.tsx`; the side-tab values and default are `SIDE_TAB_VALUES` and `DEFAULT_SIDE_TAB` in `hooks/use-flow-tab-detection.ts`.
 
 ## Mental model
 

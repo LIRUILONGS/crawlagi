@@ -238,8 +238,7 @@ genuinely visual.
 - **Names in the tree are not unique.** A breadcrumb renders `role="link"` with
   the same accessible name as the sidebar item that led there; match on the uid
   from the snapshot, not on a name you assume is unambiguous.
-- **The terminal is a WebGL canvas.** Pixels tell you nothing; read the xterm
-  buffer through its handle.
+- **The sandbox terminal is a WebGL canvas.** It lives in the **Collection** tab's collapsed **Sandbox output** section; pixels tell you nothing, so read the xterm buffer through its handle.
 - **A response shape is not the UI's shape.** The resources list returns
   `data.items`; asserting on `data.resources` produces a confident empty list and
   a green check that means nothing. Print the payload once before trusting a key.
@@ -812,8 +811,9 @@ This is where most of the surface lives, and where a shallow pass is worst.
 previous/next navigation between flows.
 
 **Both tab strips** — `Automation`, `Assistant`, `Dashboard` on the left at wide
-viewports; `Terminal`, `Tasks`, `Agents`, `Searches`, `Vector Store`, `Files`,
-`Screenshots` on the right. Below 1280 px they collapse into one strip of ten;
+viewports; `Collection`, `Keywords`, `Tasks`, `Agents`, `Searches`, `Vector Store`,
+`Files`, `Screenshots` on the right. Below 1280 px they collapse into one strip of
+eleven;
 check both layouts. The two strips are two panes side by side, both mounted at
 once, so `[role=tabpanel]:visible` resolves to the left one whatever you clicked
 on the right: take the tab's `aria-controls` and read that element by id. An
@@ -822,12 +822,13 @@ confirm the zero with the API.
 
 Two tabs answer to an address that does not match their label: **Searches** is
 `tools` and **Vector Store** is `vectorStores`. The rest follow their
-label in lower case — `automation`, `assistant`, `dashboard`, `terminal`, `tasks`,
-`agents`, `files`, `screenshots`.
+label in lower case — `automation`, `assistant`, `dashboard`, `collection`,
+`keywords`, `tasks`, `agents`, `files`, `screenshots`.
 
 **Which parameter carries them depends on the width.** At 1280 px and above the
-right-hand strip has its own: `?side=terminal`, `?side=tasks`, `?side=agents`,
-`?side=tools`, `?side=vectorStores`, `?side=files`, `?side=screenshots`, while
+right-hand strip has its own: `?side=collection`, `?side=keywords`, `?side=tasks`,
+`?side=agents`, `?side=tools`, `?side=vectorStores`, `?side=files`,
+`?side=screenshots`, while
 `?tab=` keeps the three central ones. Below 1280 the strips merge and everything
 goes back to `?tab=`. A deep link copied from a wide window therefore opens a
 different tab on a narrow one.
@@ -859,8 +860,9 @@ interrupt", "This assistant session has ended. Create a new one to continue.").
 Finishing the flow therefore exercises one branch only — seed a terminal assistant
 under a live flow for the other.
 
-**Terminal** — a WebGL canvas. Screenshots and DOM text tell you nothing; read
-the xterm buffer through its handle and assert on the text you find there.
+**Collection** — the crawl-process view (the default side tab). Summary tiles count crawl calls, pages fetched, pages skipped and truncated/clamped runs; below them a timeline gives one row per `crawl` call with its seeds, budget, fetched-vs-skipped split, skip reasons as chips, duration and status. The raw sandbox output is a collapsed **Sandbox output** section at the bottom. It is a WebGL canvas: screenshots and DOM text tell you nothing, so expand the section and read the xterm buffer through its handle.
+
+**Keywords** — the aggregated term table extracted from every `collect_result` batch: rank, term, weight, distinct source count, strongest placement and supporting URL, with a client-side filter and **Copy as CSV**. Check it against the API's `toolCallLogs` when a term looks missing.
 
 **Files** — the flow's own file manager, driven over REST rather than GraphQL:
 upload, pull from the container, promote to resources, download, delete, plus
@@ -1016,7 +1018,7 @@ conditional; these are the categories, with the ones most often missed:
 - **Breakpoint-gated** — the flow header's favorite toggle and the
   previous/next navigation exist only at ≥768 px; on mobile the same writes move
   into the **Flow actions** menu. Below 1280 px the two tab strips merge into
-  one strip of ten.
+  one strip of eleven.
 - **Account-type-gated** — only the password card on the account page is local-
   account-only; the email card renders for an OAuth account too, saying which
   provider it is linked from and dropping just its **Change** button. Asserting
@@ -1061,7 +1063,7 @@ on `/settings/*`, where the rail does not exist.
 **The flow tabs change shape with the window.** Below 1280 the three central
 tabs — **Automation**, **Assistant**, **Dashboard** — join the single strip and
 the active one is written to `?tab=`. At 1280 and above they are a separate
-pane, and a deep link like `?tab=terminal` lands on a different tab than it does
+pane, and a deep link like `?tab=collection` lands on a different tab than it does
 narrow. Test a deep link at the width you claim to have tested.
 
 **A wrong address never shows a 404.** The root catch-all redirects anything

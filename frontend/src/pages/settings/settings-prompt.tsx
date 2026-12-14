@@ -1122,7 +1122,7 @@ function VariablesContent({ currentTemplate, onVariableClick, variables }: Varia
                             {isUsed ? <Check className="size-3" /> : null}
                             {`{{.${variable}}}`}
                             {count > 1 ? (
-                                <span className="ml-0.5 text-[10px] tabular-nums opacity-70">×{count}</span>
+                                <span className="ml-0.5 text-[10px] text-secondary-foreground tabular-nums">×{count}</span>
                             ) : null}
                         </button>
                     </Badge>

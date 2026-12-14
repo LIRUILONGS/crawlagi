@@ -185,7 +185,7 @@ function FlowFilesAttachResourcesDialogBody({
                     <FolderInput />
                 </EmptyMedia>
                 <EmptyTitle>Resource library is empty</EmptyTitle>
-                <EmptyDescription>Upload resources first to attach them to a flow.</EmptyDescription>
+                <EmptyDescription>Upload resources first to attach them to a campaign.</EmptyDescription>
             </EmptyHeader>
         </Empty>
     );
@@ -214,7 +214,7 @@ function FlowFilesAttachResourcesDialogBody({
                     </DialogTitle>
                     <DialogDescription>
                         Pick files and/or folders from your global library — they will be copied into{' '}
-                        <code>resources/</code> of this flow and made available at <code>/work/resources</code> inside
+                        <code>resources/</code> of this campaign and made available at <code>/work/resources</code> inside
                         the container.
                     </DialogDescription>
                 </DialogHeader>

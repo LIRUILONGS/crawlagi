@@ -88,8 +88,8 @@ export function FlowsProvider({ children }: FlowsProviderProps) {
 
                 return null;
             } catch (error) {
-                const description = error instanceof Error ? error.message : 'An error occurred while creating flow';
-                toast.error('Failed to create flow', {
+                const description = error instanceof Error ? error.message : 'An error occurred while creating campaign';
+                toast.error('Failed to create campaign', {
                     description,
                 });
                 Log.error('Error creating flow:', error);
@@ -151,7 +151,7 @@ export function FlowsProvider({ children }: FlowsProviderProps) {
 
             const flowDescription = `${title || 'Unknown'} (ID: ${flowId})`;
 
-            const loadingToastId = toast.loading('Deleting flow...', {
+            const loadingToastId = toast.loading('Deleting campaign...', {
                 description: flowDescription,
             });
 
@@ -160,14 +160,14 @@ export function FlowsProvider({ children }: FlowsProviderProps) {
                     variables: { flowId },
                 });
 
-                toast.success('Flow deleted successfully', {
+                toast.success('Campaign deleted successfully', {
                     description: flowDescription,
                     id: loadingToastId,
                 });
 
                 return true;
             } catch (error) {
-                const errorMessage = error instanceof Error ? error.message : 'An error occurred while deleting flow';
+                const errorMessage = error instanceof Error ? error.message : 'An error occurred while deleting campaign';
                 toast.error(errorMessage, {
                     description: flowDescription,
                     id: loadingToastId,
@@ -190,7 +190,7 @@ export function FlowsProvider({ children }: FlowsProviderProps) {
 
             const flowDescription = `${title || 'Unknown'} (ID: ${flowId})`;
 
-            const loadingToastId = toast.loading('Finishing flow...', {
+            const loadingToastId = toast.loading('Finishing campaign...', {
                 description: flowDescription,
             });
 
@@ -199,14 +199,14 @@ export function FlowsProvider({ children }: FlowsProviderProps) {
                     variables: { flowId },
                 });
 
-                toast.success('Flow finished successfully', {
+                toast.success('Campaign finished successfully', {
                     description: flowDescription,
                     id: loadingToastId,
                 });
 
                 return true;
             } catch (error) {
-                const errorMessage = error instanceof Error ? error.message : 'An error occurred while finishing flow';
+                const errorMessage = error instanceof Error ? error.message : 'An error occurred while finishing campaign';
                 toast.error(errorMessage, {
                     description: flowDescription,
                     id: loadingToastId,

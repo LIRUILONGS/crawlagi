@@ -196,13 +196,13 @@ function FlowFilesPromoteDialogForm({ files, flowId, onClose }: FlowFilesPromote
                     <DialogDescription>
                         {isMulti ? (
                             <>
-                                Promote every selected entry from this flow into your global resource library so you can
-                                reuse them in other flows.
+                                Promote every selected entry from this campaign into your global resource library so you can
+                                reuse them in other campaigns.
                             </>
                         ) : (
                             <>
-                                Promote <code>{files[0].path}</code> from this flow into your global resource library so
-                                you can reuse it in other flows.
+                                Promote <code>{files[0].path}</code> from this campaign into your global resource library so
+                                you can reuse it in other campaigns.
                             </>
                         )}
                     </DialogDescription>

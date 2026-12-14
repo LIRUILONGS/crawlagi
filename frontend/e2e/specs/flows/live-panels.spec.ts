@@ -55,7 +55,8 @@ test.describe('live panels', { tag: '@flows' }, () => {
             STREAMED_FILE_SIZE_RENDERED,
         );
 
-        await page.getByRole('tab', { name: 'Terminal' }).click();
+        await page.getByRole('tab', { name: 'Collection' }).click();
+        await page.getByRole('button', { name: 'Sandbox output' }).click();
         await expect(async () => {
             expect(await readTerminalBuffer(page)).toContain(STREAMED.terminal);
         }).toPass();

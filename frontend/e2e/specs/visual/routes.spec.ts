@@ -19,8 +19,8 @@ test.describe('visual', { tag: '@visual' }, () => {
 
                     await expect(page).toHaveScreenshot(`${slugify(entry.path)}-${theme}.png`, {
                         fullPage: true,
-                        // The terminal is a WebGL canvas: SwiftShader pixels differ
-                        // between runners, so its region is masked, not compared.
+                        // The sandbox terminal is a WebGL canvas: SwiftShader pixels differ
+                        // between runners, so its region is masked wherever it is mounted.
                         mask: [page.locator('.xterm')],
                     });
                 });

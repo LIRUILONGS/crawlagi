@@ -272,7 +272,7 @@ function Templates() {
                 {pageHeader}
                 <div className="flex flex-1 flex-col gap-4 p-4">
                     <LoadingState
-                        description="Please wait while we fetch your flow templates"
+                        description="Please wait while we fetch your campaign templates"
                         title="Loading templates..."
                     />
                 </div>

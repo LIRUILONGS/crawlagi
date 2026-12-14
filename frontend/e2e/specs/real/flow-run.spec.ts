@@ -33,6 +33,10 @@ test.describe('real backend flow run', { tag: '@real' }, () => {
         await expect(page.locator(MESSAGE_ID_SELECTOR).first()).toBeVisible({ timeout: 90_000 });
         await expect(page.getByText('Hello from the e2e mock LLM!').first()).toBeVisible({ timeout: 90_000 });
 
+        // The sandbox output lives in the Collection tab, collapsed behind "Sandbox output".
+        await page.getByRole('tab', { name: 'Collection' }).click();
+        await page.getByRole('button', { name: 'Sandbox output' }).click();
+
         // The scenario's `uname -a` exec must stream its sandbox output back
         // into the xterm buffer — `Linux` appears only in the command's real
         // output, never in the echoed command line.

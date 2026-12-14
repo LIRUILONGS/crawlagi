@@ -105,7 +105,7 @@ from it.
 
 **`specs/real/flow-run.spec.ts` passes, so a red run is a signal, not noise to wave
 through.** Its failures show as a 30s wait for the redirect off `/flows/new` after
-**Submit**, or a 90s wait for `Linux` in the terminal buffer. Before blaming the
+**Submit**, or a 90s wait for `Linux` in the sandbox output buffer. Before blaming the
 branch under test, build its base commit in a worktree and run the spec there: the
 comparison says whether the branch broke it. Everything else in the tier passes.
 
@@ -278,7 +278,7 @@ with `--grep` / `--grep-invert` (e.g. `pnpm e2e --grep @smoke`):
 | Tag         | Meaning                                                               |
 | ----------- | --------------------------------------------------------------------- |
 | `@smoke`    | Sanity subset — auth, nav, the load-bearing happy paths               |
-| `@flows`    | Flow list / detail / subscription / terminal specs                    |
+| `@flows`    | Flow list / detail / subscription / collection specs                  |
 | `@crud`     | Create-read-update-delete journeys (knowledge, api tokens, templates) |
 | `@coverage` | Surface coverage (dashboard, settings, resources)                     |
 | `@settings` | The account page: identity, password validation, submit and rejection |

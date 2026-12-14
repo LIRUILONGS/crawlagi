@@ -52,7 +52,9 @@ test.describe('flow message rendering', { tag: '@flows' }, () => {
         await expect(page.getByText('Hide details').first()).toBeVisible();
 
         // Only a report auto-expands, so the terminal message starts collapsed and its xterm is
-        // not mounted — the panel's is the only one on screen until the toggle is used.
+        // not mounted. Opening the Collection tab's Sandbox output is the one xterm on screen
+        // until the message's own toggle is used.
+        await page.getByRole('button', { name: 'Sandbox output' }).click();
         await expect(page.locator('.xterm')).toHaveCount(1);
         await page.getByText('Show details').click();
 

@@ -53,12 +53,12 @@ test.describe('flow lifecycle', { tag: '@flows' }, () => {
 
         test('renames from the actions menu and the title persists', async ({ page, pageErrorLog }) => {
             await openFlowA(page);
-            await page.getByRole('button', { name: 'Flow actions' }).click();
+            await page.getByRole('button', { name: 'Campaign actions' }).click();
             await page.getByRole('menuitem', { name: 'Rename' }).click();
-            await page.getByPlaceholder('Flow title').fill('E2E Alpha Renamed');
-            await page.getByPlaceholder('Flow title').press('Enter');
+            await page.getByPlaceholder('Campaign title').fill('E2E Alpha Renamed');
+            await page.getByPlaceholder('Campaign title').press('Enter');
 
-            await expect(page.getByText('Flow renamed successfully')).toBeVisible();
+            await expect(page.getByText('Campaign renamed successfully')).toBeVisible();
             await expect(page.locator('header').getByText('E2E Alpha Renamed', { exact: true })).toBeVisible();
             expectCleanPage(pageErrorLog);
         });
@@ -89,12 +89,12 @@ test.describe('flow lifecycle', { tag: '@flows' }, () => {
 
         test('finishes a running flow from the actions menu', async ({ page, pageErrorLog }) => {
             await openFlowA(page);
-            await page.getByRole('button', { name: 'Flow actions' }).click();
+            await page.getByRole('button', { name: 'Campaign actions' }).click();
             await page.getByRole('menuitem', { name: 'Finish' }).click();
 
-            await expect(page.getByText('Flow finished successfully')).toBeVisible();
+            await expect(page.getByText('Campaign finished successfully')).toBeVisible();
 
-            await page.getByRole('button', { name: 'Flow actions' }).click();
+            await page.getByRole('button', { name: 'Campaign actions' }).click();
 
             // Anchor on an item that stays: absence alone also holds while the
             // reopened menu is still rendering.
@@ -147,7 +147,7 @@ test.describe('flow lifecycle', { tag: '@flows' }, () => {
             await expect(star).toHaveAttribute('aria-pressed', 'false');
             await star.click();
             await expect(star).toHaveAttribute('aria-pressed', 'true');
-            await expect(page.getByText('Favorite Flows')).toBeVisible();
+            await expect(page.getByText('Favorite Campaigns')).toBeVisible();
             await expect(star).toHaveAttribute('aria-pressed', 'true');
             expectCleanPage(pageErrorLog);
         });
@@ -201,12 +201,12 @@ test.describe('flow lifecycle', { tag: '@flows' }, () => {
             const star = page.locator('header').getByRole('button', { name: 'Toggle favorite' });
 
             await expect(star).toHaveAttribute('aria-pressed', 'true');
-            await expect(page.getByText('Favorite Flows')).toBeVisible();
+            await expect(page.getByText('Favorite Campaigns')).toBeVisible();
 
             await star.click();
 
             await expect(star).toHaveAttribute('aria-pressed', 'false');
-            await expect(page.getByText('Favorite Flows')).toBeHidden();
+            await expect(page.getByText('Favorite Campaigns')).toBeHidden();
             expectCleanPage(pageErrorLog);
         });
     });
@@ -256,19 +256,19 @@ test.describe('flow lifecycle', { tag: '@flows' }, () => {
 
         test('deletes via the destructive confirm and drops off the list', async ({ page, pageErrorLog }) => {
             await openFlowA(page);
-            await page.getByRole('button', { name: 'Flow actions' }).click();
+            await page.getByRole('button', { name: 'Campaign actions' }).click();
             await page.getByRole('menuitem', { name: 'Delete' }).click();
 
             const dialog = page.getByRole('dialog');
 
-            await expect(dialog.getByText('Delete flow')).toBeVisible();
+            await expect(dialog.getByText('Delete campaign')).toBeVisible();
             // Anchored on the variant's own fill: every shadcn Button carries
             // `border-destructive`/`ring-destructive` in its base for the invalid
             // state, so a bare /destructive/ matches whatever variant is set.
             await expect(dialog.getByRole('button', { name: 'Delete' })).toHaveClass(/(^|\s)bg-destructive(\s|$)/);
             await dialog.getByRole('button', { name: 'Delete' }).click();
 
-            await expect(page.getByText('Flow deleted successfully')).toBeVisible();
+            await expect(page.getByText('Campaign deleted successfully')).toBeVisible();
             await expect(page).toHaveURL(/\/flows$/);
             await expect(page.getByRole('row', { name: /E2E Beta/ })).toBeVisible();
             await expect(page.getByRole('row', { name: /E2E Alpha/ })).toBeHidden();

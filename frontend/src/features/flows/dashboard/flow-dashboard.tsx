@@ -8,7 +8,7 @@ function FlowDashboard() {
     if (!flowId) {
         return (
             <div className="text-muted-foreground flex items-center justify-center py-12">
-                Select a flow to view the dashboard
+                Select a campaign to view the dashboard
             </div>
         );
     }

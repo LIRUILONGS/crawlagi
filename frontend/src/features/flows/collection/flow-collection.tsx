@@ -101,7 +101,7 @@ function CrawlRow({ stat }: { stat: CrawlStat }) {
                                 variant={SKIP_REASON_VARIANT[reason] ?? 'outline'}
                             >
                                 {reason}
-                                <span className="tabular-nums opacity-70">×{count}</span>
+                                <span className="text-secondary-foreground tabular-nums">×{count}</span>
                             </Badge>
                         ))}
                     </div>

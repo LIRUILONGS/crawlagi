@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 // stand): the authenticated shell renders and each core route loads without an
 // uncaught error. No seeded data and no agent run — safe against a shared stand.
 const ROUTES = [
-    { emptyTitle: 'No flows found', path: '/flows', title: 'Flows' },
+    { emptyTitle: 'No campaigns found', path: '/flows', title: 'Campaigns' },
     { emptyTitle: 'No templates yet', path: '/templates', title: 'Templates' },
     { emptyTitle: 'No knowledge documents yet', path: '/knowledges', title: 'Knowledges' },
     { emptyTitle: 'No prompts available', path: '/settings/prompts', title: 'Prompts' },

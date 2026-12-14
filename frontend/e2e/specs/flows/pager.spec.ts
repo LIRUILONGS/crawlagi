@@ -21,14 +21,14 @@ test.describe('flow pager', { tag: ['@flows', '@smoke'] }, () => {
 
             // findIndex returns -1 for an absent label, and -1 < any real index, so the ordering below
             // passes vacuously when a button is missing. Require presence first.
-            for (const label of ['Report', 'Toggle favorite', 'Previous', 'Next', 'Flow actions']) {
+            for (const label of ['Report', 'Toggle favorite', 'Previous', 'Next', 'Campaign actions']) {
                 expect(positionOf(label), `header is missing the "${label}" button`).toBeGreaterThanOrEqual(0);
             }
 
             expect(positionOf('Report')).toBeLessThan(positionOf('Previous'));
             expect(positionOf('Previous')).toBeLessThan(positionOf('Next'));
             expect(positionOf('Next')).toBeLessThan(positionOf('Toggle favorite'));
-            expect(positionOf('Toggle favorite')).toBeLessThan(positionOf('Flow actions'));
+            expect(positionOf('Toggle favorite')).toBeLessThan(positionOf('Campaign actions'));
         });
     });
 
@@ -93,7 +93,7 @@ test.describe('flow pager', { tag: ['@flows', '@smoke'] }, () => {
         const star = header.getByRole('button', { name: 'Toggle favorite' });
         const actionPositions = () =>
             Promise.all(
-                ['Previous', 'Next', 'Toggle favorite', 'Flow actions'].map(async (label) =>
+                ['Previous', 'Next', 'Toggle favorite', 'Campaign actions'].map(async (label) =>
                     header.getByRole('button', { name: label }).evaluate((button) => button.getBoundingClientRect().x),
                 ),
             );
@@ -130,7 +130,7 @@ test.describe('flow pager', { tag: ['@flows', '@smoke'] }, () => {
             const star = header.getByRole('button', { name: 'Toggle favorite' });
             const actionPositions = () =>
                 Promise.all(
-                    ['Previous', 'Next', 'Flow actions'].map(async (label) =>
+                    ['Previous', 'Next', 'Campaign actions'].map(async (label) =>
                         header
                             .getByRole('button', { name: label })
                             .evaluate((button) => button.getBoundingClientRect().x),

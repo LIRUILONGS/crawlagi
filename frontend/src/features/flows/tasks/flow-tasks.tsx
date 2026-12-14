@@ -166,7 +166,7 @@ function FlowTasks() {
                         <EmptyMedia variant="icon">
                             <ListTodo />
                         </EmptyMedia>
-                        <EmptyTitle>No tasks found for this flow</EmptyTitle>
+                        <EmptyTitle>No tasks found for this campaign</EmptyTitle>
                         <EmptyDescription>Tasks will appear here once the agent starts working</EmptyDescription>
                     </EmptyHeader>
                 </Empty>

@@ -270,7 +270,7 @@ function Knowledges() {
                                 className="shrink-0 whitespace-nowrap"
                                 variant="outline"
                             >
-                                flow #{k.flowId}
+                                campaign #{k.flowId}
                             </Badge>
                         ) : null}
                         <Badge

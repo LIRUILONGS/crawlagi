@@ -50,6 +50,7 @@ export const FLOW_DETAIL_TABS: RouteTab[] = [
     { name: 'Vector Store', ready: (page) => page.getByText('E2E recall prior findings') },
     { name: 'Files', ready: (page) => page.getByText(TABS_FILE_NAME) },
     { name: 'Screenshots', ready: (page) => page.getByText(TABS_SCREENSHOT_URL) },
+    { name: 'Keywords', ready: (page) => page.getByRole('table', { name: 'Collected keywords' }) },
 ];
 
 /**
@@ -87,9 +88,9 @@ export const ROUTE_MANIFEST: RouteManifestEntry[] = [
         // Must stay the populated cassette: the empty seed renders none of the sources below.
         cassette: flowTabsCassette,
         path: routes.flow('5'),
-        // The terminal mounts after the header, and the visual spec masks it —
-        // capturing before it exists compares live pixels against a masked baseline.
-        ready: (page) => page.locator('.xterm').first(),
+        // Collection is the default side tab, so its summary tile is the landmark every sweep
+        // and the deep-link specs can wait on without opening a tab first.
+        ready: (page) => page.getByText('Crawl calls', { exact: true }),
         sources: [
             'src/pages/flows/flow.tsx',
             'src/features/flows',

@@ -50,14 +50,14 @@ function NewFlow() {
         <>
             <AppHeader>
                 <AppHeaderContent>
-                    <AppHeaderTitle>New flow</AppHeaderTitle>
+                    <AppHeaderTitle>New campaign</AppHeaderTitle>
                 </AppHeaderContent>
             </AppHeader>
             <div className="flex min-h-[calc(100dvh-3rem)] items-center justify-center p-4">
                 <Card className="w-full max-w-2xl">
                     <CardContent className="flex flex-col gap-4 pt-6">
                         <div className="flex flex-col gap-2 text-center">
-                            <h2 className="text-2xl font-semibold">Create a new flow</h2>
+                            <h2 className="text-2xl font-semibold">Create a new campaign</h2>
                             <p className="text-muted-foreground">
                                 Describe the collection goal — which sites to crawl and what to look for
                             </p>
@@ -93,7 +93,7 @@ function NewFlow() {
                                     ? flowType === 'automation'
                                         ? 'Which AI-chip terms are trending on these three sites this month?'
                                         : 'What would you like me to help you with?'
-                                    : 'Creating a new flow...'
+                                    : 'Creating a new campaign...'
                             }
                             type={flowType}
                         />

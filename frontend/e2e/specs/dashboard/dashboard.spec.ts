@@ -4,7 +4,7 @@ import { expect, test } from '../../fixtures/test.ts';
 import { expectCleanPage } from '../../helpers/errors.ts';
 import { dashboardCassette } from '../../mocks/cassettes/dashboard.ts';
 
-const CHART_TITLES = ['Flows Activity Over Time', 'Tool Calls Over Time', 'Token Usage Over Time', 'Cost Over Time'];
+const CHART_TITLES = ['Campaigns Activity Over Time', 'Tool Calls Over Time', 'Token Usage Over Time', 'Cost Over Time'];
 
 const cardWith = (page: Page, heading: string) =>
     page.locator('[data-slot="card"]', { has: page.getByRole('heading', { exact: true, name: heading }) });
@@ -28,13 +28,13 @@ test.describe('dashboard', { tag: '@coverage' }, () => {
             await page.goto('/dashboard');
             // The route is lazy, so this must wait for the Analytics panel first: a bare negative
             // assert is satisfied by "nothing has rendered yet" and can never fail.
-            await expect(page.getByRole('heading', { name: 'Flows Activity Over Time' })).toBeVisible();
+            await expect(page.getByRole('heading', { name: 'Campaigns Activity Over Time' })).toBeVisible();
             // not.toBeAttached, not toBeHidden — the latter also passes for a mounted-but-hidden node,
             // so it would not catch the panel being eagerly mounted (all its queries firing).
-            await expect(page.getByRole('heading', { exact: true, name: 'Total Flows' })).not.toBeAttached();
+            await expect(page.getByRole('heading', { exact: true, name: 'Total Campaigns' })).not.toBeAttached();
             await page.getByRole('tab', { name: 'Overview' }).click();
 
-            for (const title of ['Total Flows', 'Tool Calls', 'Total Tokens', 'Total Cost']) {
+            for (const title of ['Total Campaigns', 'Tool Calls', 'Total Tokens', 'Total Cost']) {
                 await expect(page.getByRole('heading', { exact: true, name: title })).toBeVisible();
             }
 
@@ -48,7 +48,7 @@ test.describe('dashboard', { tag: '@coverage' }, () => {
         test('period switch refetches and renders the month range', async ({ page, pageErrorLog }) => {
             await page.goto('/dashboard');
 
-            await expect(page.getByRole('heading', { exact: true, name: 'Flows Activity Over Time' })).toBeVisible();
+            await expect(page.getByRole('heading', { exact: true, name: 'Campaigns Activity Over Time' })).toBeVisible();
 
             const periodCards = CHART_TITLES.map((title) => cardWith(page, title));
 
@@ -102,11 +102,11 @@ test.describe('dashboard', { tag: '@coverage' }, () => {
             await page.goto('/dashboard');
 
             await expect(cardWith(page, 'Token Usage Over Time').getByText("Couldn't load")).toBeVisible();
-            await expect(cardWith(page, 'Flows Activity Over Time').getByText("Couldn't load")).toBeHidden();
+            await expect(cardWith(page, 'Campaigns Activity Over Time').getByText("Couldn't load")).toBeHidden();
 
             await page.getByRole('tab', { name: 'Overview' }).click();
 
-            const totalFlowsCard = cardWith(page, 'Total Flows');
+            const totalFlowsCard = cardWith(page, 'Total Campaigns');
 
             await expect(totalFlowsCard.getByText("Couldn't load")).toBeVisible();
             await expect(totalFlowsCard.getByText('—')).toBeVisible();
