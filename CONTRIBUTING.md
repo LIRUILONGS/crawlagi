@@ -64,6 +64,8 @@ License reports are automatically generated during Docker builds:
 
 ## Testing Your Changes
 
+The single shippability gate is `bash scripts/ci/verify.sh` (add `--no-docker` for the code gates only); it prints a `PASS`/`FAIL`/`SKIP` line per gate and exits non-zero on any failure. See [docs/testing.md](docs/testing.md#one-command).
+
 Frontend changes are covered by unit tests (`cd frontend && pnpm test`) and
 end-to-end tests that run fully offline — no backend, keys, or secrets needed,
 including on fork PRs. See [frontend/docs/e2e.md](frontend/docs/e2e.md) for the

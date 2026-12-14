@@ -47,6 +47,11 @@ func TestCrawlGuard_RefusesHttpClients(t *testing.T) {
 		{name: "bash tcp redirection", input: "exec 3<>/dev/tcp/juice/80"},
 		{name: "git clone target", input: "git clone http://juice:3000/repo.git"},
 		{name: "svn checkout target", input: "svn checkout http://juice:3000/repo"},
+		{name: "absolute curl", input: "/usr/bin/curl -s http://juice:3000"},
+		{name: "sudo wrapper", input: "sudo curl -s http://juice:3000"},
+		{name: "env wrapper", input: "env curl -s http://juice:3000"},
+		{name: "timeout wrapper", input: "timeout 30 curl -s http://juice:3000"},
+		{name: "cd then curl", input: "cd /work && curl -s http://juice:3000"},
 	}
 
 	for _, tc := range cases {
@@ -79,6 +84,8 @@ func TestCrawlGuard_AllowsParsing(t *testing.T) {
 		{name: "python script", input: "python3 parse.py"},
 		{name: "python json", input: `python3 -c "import json;print(1)"`},
 		{name: "python http server", input: "python3 -m http.server 8000"},
+		{name: "python http server 8080", input: "python3 -m http.server 8080"},
+		{name: "pip install requests explicitly", input: "pip install requests"},
 		{name: "python json module", input: "python3 -m json.tool page.json"},
 		{name: "perl parse", input: `perl -ne 'print if /keyword/' page.html`},
 		{name: "php script", input: "php parse.php"},
@@ -168,4 +175,35 @@ func TestTools_GetExecutors_CoderKeepsCurl(t *testing.T) {
 	assert.NotEqual(t, crawlGuardRefusalMessage, got)
 	assert.Contains(t, got, "curl output", "the coder keeps its terminal")
 	assert.NotEmpty(t, docker.execCreated.Cmd)
+}
+
+func TestCrawlGuard_PassesThroughAnEmptyCommand(t *testing.T) {
+	cases := []struct {
+		name  string
+		input string
+	}{
+		{name: "empty", input: ""},
+		{name: "spaces", input: "   "},
+		{name: "tabs and newlines", input: "\t\n\r "},
+	}
+
+	const response = "the terminal answered"
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			calls := 0
+			guard := guardCollectionTerminal(func(context.Context, string, json.RawMessage) (string, error) {
+				calls++
+				return response, nil
+			})
+
+			got, err := guard(t.Context(), TerminalToolName, crawlGuardArgs(t, tc.input))
+
+			require.NoError(t, err)
+			assert.Equal(t, response, got, "an empty command is passed through, not refused")
+			assert.Equal(t, 1, calls)
+			refused, _ := refusesFetchCommand(tc.input)
+			assert.False(t, refused, "an empty command is not a fetch")
+		})
+	}
 }

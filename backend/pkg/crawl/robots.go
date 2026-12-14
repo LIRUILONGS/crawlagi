@@ -14,7 +14,10 @@ import (
 const (
 	robotsTTL          = 15 * time.Minute
 	robotsFetchTimeout = 5 * time.Second
-	maxRobotsBytes     = 512 << 10
+	// maxRobotsBytes caps the robots.txt read at 512 KiB. A larger file is
+	// treated as allow-all rather than parsed from a truncated prefix, because a
+	// half-read rule can refuse pages the site actually allows.
+	maxRobotsBytes = 512 << 10
 )
 
 // RobotsCache answers robots.txt questions per scheme and host. It is safe for
@@ -36,7 +39,8 @@ type robotsEntry struct {
 }
 
 type robotsPolicy struct {
-	rules []robotsRule
+	rules     []robotsRule
+	oversized bool
 }
 
 type robotsRule struct {
@@ -56,13 +60,24 @@ func NewRobotsCache(userAgent string) *RobotsCache {
 // Allowed reports whether rawURL may be fetched. An unreachable robots.txt is
 // allow-all: a missing, failing or timed-out file must not stop a campaign.
 func (c *RobotsCache) Allowed(ctx context.Context, rawURL string) (bool, error) {
+	allowed, _, err := c.allowed(ctx, rawURL)
+	return allowed, err
+}
+
+// AllowedOversized is Allowed plus whether the host's robots.txt exceeded the
+// read cap and was treated as allow-all instead of parsed in part.
+func (c *RobotsCache) AllowedOversized(ctx context.Context, rawURL string) (allowed, oversized bool, err error) {
+	return c.allowed(ctx, rawURL)
+}
+
+func (c *RobotsCache) allowed(ctx context.Context, rawURL string) (bool, bool, error) {
 	parsed, err := url.Parse(strings.TrimSpace(rawURL))
 	if err != nil || parsed.Host == "" {
-		return false, errMalformedURL
+		return false, false, errMalformedURL
 	}
 	scheme := strings.ToLower(parsed.Scheme)
 	if scheme != "http" && scheme != "https" {
-		return false, errUnsupportedScheme
+		return false, false, errUnsupportedScheme
 	}
 
 	key := scheme + "://" + strings.ToLower(parsed.Host)
@@ -76,7 +91,7 @@ func (c *RobotsCache) Allowed(ctx context.Context, rawURL string) (bool, error) 
 		path += "?" + parsed.RawQuery
 	}
 
-	return policy.allowed(path), nil
+	return policy.allowed(path), policy.oversized, nil
 }
 
 func (c *RobotsCache) policy(ctx context.Context, key string) *robotsPolicy {
@@ -124,9 +139,12 @@ func (c *RobotsCache) fetch(ctx context.Context, key string) *robotsPolicy {
 	if resp.StatusCode != http.StatusOK {
 		return &robotsPolicy{}
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxRobotsBytes))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxRobotsBytes+1))
 	if err != nil {
 		return &robotsPolicy{}
+	}
+	if len(body) > maxRobotsBytes {
+		return &robotsPolicy{oversized: true}
 	}
 	return parseRobots(string(body), c.userAgent)
 }

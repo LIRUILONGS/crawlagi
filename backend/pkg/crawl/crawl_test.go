@@ -3,8 +3,12 @@ package crawl
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -591,5 +595,167 @@ func TestCrawl_Run_RejectsRequestWithoutValidSeeds(t *testing.T) {
 	_, err := engine.Run(context.Background(), Request{SeedURLs: []string{"mailto:someone@example.com"}})
 	if err == nil || !strings.Contains(err.Error(), "no valid seed urls") {
 		t.Errorf("Run error = %v, want a no-valid-seeds error", err)
+	}
+}
+
+func TestCrawl_Run_CapsLinksPerPage(t *testing.T) {
+	const seed = "https://site.example"
+	const observed = maxLinksPerPage + 50
+
+	fetcher := newFakeFetcher()
+	links := make([]string, 0, observed)
+	for i := 0; i < observed; i++ {
+		links = append(links, fmt.Sprintf("https://site.example/p/%d", i))
+	}
+	fetcher.links[seed] = links
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs:      []string{seed},
+		MaxDepth:      1,
+		MaxPages:      200,
+		RespectRobots: boolPtr(false),
+	})
+
+	if result.LinksSeen != observed {
+		t.Errorf("LinksSeen = %d, want %d (every observed link, not just the kept ones)", result.LinksSeen, observed)
+	}
+	if result.LinksTruncated != 1 {
+		t.Errorf("LinksTruncated = %d, want 1", result.LinksTruncated)
+	}
+}
+
+func TestCrawl_Run_IgnoresAnOversizedRobotsFile(t *testing.T) {
+	body := "User-agent: *\nDisallow: /\n" + strings.Repeat("# padding beyond the read cap\n", maxRobotsBytes/24+1)
+	// The client stops reading at the cap, so a write error after that point is
+	// the expected outcome of a refused read rather than a test failure.
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, body)
+	}))
+	t.Cleanup(server.Close)
+	seed := server.URL
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = nil
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs: []string{seed + "/"},
+		MaxDepth: 1,
+		MaxPages: 10,
+	})
+
+	if !result.RobotsOversized {
+		t.Error("RobotsOversized = false, want true for a robots.txt over the read cap")
+	}
+	if result.Fetched != 1 {
+		t.Errorf("Fetched = %d, want 1: an oversized robots.txt is allow-all", result.Fetched)
+	}
+	if got := countPages(result.Pages, seed, SkipRobots); got != 0 {
+		t.Errorf("pages skipped as robots = %d, want 0", got)
+	}
+}
+
+func TestCrawl_Run_TruncatesAPageBody(t *testing.T) {
+	const seed = "https://site.example"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = nil
+	fetcher.markdown[seed] = strings.Repeat("a", maxPageMarkdownBytes+4096)
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs:       []string{seed},
+		MaxDepth:       1,
+		MaxPages:       10,
+		RespectRobots:  boolPtr(false),
+		IncludeContent: true,
+	})
+
+	page := pageWith(t, result.Pages, seed, "")
+	if len(page.Content) != maxPageMarkdownBytes {
+		t.Errorf("Content length = %d, want %d", len(page.Content), maxPageMarkdownBytes)
+	}
+	if page.TruncatedBytes != 4096 {
+		t.Errorf("TruncatedBytes = %d, want 4096", page.TruncatedBytes)
+	}
+	if page.Bytes != maxPageMarkdownBytes {
+		t.Errorf("Bytes = %d, want %d", page.Bytes, maxPageMarkdownBytes)
+	}
+}
+
+func TestCrawl_Run_StopsAtTheTotalByteBudget(t *testing.T) {
+	const seed = "https://site.example"
+	const children = 20
+
+	fetcher := newFakeFetcher()
+	body := strings.Repeat("b", 1<<20)
+	links := make([]string, 0, children)
+	for i := 0; i < children; i++ {
+		link := fmt.Sprintf("https://site.example/body/%d", i)
+		links = append(links, link)
+		fetcher.links[link] = nil
+		fetcher.markdown[link] = body
+	}
+	fetcher.links[seed] = links
+	fetcher.markdown[seed] = body
+
+	engine := newTestEngine(t, fetcher, newFakeClock())
+	result := runCrawl(t, engine, Request{
+		SeedURLs:       []string{seed},
+		MaxDepth:       1,
+		MaxPages:       50,
+		RespectRobots:  boolPtr(false),
+		IncludeContent: true,
+	})
+
+	if !result.Truncated {
+		t.Error("Truncated = false, want true once the byte budget is reached")
+	}
+	if result.StopReason != SkipBudget {
+		t.Errorf("StopReason = %q, want %q", result.StopReason, SkipBudget)
+	}
+	if result.Fetched >= children+1 {
+		t.Errorf("Fetched = %d, want fewer than %d: the byte budget must stop the walk", result.Fetched, children+1)
+	}
+}
+
+type cancelAfterFirstLinksFetcher struct {
+	*fakeFetcher
+	cancel context.CancelFunc
+	once   sync.Once
+}
+
+func (f *cancelAfterFirstLinksFetcher) Links(ctx context.Context, url string) ([]string, error) {
+	links, err := f.fakeFetcher.Links(ctx, url)
+	f.once.Do(f.cancel)
+	return links, err
+}
+
+func TestCrawl_Run_ReturnsWhenCancelled(t *testing.T) {
+	const seed = "https://site.example"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = []string{"/next"}
+	fetcher.links["https://site.example/next"] = nil
+
+	ctx, cancel := context.WithCancel(context.Background())
+	wrapped := &cancelAfterFirstLinksFetcher{fakeFetcher: fetcher, cancel: cancel}
+	engine := newTestEngine(t, wrapped, newFakeClock())
+
+	result, err := engine.Run(ctx, Request{
+		SeedURLs:      []string{seed},
+		MaxDepth:      1,
+		MaxPages:      1,
+		RespectRobots: boolPtr(false),
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("Run error = %v, want context.Canceled", err)
+	}
+	if got := fetcher.linkCallCount("https://site.example/next"); got != 0 {
+		t.Errorf("a cancelled crawl fetched a queued page %d times, want 0", got)
+	}
+	if result.Fetched != 1 {
+		t.Errorf("Fetched = %d, want 1", result.Fetched)
 	}
 }

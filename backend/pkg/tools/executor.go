@@ -32,6 +32,25 @@ const DefaultResultSizeLimit = 16 * 1024 // 16 KB
 // GateClosedMessage answers a gated tool called before the gate opens.
 const GateClosedMessage = "the gate is closed: call crawl first; the rest of the toolset opens after the first successful crawl"
 
+// recordGatedCall persists a refused call so it appears in the tool-call log and
+// the UI; without it the refusal exists only in the model transcript, which is
+// where nobody looks when a campaign stalls.
+func (ce *customExecutor) recordGatedCall(ctx context.Context, id, name string, args json.RawMessage) {
+	if ce.tclp == nil {
+		return
+	}
+
+	persistCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), closingWriteTimeout)
+	defer cancel()
+
+	tcID, err := ce.tclp.PutLog(persistCtx, id, name, args, ce.taskID, ce.subtaskID)
+	if err != nil {
+		return
+	}
+
+	_ = ce.tclp.UpdateLogFailed(persistCtx, tcID, GateClosedMessage, 0)
+}
+
 const maxArgValueLength = 1024 // 1 KB limit for argument values
 
 // closingWriteTimeout bounds the writes that must still land after the flow's
@@ -324,6 +343,7 @@ func (ce *customExecutor) Execute(
 	}
 
 	if !ce.toolAllowed(name) {
+		ce.recordGatedCall(ctx, id, name, args)
 		return GateClosedMessage, nil
 	}
 

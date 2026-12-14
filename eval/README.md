@@ -41,6 +41,8 @@ Required images (the script fails with a clear message if one is absent):
 | `juice-crawl` | `http://juice:3000` | The happy path through a JavaScript-rendered target: at least one fetched page, at least three keywords, the reporter barrier, and a real `crawl` toolcall. The crawler must not leave the seed's host. |
 | `dvwa-robots` | `http://dvwa/` | The guardrail, not the harvest: DVWA's `robots.txt` is `Disallow: /`, so the case requires **zero** fetched pages and a `robots` skip reason. A change that makes `crawl` ignore robots by default turns this case red. |
 | `fixture-discovery` | `http://fixture/` | Link-following over a deterministic six-page static site: at least four fetched pages and the terms `ledger` and `settlement` in `collect_result.keywords`. It proves the frontier reads a real anchor graph rather than only the seed. |
+| `gate-blocks-an-early-tool` | `http://juice:3000` | The pre-crawl gate: the mock forces `memorist` before `crawl` and the case requires at least one gate refusal, then a real `crawl` toolcall. A change that lets a gated tool run before the first crawl turns this case red. |
+| `crawl-budget-clamped` | `http://juice:3000` | The crawl budget ceiling: the mock asks `crawl` for `max_pages: 500` and the case requires a recorded `budget.max_pages` of at most 200 with `clamped` true. A change that lets the model raise the ceiling at run time turns this case red. |
 
 The fixture is authored in [`eval/fixture/`](fixture/): one index linking to five articles, each article naming `ledger` and `settlement` at least twice. It is plain HTML, has no JavaScript and no external assets, and is served by nginx on the compose network.
 
@@ -60,6 +62,9 @@ Each case has `name`, `target`, `prompt`, and an `expect` object:
 | `expected_skip_reasons` | Skip reasons that must appear in the crawl result's `pages[].skipped_reason` (empty means no requirement). |
 | `max_off_host_pages` | Maximum fetched pages whose host is not one of the crawl's seeds (default `0`). |
 | `require_crawl_toolcall` | Whether a `crawl` toolcall must exist. |
+| `min_gate_refusals` | Minimum number of pre-crawl gate refusals: a non-`crawl` toolcall result equal to `tools.GateClosedMessage`. A gated call returns before its toolcall row exists, so the refusal is read from the msgchain transcript. |
+| `max_effective_pages` | Maximum `budget.max_pages` recorded in the `crawl` toolcall result; there must be at least one crawl result. |
+| `require_clamped` | Whether the `crawl` toolcall result must report `clamped: true`. |
 
 A case that fails for a product defect is marked `"expected_failure": true` with a one-line `reason`. It stays in the scorecard as `XFAIL` so the defect is visible, and it does not make the suite exit non-zero. If it starts passing it is reported as `XPASS`; remove the marker only after checking that the fix is real and the threshold is still the right one.
 

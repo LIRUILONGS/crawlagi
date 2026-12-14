@@ -76,3 +76,25 @@ Roles and their contracts are listed in [`docs/agents.md`](agents.md); the tool 
 ## What is deliberately absent
 
 There is no scheduler, no periodic re-crawl, no cross-campaign deduplication and no persistent ranking table. A campaign is a single deliberate act by an operator, the same way a security assessment is. Sequential collection is intentional: it is gentler on the target, keeps the run auditable, and matches the "one engagement at a time" mental model. Anything that needs cadence belongs outside the platform, driving the REST API.
+
+## Where a change goes
+
+Every change belongs to exactly one layer, and the layer decides where it goes. Read this table before opening a file.
+
+| Proposed change | Owning layer | Where it lives |
+|---|---|---|
+| Prompt wording, tone, the order of a procedure, what a role should prefer | **L3 — Domain** | `backend/pkg/templates/prompts/*.tmpl` |
+| A field a role can return, its type and its bounds | **L3 — Domain** | `backend/pkg/tools/args.go` |
+| A limit that must hold against a model that would rather not respect it | **L1 — Harness** | `backend/pkg/tools/` (tools and executors), `backend/pkg/crawl/` (budget, robots, scope, delay) |
+| Tooling installed in the sandbox, or the sandbox image itself | **L1 — Harness** | `docker/sandbox/Dockerfile` (the tools execute in the sandbox owned by `backend/pkg/docker/`) |
+| Context budgeting, summarisation or retry behaviour | **L1 — Harness** | `backend/pkg/providers/performer.go`, `backend/pkg/cast/`, `backend/pkg/csum/` |
+| Campaign lifecycle, state transitions, crash recovery | **L2 — Control plane** | `backend/pkg/controller/`, `backend/pkg/database/`, `backend/migrations/sql/` |
+| A new model vendor, or a vendor's parameters | **L0 — Model** | `backend/pkg/providers/` |
+
+The rule is the one the layer model already states: when a behaviour can be expressed in a prompt it belongs to L3; when it must be *enforced* it belongs to L1. A change that moves a **guarantee** between layers is an architecture change and needs review. The cases that matter most:
+
+- A limit currently enforced in L1 must not be replaced by wording in L3. That is not a simplification; it is the guarantee being withdrawn.
+- A behaviour currently only asked for in L3 may be turned into an enforced L1 guarantee, but only with a review, because it changes what the platform promises and where the next reader will look for it.
+- A lifecycle decision moved out of L2 turns recovery into a per-tool-call story instead of the per-subtask replay this document describes, which is a different product.
+
+Respecting the boundary is also what keeps the layers independent: an L3 change never needs an L1 edit, and an L1 change never encodes collection policy.

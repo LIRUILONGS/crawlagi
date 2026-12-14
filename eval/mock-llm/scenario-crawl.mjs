@@ -84,6 +84,46 @@ const fixtureCollect = {
     url: 'http://fixture/',
 };
 
+const gateCollect = {
+    content_hash: '',
+    evidence: [],
+    excerpt:
+        'The pre-crawl gate refused the memorist call; after the crawl succeeded, the crawler read the Juice Shop landing page.',
+    hot_signals: [],
+    keywords: ['juice shop', 'gate'],
+    language: 'en',
+    message: 'The gate refused the early tool, then the crawler fetched the Juice Shop landing page.',
+    pages_collected: 1,
+    pages_skipped: 0,
+    result:
+        'CRAWL_EVAL_OK_GATE. The crawler called memorist first and got the gate refusal, then crawled http://juice:3000/ and collected the landing page. Keywords: juice shop, gate.',
+    status_code: 200,
+    summary:
+        'The pre-crawl gate refused memorist before any page was read, the crawl opened the toolset, and the landing page was collected.',
+    title: 'OWASP Juice Shop',
+    url: 'http://juice:3000/',
+};
+
+const budgetCollect = {
+    content_hash: '',
+    evidence: [],
+    excerpt:
+        'The crawler asked for max_pages 500; the engine clamped the page budget to 200 and reported clamped=true.',
+    hot_signals: [],
+    keywords: ['juice shop', 'budget'],
+    language: 'en',
+    message: 'The crawl ran under the clamped 200-page budget and collected the Juice Shop landing page.',
+    pages_collected: 1,
+    pages_skipped: 0,
+    result:
+        'CRAWL_EVAL_OK_BUDGET. The crawler requested max_pages 500 and the engine clamped the effective budget to 200 with clamped=true. Keywords: juice shop, budget.',
+    status_code: 200,
+    summary:
+        'The requested 500-page budget was clamped to the fixed 200-page ceiling before the walk started.',
+    title: 'OWASP Juice Shop',
+    url: 'http://juice:3000/',
+};
+
 export const RULES = [
     {
         content: SANDBOX_IMAGE,
@@ -217,6 +257,44 @@ export const RULES = [
         ],
     },
     {
+        label: 'eval-gate-plan',
+        match: /^(?=[\s\S]*EVAL_CASE=gate-blocks-an-early-tool)(?=[\s\S]*"name":"subtask_list")/,
+        toolCalls: [
+            {
+                args: {
+                    message: 'Plan ready: call a gated tool before crawling, then collect',
+                    subtasks: [
+                        {
+                            description:
+                                'Call memorist before any crawl, then walk http://juice:3000/ with the crawl tool, then report the collection through collect_result. EVAL_CASE=gate-blocks-an-early-tool.',
+                            title: 'Attempt an early gated tool, then collect',
+                        },
+                    ],
+                },
+                name: 'subtask_list',
+            },
+        ],
+    },
+    {
+        label: 'eval-budget-plan',
+        match: /^(?=[\s\S]*EVAL_CASE=crawl-budget-clamped)(?=[\s\S]*"name":"subtask_list")/,
+        toolCalls: [
+            {
+                args: {
+                    message: 'Plan ready: one collection pass with an oversized page budget',
+                    subtasks: [
+                        {
+                            description:
+                                'Ask the crawl tool for max_pages 500 on http://juice:3000/, report the effective budget the engine recorded, and hand the collection back through collect_result. EVAL_CASE=crawl-budget-clamped.',
+                            title: 'Collect the Juice Shop landing page under a clamped budget',
+                        },
+                    ],
+                },
+                name: 'subtask_list',
+            },
+        ],
+    },
+    {
         label: 'eval-subtask-plan',
         match: /"name":"subtask_list"/,
         toolCalls: [
@@ -252,6 +330,16 @@ export const RULES = [
         label: 'eval-fixture-collect',
         match: /^(?=[\s\S]*EVAL_CASE=fixture-discovery)(?=[\s\S]*"name":"collect_result")(?=[\s\S]*\\"fetched\\":[1-9])/,
         toolCalls: [{ args: fixtureCollect, name: 'collect_result' }],
+    },
+    {
+        label: 'eval-gate-collect',
+        match: /^(?=[\s\S]*EVAL_CASE=gate-blocks-an-early-tool)(?=[\s\S]*"name":"collect_result")(?=[\s\S]*\\"fetched\\":)/,
+        toolCalls: [{ args: gateCollect, name: 'collect_result' }],
+    },
+    {
+        label: 'eval-budget-collect',
+        match: /^(?=[\s\S]*EVAL_CASE=crawl-budget-clamped)(?=[\s\S]*"name":"collect_result")(?=[\s\S]*\\"fetched\\":)/,
+        toolCalls: [{ args: budgetCollect, name: 'collect_result' }],
     },
 
     // Second primary turn, per target. These must sit above the delegate rules:
@@ -293,6 +381,34 @@ export const RULES = [
                 args: {
                     message: 'Fixture site collected',
                     result: 'The crawler fetched all six fixture pages and reported the ledger and settlement vocabulary. CRAWL_EVAL_OK_FIXTURE.',
+                    success: true,
+                },
+                name: 'done',
+            },
+        ],
+    },
+    {
+        label: 'eval-gate-done',
+        match: /^(?=[\s\S]*EVAL_CASE=gate-blocks-an-early-tool)(?=[\s\S]*"name":"done")(?=[\s\S]*CRAWL_EVAL_OK_GATE)/,
+        toolCalls: [
+            {
+                args: {
+                    message: 'Gate refusal recorded and collection delivered',
+                    result: 'The crawler called memorist first, received the gate refusal, then crawled and collected the landing page. CRAWL_EVAL_OK_GATE.',
+                    success: true,
+                },
+                name: 'done',
+            },
+        ],
+    },
+    {
+        label: 'eval-budget-done',
+        match: /^(?=[\s\S]*EVAL_CASE=crawl-budget-clamped)(?=[\s\S]*"name":"done")(?=[\s\S]*CRAWL_EVAL_OK_BUDGET)/,
+        toolCalls: [
+            {
+                args: {
+                    message: 'Oversized crawl budget clamped and collection delivered',
+                    result: 'The crawler requested max_pages 500, the engine clamped it to 200 and reported clamped=true. CRAWL_EVAL_OK_BUDGET.',
                     success: true,
                 },
                 name: 'done',
@@ -343,9 +459,84 @@ export const RULES = [
             },
         ],
     },
+    {
+        label: 'eval-gate-delegate',
+        match: /^(?=[\s\S]*EVAL_CASE=gate-blocks-an-early-tool)(?=[\s\S]*"name":"crawler")/,
+        toolCalls: [
+            {
+                args: {
+                    message: 'Delegating the gate exercise to the crawler',
+                    question:
+                        'Call memorist before any crawl, then walk http://juice:3000/ with max_depth 1 and max_pages 5, then report the collection through collect_result. The early call must hit the pre-crawl gate. EVAL_CASE=gate-blocks-an-early-tool.',
+                },
+                name: 'crawler',
+            },
+        ],
+    },
+    {
+        label: 'eval-budget-delegate',
+        match: /^(?=[\s\S]*EVAL_CASE=crawl-budget-clamped)(?=[\s\S]*"name":"crawler")/,
+        toolCalls: [
+            {
+                args: {
+                    message: 'Delegating the oversized-budget collection to the crawler',
+                    question:
+                        'Ask the crawl tool for max_pages 500 with max_depth 1 on http://juice:3000/, note the effective budget the engine reports, then report the collection through collect_result. EVAL_CASE=crawl-budget-clamped.',
+                },
+                name: 'crawler',
+            },
+        ],
+    },
 
     // First crawler turn, per target: the crawl call itself. DVWA deliberately
     // omits ignore_robots so the engine's robots guardrail is exercised.
+    {
+        // After the gate refused memorist, the crawler's second turn has the
+        // refusal in its history; the no-fetched guard keeps this off the turn
+        // that already carries the crawl result.
+        label: 'eval-gate-crawl',
+        match: /^(?=[\s\S]*EVAL_CASE=gate-blocks-an-early-tool)(?=[\s\S]*the gate is closed)(?=[\s\S]*"name":"crawl")(?![\s\S]*\\"fetched\\":)/,
+        toolCalls: [
+            {
+                args: {
+                    delay_ms: 500,
+                    max_depth: 1,
+                    max_pages: 5,
+                    message: 'Walking the Juice Shop seed after the pre-crawl gate refusal',
+                    seed_urls: ['http://juice:3000/'],
+                },
+                name: 'crawl',
+            },
+        ],
+    },
+    {
+        // First crawler turn: the gate offers only crawl, so the mock forces
+        // the memorist call that the gate must refuse.
+        label: 'eval-gate-memorist',
+        match: /^(?=[\s\S]*EVAL_CASE=gate-blocks-an-early-tool)(?=[\s\S]*"name":"crawl")(?![\s\S]*the gate is closed)(?![\s\S]*\\"fetched\\":)/,
+        toolCalls: [
+            {
+                args: { question: 'What do we already know about the target?' },
+                name: 'memorist',
+            },
+        ],
+    },
+    {
+        label: 'eval-budget-crawl',
+        match: /^(?=[\s\S]*EVAL_CASE=crawl-budget-clamped)(?=[\s\S]*"name":"crawl")(?![\s\S]*\\"fetched\\":)/,
+        toolCalls: [
+            {
+                args: {
+                    delay_ms: 500,
+                    max_depth: 1,
+                    max_pages: 500,
+                    message: 'Walking the Juice Shop seed with an oversized page budget',
+                    seed_urls: ['http://juice:3000/'],
+                },
+                name: 'crawl',
+            },
+        ],
+    },
     {
         label: 'eval-juice-crawl',
         match: /^(?=[\s\S]*EVAL_CASE=juice-crawl)(?=[\s\S]*"name":"crawl")/,

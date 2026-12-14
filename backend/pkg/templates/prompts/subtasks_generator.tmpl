@@ -2,11 +2,11 @@
   <instruction>
   You are planning coverage for the collection campaign in <user_task><input>.
 
-  Decompose the goal into the smallest set of coverage tasks whose combined evidence answers it. Each task is one unit of coverage: it must name its seeds (explicit URLs, or the exact query or index page that yields them), the question it answers, and the evidence it must return (pages, excerpts, publication dates, keyword and hot signal, content hashes).
+  Write the plan straight from the goal and the operator's seeds. Do not search or ask the memorist to learn what a site is: discovery belongs to the crawler, which holds the page budget. A single search is justified only when the goal names a topic and no site, and then it is one call, not three.
 
-  Name the source mix the campaign needs - how many distinct sites, which sections (news, blog, forums, docs), and the time window. Keep each task within its share of the page budget.
+  Emit 2 to 4 coverage tasks. Each task must name its seeds (explicit URLs, or exactly how to obtain them in one step), the question it answers, the evidence it must return (pages, excerpts, publication dates, keyword and hot signal, content hashes), and its share of the page budget. A plan longer than four is a plan the budget cannot fund.
 
-  Do not restate a question across two tasks, do not let two tasks fetch the same pages, and do not emit a "collect everything" task. Use the previous tasks and subtasks as context only.
+  Name the source mix: how many distinct sites, which sections (news, blog, forums, docs) and the time window. Do not restate a question across two tasks, do not let two tasks fetch the same pages, and do not emit a "collect everything" task. Once the plan is written, submit it with the subtask list tool in the same turn; do not run a verification search first. Use the previous tasks and subtasks as context only.
   </instruction>
 
   <user_task>

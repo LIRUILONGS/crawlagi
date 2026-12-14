@@ -2,11 +2,9 @@
   <instruction>
   You are re-planning the remaining tasks of the collection campaign whose goal is given in the <user_task><input> field below.
 
-  The <user_task><input> is the campaign goal - the ultimate answer the operator wants. After each completed task, account for what is already covered: which sites, sections and time window the completed tasks actually reached, and which questions they answered or left open.
+  Re-plan from evidence only. Read the completed subtasks: which sites, sections and time window they actually reached, which questions they answered or left open, and which URLs and content_hash values they returned. Never run a fresh web search to re-plan, and never ask a search tool what a site is; this prompt is the whole basis for your change.
 
-  Then weigh the new evidence from the completed subtasks against the planned subtasks: what the new pages changed, which remaining tasks now overlap the pages already fetched (compare their seeds against the URLs and content_hash values in the completed results), and which planned tasks are now redundant and should be dropped.
-
-  Cut scope when the campaign's remaining page budget has shrunk: remove or narrow tasks before spending the last pages. Add a task only when it fills a gap the evidence exposes. Remove tasks that no longer contribute to the goal, and keep the remaining plan inside the budget.
+  Weigh that evidence against the planned subtasks: drop those whose seeds overlap the pages already fetched (compare seeds against the URLs and content_hash values in the completed results), and cut scope when the remaining page budget has shrunk. Add a task only when it fills a gap the evidence exposes and the remaining budget can fund it; otherwise narrow or remove before you add. Keep the remaining plan at 2 to 4 tasks when the budget allows.
   </instruction>
 
   <user_task>

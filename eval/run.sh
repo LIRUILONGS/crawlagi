@@ -315,7 +315,7 @@ PY
                     'msgchains', (
                         SELECT COALESCE(json_agg(row_to_json(t)), '[]'::json)
                         FROM (
-                            SELECT id, type::text AS type, usage_in, usage_out
+                            SELECT id, type::text AS type, usage_in, usage_out, chain
                             FROM msgchains WHERE flow_id = ${flow_id} ORDER BY id
                         ) t
                     )

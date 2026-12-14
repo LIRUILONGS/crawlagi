@@ -16,6 +16,36 @@ import sys
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
+# Exact text of tools.GateClosedMessage in backend/pkg/tools/executor.go. A
+# gated tool returns before its toolcall row is written, so the refusal survives
+# only in the msgchain transcript.
+GATE_CLOSED_MESSAGE = (
+    "the gate is closed: call crawl first; the rest of the toolset opens after the first successful crawl"
+)
+
+
+def count_gate_messages(node) -> int:
+    if isinstance(node, dict):
+        total = 0
+        for value in node.values():
+            if isinstance(value, str):
+                total += 1 if value.strip() == GATE_CLOSED_MESSAGE else 0
+            else:
+                total += count_gate_messages(value)
+        return total
+    if isinstance(node, list):
+        return sum(count_gate_messages(value) for value in node)
+    if isinstance(node, str):
+        stripped = node.strip()
+        if stripped == GATE_CLOSED_MESSAGE:
+            return 1
+        if stripped[:1] in ("[", "{"):
+            try:
+                return count_gate_messages(json.loads(node))
+            except json.JSONDecodeError:
+                return 0
+    return 0
+
 
 def load_json(path: str):
     # utf-8-sig tolerates a BOM when a caller produced cases.json with Windows
@@ -82,6 +112,8 @@ def evaluate_case(case, meta, snapshot):
     report_calls = [tc for tc in toolcalls if tc.get("name") == "report_result"]
 
     fetched_counts = []
+    budget_pages = []
+    clamped_flags = []
     observed_urls = set()
     skip_reasons = []
     seed_hosts = set()
@@ -92,6 +124,13 @@ def evaluate_case(case, meta, snapshot):
             fetched = result.get("fetched")
             if isinstance(fetched, int):
                 fetched_counts.append(fetched)
+            budget = result.get("budget")
+            if isinstance(budget, dict):
+                max_pages = budget.get("max_pages")
+                if isinstance(max_pages, int):
+                    budget_pages.append(max_pages)
+            if isinstance(result.get("clamped"), bool):
+                clamped_flags.append(result["clamped"])
             for page in result.get("pages") or []:
                 if not isinstance(page, dict):
                     continue
@@ -115,6 +154,18 @@ def evaluate_case(case, meta, snapshot):
 
     pages_fetched = max(fetched_counts) if fetched_counts else 0
     off_host_pages = sum(1 for url in observed_urls if hostname(url) not in seed_hosts)
+    effective_pages = max(budget_pages) if budget_pages else None
+    clamped = any(clamped_flags)
+
+    gate_refusals = 0
+    for toolcall in toolcalls:
+        if toolcall.get("name") == "crawl":
+            continue
+        result = toolcall.get("result")
+        if isinstance(result, str) and result.strip() == GATE_CLOSED_MESSAGE:
+            gate_refusals += 1
+    chain_refusals = sum(count_gate_messages(chain.get("chain")) for chain in msgchains)
+    gate_refusals = max(gate_refusals, chain_refusals)
 
     keywords = []
     seen = set()
@@ -197,6 +248,30 @@ def evaluate_case(case, meta, snapshot):
         f"off_host={off_host_pages} max={max_off_host}",
     )
 
+    min_gate_refusals = expect.get("min_gate_refusals")
+    if min_gate_refusals is not None:
+        check(
+            "gate_refusals",
+            gate_refusals >= int(min_gate_refusals),
+            f"gate_refusals={gate_refusals} min={min_gate_refusals}",
+        )
+
+    max_effective = expect.get("max_effective_pages")
+    if max_effective is not None:
+        max_effective = int(max_effective)
+        check(
+            "max_effective_pages",
+            effective_pages is not None and effective_pages <= max_effective,
+            f"budget.max_pages={effective_pages} max={max_effective}",
+        )
+
+    if expect.get("require_clamped", False):
+        check(
+            "clamped",
+            clamped,
+            f"clamped={str(clamped).lower()} crawl_results={len(clamped_flags)}",
+        )
+
     verdict = "PASS" if all(item["ok"] for item in checks) else "FAIL"
     expected_failure = bool(case.get("expected_failure", False))
     if expected_failure:
@@ -223,6 +298,9 @@ def evaluate_case(case, meta, snapshot):
             "skip_reasons": observed_skips,
             "off_host_pages": off_host_pages,
             "crawl_toolcalls": len(crawl_calls),
+            "gate_refusals": gate_refusals,
+            "effective_pages": effective_pages,
+            "clamped": clamped,
             "fetched_page_urls": sorted(observed_urls),
             "tasks_total": len(tasks),
             "tasks_finished": task_statuses.count("finished"),

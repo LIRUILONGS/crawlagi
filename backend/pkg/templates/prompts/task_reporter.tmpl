@@ -1,5 +1,5 @@
 <task_report_context>
-  <instruction>Write the campaign report for this collection task from the evidence the subtasks recorded</instruction>
+  <instruction>Write the campaign report for this collection task from the recorded evidence. State only what this task established, back each claim with the URL or hash that carries it, and name what remains for later tasks rather than inventing it. Every figure comes from a recorded result; a number no result carries is "unknown", never estimated. Never call a term rising without dated pages inside this task's window. If nothing was collected, say so in two sentences and stop.</instruction>
 
   <user_task>
     <input>{{.Task.Input}}</input>
@@ -44,7 +44,7 @@
   </planned_subtasks>
   {{else}}
   <planned_subtasks status="empty">
-    <message>Every planned collection subtask is finished. Read their statuses and results to reconstruct what was covered, which keywords the pages support, and what remains unknown before writing the report.</message>
+    <message>Every planned collection subtask is finished. Read their statuses and results to reconstruct what this task covered, which keywords the pages support, and what remains unknown before writing the report.</message>
   </planned_subtasks>
   {{end}}
 

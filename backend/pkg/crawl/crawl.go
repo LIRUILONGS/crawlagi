@@ -27,6 +27,21 @@ const (
 	SkipError     = "error"
 )
 
+const (
+	// maxLinksPerPage caps the links kept from one page. A hostile page can list
+	// hundreds of thousands of anchors and flood the frontier, while any real
+	// navigation fits well inside two thousand.
+	maxLinksPerPage = 2000
+
+	// maxPageMarkdownBytes caps one page's retained markdown at 1 MiB, so the
+	// engine bounds its own memory even when a caller asks for full bodies.
+	maxPageMarkdownBytes = 1 << 20
+
+	// maxCrawlBytes caps the total body bytes one crawl reads at 8 MiB, so an
+	// endless supply of large pages cannot stall a campaign.
+	maxCrawlBytes = 8 << 20
+)
+
 // Request is one crawl call. SameHost and RespectRobots are pointers so that a
 // missing value means true while an explicit false survives decoding.
 type Request struct {
@@ -44,24 +59,28 @@ type Request struct {
 // Page is one visited URL. Status is 200 only for a page fetched successfully;
 // a skipped page carries SkippedReason and a zero status.
 type Page struct {
-	URL           string
-	Title         string
-	Content       string
-	ContentHash   string
-	SkippedReason string
-	Depth         int
-	Status        int
-	Bytes         int
+	URL            string
+	Title          string
+	Content        string
+	ContentHash    string
+	SkippedReason  string
+	Depth          int
+	Status         int
+	Bytes          int
+	TruncatedBytes int // body bytes dropped when the page exceeded the markdown cap
 }
 
 type Result struct {
-	Fetched   int
-	Skipped   int
-	Clamped   bool
-	Truncated bool
-	Budget    Budget
-	Pages     []Page
-	LinksSeen int
+	Fetched         int
+	Skipped         int
+	Clamped         bool
+	Truncated       bool
+	StopReason      string // SkipBudget when the total byte budget stopped the walk
+	RobotsOversized bool   // a robots.txt exceeded the read cap and was treated as allow-all
+	Budget          Budget
+	Pages           []Page
+	LinksSeen       int // distinct links observed, including those past the per-page cap
+	LinksTruncated  int // pages whose link list was cut to maxLinksPerPage
 }
 
 // Config carries the engine's collaborators. Now and Sleep are injectable so
@@ -146,10 +165,16 @@ func (e *Engine) Run(ctx context.Context, req Request) (Result, error) {
 
 	seenLinks := make(map[string]struct{})
 	reportedDuplicates := make(map[string]struct{})
+	bytesFetched := 0
 
 	for result.Fetched < budget.MaxPages {
 		if err := ctx.Err(); err != nil {
 			return result, err
+		}
+		if bytesFetched >= maxCrawlBytes {
+			result.Truncated = true
+			result.StopReason = SkipBudget
+			break
 		}
 		item, ok := frontier.Pop()
 		if !ok {
@@ -162,16 +187,28 @@ func (e *Engine) Run(ctx context.Context, req Request) (Result, error) {
 		}
 		if fetched {
 			result.Fetched++
+			bytesFetched += page.Bytes
 		} else {
 			result.Skipped++
 		}
 		result.Pages = append(result.Pages, page)
+
+		if err := ctx.Err(); err != nil {
+			return result, err
+		}
 
 		for _, link := range links {
 			if _, ok := seenLinks[link]; !ok {
 				seenLinks[link] = struct{}{}
 				result.LinksSeen++
 			}
+		}
+		if len(links) > maxLinksPerPage {
+			links = links[:maxLinksPerPage]
+			result.LinksTruncated++
+		}
+
+		for _, link := range links {
 			if item.Depth+1 > budget.MaxDepth {
 				continue
 			}
@@ -191,6 +228,13 @@ func (e *Engine) Run(ctx context.Context, req Request) (Result, error) {
 		}
 	}
 
+	if visitor.robotsOversized {
+		result.RobotsOversized = true
+	}
+	if bytesFetched >= maxCrawlBytes {
+		result.Truncated = true
+		result.StopReason = SkipBudget
+	}
 	if frontier.Len() > 0 {
 		result.Truncated = true
 	}
@@ -198,13 +242,14 @@ func (e *Engine) Run(ctx context.Context, req Request) (Result, error) {
 }
 
 type visitor struct {
-	engine         *Engine
-	budget         Budget
-	includeContent bool
-	seeds          []*url.URL
-	allow          []*regexp.Regexp
-	deny           []*regexp.Regexp
-	lastRequest    map[string]time.Time
+	engine          *Engine
+	budget          Budget
+	includeContent  bool
+	seeds           []*url.URL
+	allow           []*regexp.Regexp
+	deny            []*regexp.Regexp
+	lastRequest     map[string]time.Time
+	robotsOversized bool
 }
 
 func (v *visitor) visit(ctx context.Context, item Item) (Page, []string, bool, error) {
@@ -232,13 +277,16 @@ func (v *visitor) visit(ctx context.Context, item Item) (Page, []string, bool, e
 		return page, nil, false, nil
 	}
 	if v.budget.RespectRobots {
-		allowed, err := v.engine.robots.Allowed(ctx, item.URL)
+		allowed, oversized, err := v.engine.robots.AllowedOversized(ctx, item.URL)
 		if err != nil {
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return page, nil, false, ctxErr
 			}
 			page.SkippedReason = SkipError
 			return page, nil, false, nil
+		}
+		if oversized {
+			v.robotsOversized = true
 		}
 		if !allowed {
 			page.SkippedReason = SkipRobots
@@ -272,6 +320,11 @@ func (v *visitor) visit(ctx context.Context, item Item) (Page, []string, bool, e
 		}
 		page.SkippedReason = SkipError
 		return page, v.canonicalLinks(item.URL, links), false, nil
+	}
+
+	if len(content) > maxPageMarkdownBytes {
+		page.TruncatedBytes = len(content) - maxPageMarkdownBytes
+		content = content[:maxPageMarkdownBytes]
 	}
 
 	page.Status = http.StatusOK

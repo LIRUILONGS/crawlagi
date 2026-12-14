@@ -70,6 +70,8 @@ Guarantees, enforced in `backend/pkg/crawl/` rather than requested in a prompt:
 
 The frontier is an in-memory queue for the duration of one call. When the budget cuts the walk short, `truncated` is `true` and the agent decides whether a narrower second call is worth it.
 
+The engine also bounds hostile input itself: at most 2000 links are followed from any one page (all observed links still count in `links_seen`), one page body is retained up to 1 MiB (so `bytes` never exceeds that), one call reads at most 8 MiB of page bodies before it stops with `truncated: true`, and a `robots.txt` larger than 512 KiB is treated as allow-all rather than parsed from a truncated prefix.
+
 ### `browser` — one page
 
 The scraper client: `ContentMD`, `ContentHTML`, `Links`, `Screenshot` against the `scraper` service. It answers "what does *this* URL say", never "what else is on this site". It is offered to the other executors — the searcher, enricher and assistant among them — but never to the crawler: the crawler reads one URL with `crawl` (single seed, `max_pages: 1`) so that every page goes through the budget.

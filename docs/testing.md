@@ -4,6 +4,10 @@ Three things are being tested in this repository and they fail in different ways
 
 Commands are run from the directory named in each section. Where a command is quoted from [`CLAUDE.md`](../CLAUDE.md), that file remains the authority on intent.
 
+## One command
+
+`bash scripts/ci/verify.sh` is the single gate that answers "is this shippable?". It runs the checks cheapest first — `gofmt` over the tracked Go files, `go vet ./...`, `go build ./...`, `go test ./... -count=1`, the frontend typecheck/lint/build, Vitest, then the Docker campaign (`scripts/dev/e2e-crawl.sh`) and evaluation (`eval/run.sh`) suites — prints one `PASS`/`FAIL`/`SKIP` line per gate, and exits non-zero on any `FAIL`. A `SKIP` is a host limit, never a hidden success: no Docker daemon or missing project images, or `CGO_ENABLED=0` for the packages whose tests link `go-sqlite3`. `--quick` (same as `--no-docker`) runs the code gates only, and `--json <path>` writes a `[{gate,status,detail}]` summary. CI runs the same script with `--no-docker`, so a local run and the pipeline judge by the same rules.
+
 ## 1. Backend
 
 ### The default tier
