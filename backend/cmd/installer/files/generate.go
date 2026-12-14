@@ -11,7 +11,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 )
 
@@ -136,9 +135,9 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"runtime"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 )
 
@@ -779,20 +778,56 @@ func readSymlinkWindows(symlinkPath string) (string, error) {
 	return filepath.Abs(content)
 }
 
+// resolveSymlink answers the real path a link entry points at. The links are stored
+// as symlinks where the filesystem has them, and as a one-line file holding the
+// target where it does not (a Windows checkout, or a git clone with core.symlinks
+// false). Both forms must resolve, or generation silently embeds the link text
+// instead of the file it names.
 func resolveSymlink(entryPath string) (string, error) {
-	if runtime.GOOS == "windows" {
-		return readSymlinkWindows(entryPath)
+	if info, err := os.Lstat(entryPath); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		return entryPath, nil
+	}
+
+	if target, ok := readLinkTarget(entryPath); ok {
+		return target, nil
 	}
 
 	return entryPath, nil
 }
 
-func evalSymlink(entryPath string) (string, error) {
-	if runtime.GOOS == "windows" {
-		return filepath.Abs(entryPath)
+// readLinkTarget reads a link stored as a file: one line, a relative path, and a
+// target that exists. Anything else is an ordinary embedded file.
+func readLinkTarget(entryPath string) (string, bool) {
+	content, err := os.ReadFile(entryPath)
+	if err != nil {
+		return "", false
 	}
 
-	return filepath.EvalSymlinks(entryPath)
+	target := strings.TrimSpace(strings.Split(string(content), "\n")[0])
+	if target == "" || len(target) > 255 || strings.ContainsAny(target, "\x00") {
+		return "", false
+	}
+	if !strings.HasPrefix(target, ".") && !strings.HasPrefix(target, "/") {
+		return "", false
+	}
+
+	abs, err := filepath.Abs(filepath.Join(filepath.Dir(entryPath), target))
+	if err != nil {
+		return "", false
+	}
+	if _, err := os.Stat(abs); err != nil {
+		return "", false
+	}
+
+	return abs, true
+}
+
+func evalSymlink(entryPath string) (string, error) {
+	if info, err := os.Lstat(entryPath); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		return filepath.EvalSymlinks(entryPath)
+	}
+
+	return filepath.Abs(entryPath)
 }
 
 func readFileContentWithMetadata(filename string) (string, FileMetadata, error) {
