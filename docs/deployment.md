@@ -87,7 +87,7 @@ The default local administrator is created by the initial migration:
 
 | Field | Value |
 |---|---|
-| Email | `admin@crawlagi.com` |
+| Email | `admin@crawlagi.com` (the login form also accepts the short name `admin`) |
 | Password | `admin` |
 | Forced change | `password_change_required = true`, so the UI demands a new password on first sign-in |
 

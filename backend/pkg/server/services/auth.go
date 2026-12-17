@@ -39,6 +39,13 @@ const (
 	authStateRequestTTL = 5 * time.Minute
 )
 
+// The login form already accepts the short name `admin`; the seeded account is
+// stored under its mail address, so the name is resolved to it here.
+const (
+	adminLoginAlias = "admin"
+	seededAdminMail = "admin@crawlagi.com"
+)
+
 type AuthServiceConfig struct {
 	BaseURL          string
 	LoginCallbackURL string
@@ -185,7 +192,11 @@ func (s *AuthService) AuthLogin(c *gin.Context) {
 	}
 
 	var user models.UserPassword
-	if err := s.db.Take(&user, "mail = ? AND password IS NOT NULL", data.Mail).Error; err != nil {
+	loginMail := data.Mail
+	if strings.EqualFold(loginMail, adminLoginAlias) {
+		loginMail = seededAdminMail
+	}
+	if err := s.db.Take(&user, "mail = ? AND password IS NOT NULL", loginMail).Error; err != nil {
 		_ = bcrypt.CompareHashAndPassword(s.dummyHash, []byte(data.Password))
 		logrus.WithError(err).Errorf("error getting user by mail '%s'", data.Mail)
 		response.Error(c, response.ErrAuthInvalidCredentials, errInvalidCredentials)

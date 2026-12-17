@@ -749,3 +749,17 @@ func (h *sessionHarness) generation(t *testing.T) uint64 {
 
 	return row.SessionGeneration
 }
+
+func TestAuth_AuthLogin_ResolvesTheShortAdminNameToTheSeededAccount(t *testing.T) {
+	db := setupTestDB(t)
+	defer db.Close()
+
+	seedLocalUser(t, db, seededAdminMail)
+	_, from := newLoginService(t, db, AuthServiceConfig{})
+
+	ok := from("10.0.0.20").login(t, "admin", knownAccountPassword)
+	require.Equal(t, http.StatusOK, ok.Code, "the login form's short admin name signs in to the seeded account")
+
+	wrong := from("10.0.0.21").login(t, "admin", "WrongPass1!")
+	require.Equal(t, http.StatusUnauthorized, wrong.Code)
+}

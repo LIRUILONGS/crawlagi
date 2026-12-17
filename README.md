@@ -51,7 +51,7 @@ You need Docker with Compose v2, at least 2 vCPU, 4 GB of RAM and roughly 20 GB 
 4. Start the stack: `docker compose up -d`. The services are `crawlagi`, `pgvector`, `pgexporter` and `scraper`; the first start runs the embedded migrations.
 5. Open [https://localhost:8443](https://localhost:8443) and accept the self-signed certificate.
 
-The seeded administrator is `admin@crawlagi.com` with the initial password `admin`, and the account is flagged to change it on first login. The row is inserted by [`backend/migrations/sql/20241026_115120_initial_state.sql`](backend/migrations/sql/20241026_115120_initial_state.sql) and the bcrypt hash it stores is a hash of `admin`.
+The seeded administrator is `admin@crawlagi.com` with the initial password `admin`, and the account is flagged to change it on first login. The login form also accepts the short name `admin` for that same account. The row is inserted by [`backend/migrations/sql/20241026_115120_initial_state.sql`](backend/migrations/sql/20241026_115120_initial_state.sql) and the bcrypt hash it stores is a hash of `admin`.
 
 If you build the application image yourself instead of pulling one — `./scripts/build-image.sh` tags `local/crawlagi:<revision-or-version>` — point Compose at it with `CRAWLAGI_IMAGE` in `.env`, because the default `crawlagi/crawlagi:latest` is a registry reference.
 
