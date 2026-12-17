@@ -25,10 +25,25 @@ func (fp *flowProvider) performTaskResultReporter(
 	systemReporterTmpl, userReporterTmpl, input string,
 ) (*tools.TaskResult, error) {
 	var (
-		taskResult   tools.TaskResult
-		msgChainType = database.MsgchainTypeReporter
-		optAgentType = agentByChain[msgChainType]
+		taskResult      tools.TaskResult
+		computedSection string
+		msgChainType    = database.MsgchainTypeReporter
+		optAgentType    = agentByChain[msgChainType]
 	)
+
+	// The coverage numbers must come from the collected payloads, not the
+	// reporter's memory: hand it the computed block as input and append the
+	// authoritative table to whatever narrative it returns.
+	if taskID != nil {
+		aggregate, err := tools.ComputeCoverage(ctx, fp.db, fp.flowID, *taskID)
+		if err != nil {
+			logrus.WithContext(ctx).WithError(err).Warn("failed to compute report coverage; publishing without ground truth")
+			userReporterTmpl = tools.CoverageUnavailableBlock() + "\n\n" + userReporterTmpl
+		} else {
+			userReporterTmpl = aggregate.GroundTruthBlock() + "\n\n" + userReporterTmpl
+			computedSection = aggregate.ComputedSection()
+		}
+	}
 
 	chain := []llms.MessageContent{
 		llms.TextParts(llms.ChatMessageTypeSystem, systemReporterTmpl),
@@ -76,6 +91,10 @@ func (fp *flowProvider) performTaskResultReporter(
 	err = fp.performAgentChain(ctx, optAgentType, msgChain.ID, taskID, subtaskID, chain, executor, fp.summarizer)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get task reporter result: %w", err)
+	}
+
+	if computedSection != "" {
+		taskResult.Result = tools.AppendComputedSection(taskResult.Result, computedSection)
 	}
 
 	if agentCtx, ok := tools.GetAgentContext(ctx); ok {

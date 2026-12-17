@@ -52,3 +52,8 @@ crawl-topics.log
 crawl-zk.log
 exports/
 backend/tmp/
+scripts/dev/.cookies*.txt
+scripts/dev/.flow*.json
+scripts/dev/.q-*.json
+scripts/dev/.login.json
+scripts/dev/.stop.json

@@ -64,3 +64,30 @@ func TestMultigateway_Classify_MapsFailuresToRetryFatalOrCanceled(t *testing.T) 
 		})
 	}
 }
+
+func TestMultigateway_IsTimeoutError_DetectsAttemptDeadlinesOnly(t *testing.T) {
+	t.Parallel()
+
+	timedOut := &url.Error{Op: "Post", URL: "http://gw", Err: context.DeadlineExceeded}
+	refused := &url.Error{Op: "Post", URL: "http://gw", Err: syscall.ECONNREFUSED}
+
+	tests := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"an HTTP client timeout", timedOut, true},
+		{"a sanitized request timeout", errors.New("request timeout: API call exceeded deadline"), true},
+		{"the attempt deadline itself", context.DeadlineExceeded, true},
+		{"a connection refused is not a timeout", refused, false},
+		{"a 500 is not a timeout", errors.New("API returned unexpected status code: 500: boom"), false},
+		{"no error", nil, false},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, test.want, isTimeoutError(test.err))
+		})
+	}
+}

@@ -93,6 +93,38 @@ func statusCode(err error) (int, bool) {
 	return status, true
 }
 
+// isTimeoutError reports a failure caused by a deadline or a transport timeout.
+// The caller's own cancellation is not one: dispatch answers that before asking.
+func isTimeoutError(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, os.ErrDeadlineExceeded) {
+		return true
+	}
+
+	var netErr net.Error
+	if errors.As(err, &netErr) && netErr.Timeout() {
+		return true
+	}
+
+	message := strings.ToLower(err.Error())
+	for _, marker := range []string{
+		"i/o timeout",
+		"tls handshake timeout",
+		"connection timed out",
+		"request timeout: api call exceeded deadline",
+		"request timeout: network operation exceeded timeout",
+		"context deadline exceeded",
+	} {
+		if strings.Contains(message, marker) {
+			return true
+		}
+	}
+
+	return false
+}
+
 func isTransportError(err error) bool {
 	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, os.ErrDeadlineExceeded) {
 		return true

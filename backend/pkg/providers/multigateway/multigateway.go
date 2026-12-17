@@ -158,9 +158,9 @@ func (g *gateway) Call(
 	ctx context.Context, opt pconfig.ProviderOptionsType, prompt string,
 ) (string, error) {
 	var answer string
-	err := g.dispatch(ctx, func(p provider.Provider) error {
+	err := g.dispatch(ctx, func(callCtx context.Context, p provider.Provider) error {
 		var callErr error
-		answer, callErr = p.Call(ctx, opt, prompt)
+		answer, callErr = p.Call(callCtx, opt, prompt)
 		return callErr
 	}, nil)
 	if err != nil {
@@ -178,9 +178,9 @@ func (g *gateway) CallEx(
 ) (*llms.ContentResponse, error) {
 	guard := &streamGuard{}
 	var response *llms.ContentResponse
-	err := g.dispatch(ctx, func(p provider.Provider) error {
+	err := g.dispatch(ctx, func(callCtx context.Context, p provider.Provider) error {
 		var callErr error
-		response, callErr = p.CallEx(ctx, opt, chain, guard.wrap(streamCb))
+		response, callErr = p.CallEx(callCtx, opt, chain, guard.wrap(streamCb))
 		return callErr
 	}, guard.emitted)
 	if err != nil {
@@ -199,9 +199,9 @@ func (g *gateway) CallWithTools(
 ) (*llms.ContentResponse, error) {
 	guard := &streamGuard{}
 	var response *llms.ContentResponse
-	err := g.dispatch(ctx, func(p provider.Provider) error {
+	err := g.dispatch(ctx, func(callCtx context.Context, p provider.Provider) error {
 		var callErr error
-		response, callErr = p.CallWithTools(ctx, opt, chain, tools, guard.wrap(streamCb))
+		response, callErr = p.CallWithTools(callCtx, opt, chain, tools, guard.wrap(streamCb))
 		return callErr
 	}, guard.emitted)
 	if err != nil {
@@ -221,9 +221,9 @@ func (g *gateway) CallWithExtraOptions(
 ) (*llms.ContentResponse, error) {
 	guard := &streamGuard{}
 	var response *llms.ContentResponse
-	err := g.dispatch(ctx, func(p provider.Provider) error {
+	err := g.dispatch(ctx, func(callCtx context.Context, p provider.Provider) error {
 		var callErr error
-		response, callErr = p.CallWithExtraOptions(ctx, opt, chain, tools, guard.wrap(streamCb), extra...)
+		response, callErr = p.CallWithExtraOptions(callCtx, opt, chain, tools, guard.wrap(streamCb), extra...)
 		return callErr
 	}, guard.emitted)
 	if err != nil {
@@ -240,9 +240,9 @@ func (g *gateway) GetToolCallIDTemplate(
 	ctx context.Context, prompter templates.Prompter,
 ) (string, error) {
 	var template string
-	err := g.dispatch(ctx, func(p provider.Provider) error {
+	err := g.dispatch(ctx, func(callCtx context.Context, p provider.Provider) error {
 		var callErr error
-		template, callErr = p.GetToolCallIDTemplate(ctx, prompter)
+		template, callErr = p.GetToolCallIDTemplate(callCtx, prompter)
 		return callErr
 	}, nil)
 	if err != nil {
@@ -260,7 +260,14 @@ type outcome struct {
 // dispatch walks the endpoints in configured order. streamed reports whether the
 // failed attempt already delivered a chunk to the caller; if so the error is
 // final, because repeating the request elsewhere would duplicate the output.
-func (g *gateway) dispatch(ctx context.Context, call func(provider.Provider) error, streamed func() bool) error {
+//
+// Every attempt derives its context from the caller's, never from the previous
+// attempt: a timeout on one gateway must not shorten the deadline left for the
+// next. The wrapper is told to make one attempt, so a 429 reaches this loop
+// instead of being retried against the same rate-limited gateway.
+func (g *gateway) dispatch(
+	ctx context.Context, call func(context.Context, provider.Provider) error, streamed func() bool,
+) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
@@ -284,7 +291,7 @@ func (g *gateway) dispatch(ctx context.Context, call func(provider.Provider) err
 			return ctx.Err()
 		}
 
-		err := call(inner)
+		err := call(provider.WithRateLimitAttempts(ctx, 1), inner)
 		if err == nil {
 			g.recordSuccess(i)
 			return nil
@@ -301,7 +308,13 @@ func (g *gateway) dispatch(ctx context.Context, call func(provider.Provider) err
 			g.recordFailure(i)
 			return fmt.Errorf("endpoint %s refused the request: %w", g.endpoints[i].host(), err)
 		case verdictRetryable:
-			g.recordFailure(i)
+			// A hung endpoint has already cost a full timeout; parking it now keeps
+			// the next call from paying that cost twice more before the threshold.
+			if isTimeoutError(err) {
+				g.recordTimeout(i)
+			} else {
+				g.recordFailure(i)
+			}
 			outcomes = append(outcomes, outcome{g.endpoints[i].host(), err})
 		}
 	}
@@ -349,6 +362,17 @@ func (g *gateway) recordFailure(i int) {
 		state.coolUntil = g.opts.now().Add(g.opts.cooldown)
 		state.failures = 0
 	}
+}
+
+// recordTimeout parks the endpoint at once. A timeout already wasted one full
+// HTTP timeout, so waiting for two more would turn one slow call into three.
+func (g *gateway) recordTimeout(i int) {
+	state := &g.states[i]
+	state.mu.Lock()
+	defer state.mu.Unlock()
+
+	state.failures = 0
+	state.coolUntil = g.opts.now().Add(g.opts.cooldown)
 }
 
 type streamGuard struct {

@@ -113,6 +113,99 @@ func newGateway(t *testing.T, endpoints []Endpoint, options ...Option) provider.
 	return gateway
 }
 
+// countingProvider is an inner provider with no transport: it answers or fails
+// on command and records how many calls reached it.
+type countingProvider struct {
+	provider.Provider
+
+	mu     sync.Mutex
+	calls  int
+	err    error
+	answer string
+}
+
+func (p *countingProvider) GetModels() pconfig.ModelsConfig { return nil }
+
+func (p *countingProvider) Call(_ context.Context, _ pconfig.ProviderOptionsType, _ string) (string, error) {
+	p.mu.Lock()
+	p.calls++
+	err, answer := p.err, p.answer
+	p.mu.Unlock()
+
+	if err != nil {
+		return "", err
+	}
+
+	return answer, nil
+}
+
+func (p *countingProvider) callCount() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	return p.calls
+}
+
+func fakeFactory(t *testing.T, byURL map[string]provider.Provider) func(Endpoint) (provider.Provider, error) {
+	t.Helper()
+
+	return func(endpoint Endpoint) (provider.Provider, error) {
+		inner, ok := byURL[endpoint.URL]
+		require.True(t, ok, "no provider for %s", endpoint.URL)
+
+		return inner, nil
+	}
+}
+
+func TestMultigateway_Call_FailsOverOnRateLimitAfterOneAttempt(t *testing.T) {
+	t.Parallel()
+
+	primary := newGatewayServer(t, http.StatusTooManyRequests)
+	secondary := newGatewayServer(t, http.StatusOK)
+
+	gateway := newGateway(t, []Endpoint{primary.endpoint(), secondary.endpoint()})
+
+	start := time.Now()
+	answer, err := gateway.Call(context.Background(), pconfig.OptionsTypeSimple, "hi")
+	elapsed := time.Since(start)
+
+	require.NoError(t, err)
+	assert.Equal(t, "ok", answer)
+	assert.Equal(t, 1, primary.chatCount(), "a 429 reaches the failover after exactly one request to the primary")
+	assert.Equal(t, 1, secondary.chatCount())
+	assert.Less(t, elapsed, provider.TooManyRequestsRetryDelay,
+		"the wrapper must not sleep before handing the 429 to the failover layer")
+}
+
+func TestMultigateway_Call_ParksATimedOutGatewayImmediately(t *testing.T) {
+	t.Parallel()
+
+	primary := &countingProvider{err: context.DeadlineExceeded}
+	secondary := &countingProvider{answer: "secondary-ok"}
+
+	now := time.Now()
+	gateway, err := New(
+		[]Endpoint{{URL: "http://primary"}, {URL: "http://secondary"}},
+		WithProviderFactory(fakeFactory(t, map[string]provider.Provider{
+			"http://primary":   primary,
+			"http://secondary": secondary,
+		})),
+		WithClock(func() time.Time { return now }),
+		WithCooldown(time.Minute),
+		WithFailureThreshold(3),
+	)
+	require.NoError(t, err)
+
+	answer, err := gateway.Call(context.Background(), pconfig.OptionsTypeSimple, "hi")
+	require.NoError(t, err)
+	assert.Equal(t, "secondary-ok", answer, "the first call still returns the secondary's answer")
+	assert.Equal(t, 1, primary.callCount())
+
+	_, err = gateway.Call(context.Background(), pconfig.OptionsTypeSimple, "hi")
+	require.NoError(t, err)
+	assert.Equal(t, 1, primary.callCount(), "a timeout parks the endpoint after a single attempt")
+}
+
 func TestMultigateway_New_RequiresEndpointsAndAFactory(t *testing.T) {
 	t.Parallel()
 
@@ -225,14 +318,19 @@ func TestMultigateway_Call_CoolsDownARepeatedlyFailingGateway(t *testing.T) {
 		WithFailureThreshold(3),
 	)
 
-	for range 3 {
+	for i := 1; i <= 2; i++ {
 		_, err := gateway.Call(context.Background(), pconfig.OptionsTypeSimple, "hi")
 		require.NoError(t, err)
 	}
-	require.Equal(t, 3, first.chatCount())
+	require.Equal(t, 2, first.chatCount(), "two failures keep the endpoint in rotation")
+
+	// The third consecutive failure is still attempted, then parks the endpoint.
+	_, err := gateway.Call(context.Background(), pconfig.OptionsTypeSimple, "hi")
+	require.NoError(t, err)
+	require.Equal(t, 3, first.chatCount(), "the third consecutive failure is still tried")
 
 	// The fourth call skips the cooling gateway instead of paying its failure again.
-	_, err := gateway.Call(context.Background(), pconfig.OptionsTypeSimple, "hi")
+	_, err = gateway.Call(context.Background(), pconfig.OptionsTypeSimple, "hi")
 	require.NoError(t, err)
 	assert.Equal(t, 3, first.chatCount(), "a cooling endpoint must not receive the fourth call")
 	assert.Equal(t, 4, second.chatCount())

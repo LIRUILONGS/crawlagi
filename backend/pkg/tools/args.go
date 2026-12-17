@@ -3,7 +3,6 @@ package tools
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -513,13 +512,12 @@ func validateEvidenceEntry(entry, flowDataDir string) error {
 		return nil
 	}
 
+	// A relative path may name a file the sandbox produced and has not synced
+	// back yet, so its absence here is not an error: only absolute paths and
+	// `..` escapes are provably dead or unsafe.
 	absolute := filepath.Join(flowDataDir, filepath.FromSlash(clean))
 	if !flowfiles.IsWithinDir(absolute, flowDataDir) {
 		return fmt.Errorf("evidence %q resolves outside the flow data directory; cite a path this flow produced", entry)
-	}
-	info, err := os.Stat(absolute)
-	if err != nil || info.IsDir() {
-		return fmt.Errorf("evidence %q does not exist under the flow data directory; cite a saved file (screenshots/... or a workspace file)", entry)
 	}
 	return nil
 }

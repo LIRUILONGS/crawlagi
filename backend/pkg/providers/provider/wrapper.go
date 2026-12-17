@@ -23,6 +23,37 @@ const (
 	TooManyRequestsRetryDelay = 5 * time.Second
 )
 
+// rateLimitAttemptsKey carries the 429 attempt budget for a wrapped generation.
+// A caller that owns a failover pool sets it so one attempt surfaces the error
+// to that pool instead of the wrapper hammering a rate-limited gateway; without
+// the value the historical single-endpoint budget applies.
+type rateLimitAttemptsKey struct{}
+
+// WithRateLimitAttempts returns a context that caps how many times a generation
+// is attempted after a 429. multigateway sets one attempt: the endpoint gets a
+// single try and the error moves to the next gateway.
+func WithRateLimitAttempts(ctx context.Context, attempts int) context.Context {
+	if attempts < 1 {
+		attempts = 1
+	}
+
+	return context.WithValue(ctx, rateLimitAttemptsKey{}, attempts)
+}
+
+func rateLimitAttempts(ctx context.Context) int {
+	if attempts, ok := ctx.Value(rateLimitAttemptsKey{}).(int); ok && attempts > 0 {
+		return attempts
+	}
+
+	return MaxTooManyRequestsRetries
+}
+
+// retryDelay is a variable so a test can drive the retry path without the real
+// 5..14 s ladder; production always uses the historical schedule.
+var retryDelay = func(attempt int) time.Duration {
+	return TooManyRequestsRetryDelay + time.Duration(attempt)*time.Second
+}
+
 type GenerateContentFunc func(
 	ctx context.Context,
 	messages []llms.MessageContent,
@@ -162,28 +193,30 @@ func WrapGenerateFromSinglePrompt(
 	// Inject prefixed model name into call options
 	callOptions := append(options, llms.WithModel(modelWithPrefix))
 
-	for idx := range MaxTooManyRequestsRetries {
+	attempts := rateLimitAttempts(ctx)
+	for idx := 0; idx < attempts; idx++ {
 		resp, err = llm.GenerateContent(ctx, []llms.MessageContent{msg}, callOptions...)
-		if err != nil {
-			if isTooManyRequestsError(err) {
-				_, observation = generation.Observation(ctx)
-				observation.Event(
-					langfuse.WithEventName(fmt.Sprintf("%s-generation-error", provider.Type().String())),
-					langfuse.WithEventMetadata(wrapMetadataWithStopReason(metadata, resp)),
-					langfuse.WithEventInput(messages),
-					langfuse.WithEventStatus("TOO_MANY_REQUESTS"),
-					langfuse.WithEventOutput(err.Error()),
-					langfuse.WithEventLevel(langfuse.ObservationLevelWarning),
-				)
-				select {
-				case <-ctx.Done():
-					return "", ctx.Err()
-				case <-time.After(TooManyRequestsRetryDelay + time.Duration(idx)*time.Second):
-				}
-				continue
-			}
+		if err == nil || !isTooManyRequestsError(err) {
+			break
 		}
-		break
+
+		_, observation = generation.Observation(ctx)
+		observation.Event(
+			langfuse.WithEventName(fmt.Sprintf("%s-generation-error", provider.Type().String())),
+			langfuse.WithEventMetadata(wrapMetadataWithStopReason(metadata, resp)),
+			langfuse.WithEventInput(messages),
+			langfuse.WithEventStatus("TOO_MANY_REQUESTS"),
+			langfuse.WithEventOutput(err.Error()),
+			langfuse.WithEventLevel(langfuse.ObservationLevelWarning),
+		)
+		if idx == attempts-1 {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-time.After(retryDelay(idx)):
+		}
 	}
 
 	if err != nil {
@@ -291,28 +324,30 @@ func WrapGenerateContent(
 	// Inject prefixed model name into call options
 	callOptions := append(options, llms.WithModel(modelWithPrefix))
 
-	for idx := range MaxTooManyRequestsRetries {
+	attempts := rateLimitAttempts(ctx)
+	for idx := 0; idx < attempts; idx++ {
 		resp, err = fn(ctx, messages, callOptions...)
-		if err != nil {
-			if isTooManyRequestsError(err) {
-				_, observation = generation.Observation(ctx)
-				observation.Event(
-					langfuse.WithEventName(fmt.Sprintf("%s-generation-error", provider.Type().String())),
-					langfuse.WithEventMetadata(wrapMetadataWithStopReason(metadata, resp)),
-					langfuse.WithEventInput(messages),
-					langfuse.WithEventStatus("TOO_MANY_REQUESTS"),
-					langfuse.WithEventOutput(err.Error()),
-					langfuse.WithEventLevel(langfuse.ObservationLevelWarning),
-				)
-				select {
-				case <-ctx.Done():
-					return nil, ctx.Err()
-				case <-time.After(TooManyRequestsRetryDelay + time.Duration(idx)*time.Second):
-				}
-				continue
-			}
+		if err == nil || !isTooManyRequestsError(err) {
+			break
 		}
-		break
+
+		_, observation = generation.Observation(ctx)
+		observation.Event(
+			langfuse.WithEventName(fmt.Sprintf("%s-generation-error", provider.Type().String())),
+			langfuse.WithEventMetadata(wrapMetadataWithStopReason(metadata, resp)),
+			langfuse.WithEventInput(messages),
+			langfuse.WithEventStatus("TOO_MANY_REQUESTS"),
+			langfuse.WithEventOutput(err.Error()),
+			langfuse.WithEventLevel(langfuse.ObservationLevelWarning),
+		)
+		if idx == attempts-1 {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(retryDelay(idx)):
+		}
 	}
 
 	if err != nil {

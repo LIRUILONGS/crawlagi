@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"crawlagi/pkg/providers/pconfig"
 
@@ -72,19 +73,56 @@ func (m *capturingModel) Call(context.Context, string, ...llms.CallOption) (stri
 // wrapperPaths drives both wrappers with the same input, keyed by the shape of the call.
 var wrapperPaths = []struct {
 	name string
-	call func(prv Provider, model *capturingModel, input string, options ...llms.CallOption) error
+	call func(prv Provider, model llms.Model, input string, options ...llms.CallOption) error
 }{
-	{"a single prompt", func(prv Provider, model *capturingModel, input string, options ...llms.CallOption) error {
+	{"a single prompt", func(prv Provider, model llms.Model, input string, options ...llms.CallOption) error {
 		_, err := WrapGenerateFromSinglePrompt(
 			context.Background(), prv, pconfig.OptionsTypeSimple, model, input, options...)
 		return err
 	}},
-	{"a chain", func(prv Provider, model *capturingModel, input string, options ...llms.CallOption) error {
+	{"a chain", func(prv Provider, model llms.Model, input string, options ...llms.CallOption) error {
 		_, err := WrapGenerateContent(
 			context.Background(), prv, pconfig.OptionsTypeSimple, model.GenerateContent,
 			[]llms.MessageContent{llms.TextParts(llms.ChatMessageTypeHuman, input)}, options...)
 		return err
 	}},
+}
+
+// rateLimitedModel answers every generation with a 429 and counts the attempts.
+type rateLimitedModel struct {
+	calls int
+}
+
+func (m *rateLimitedModel) GenerateContent(
+	_ context.Context, _ []llms.MessageContent, _ ...llms.CallOption,
+) (*llms.ContentResponse, error) {
+	m.calls++
+
+	return nil, errors.New("API returned unexpected status code: 429: rate limited")
+}
+
+func (m *rateLimitedModel) Call(context.Context, string, ...llms.CallOption) (string, error) {
+	panic("the wrappers only call GenerateContent")
+}
+
+// TestWrapper_WrapGenerate_KeepsTheDefault429BudgetWithoutAFailoverPool pins the
+// standalone retry count: no multigateway context means the historical attempts.
+func TestWrapper_WrapGenerate_KeepsTheDefault429BudgetWithoutAFailoverPool(t *testing.T) {
+	previous := retryDelay
+	retryDelay = func(int) time.Duration { return 0 }
+	t.Cleanup(func() { retryDelay = previous })
+
+	for _, path := range wrapperPaths {
+		t.Run(path.name, func(t *testing.T) {
+			prv := &catalogProvider{model: "gpt-4o", prefix: "gpt-4o", models: catalogue()}
+			model := &rateLimitedModel{}
+
+			err := path.call(prv, model, "hi", llms.WithMaxTokens(4096))
+			require.Error(t, err)
+			assert.Equal(t, MaxTooManyRequestsRetries, model.calls,
+				"a standalone provider keeps the historical 429 attempt budget")
+		})
+	}
 }
 
 func TestWrapper_AdaptiveOptions_CarriesOnlyAnAdaptiveChoice(t *testing.T) {

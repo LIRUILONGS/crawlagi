@@ -1412,9 +1412,10 @@ func TestArgs_CollectResult_RefusesEvidenceOutsideTheWorkspace(t *testing.T) {
 	}{
 		{"a sandbox tmp path is refused", "/tmp/x.html", true},
 		{"a path climbing out is refused", "../etc/passwd", true},
-		{"a bare flow directory without the screenshots prefix is refused", "flow-45/a.png", true},
+		{"a bare flow directory is a workspace-relative path and is accepted", "flow-45/a.png", false},
 		{"a screenshots path is accepted", "screenshots/flow-45/a.png", false},
 		{"a saved workspace file is accepted", "container/page.html", false},
+		{"a sandbox file not synced back yet is accepted", "subtask-180-groundtruth.md", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
