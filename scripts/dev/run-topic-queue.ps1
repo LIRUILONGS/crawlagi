@@ -61,13 +61,17 @@ while ($queue.Count -gt 0 -or $active.Count -gt 0) {
         $st = curl.exe -sk --max-time 20 -b $jar -c $jar "$base/api/v1/flows/$id" 2>$null | ConvertFrom-Json
         $status = $st.data.status
         if ($status -in @('waiting', 'finished', 'failed')) {
-            Log "settled $name=$id -> $status"
-            if ($status -eq 'failed' -and $active[$name].attempt -lt $MaxAttempts) {
+            # A task that dies on a transient provider error leaves the flow in
+            # "waiting" with no report; only a report makes the run a result.
+            $hasReport = (docker exec crawlui-pg psql -U postgres -d crawlagidb -tAc "select count(*) from toolcalls where flow_id=$id and name='report_result'" 2>&1) -join ''
+            $produced = ($hasReport.Trim() -ne '0')
+            Log "settled $name=$id -> $status (report=$produced)"
+            if (-not $produced -and $active[$name].attempt -lt $MaxAttempts) {
                 Log "requeue $name after $status (attempt $($active[$name].attempt + 1))"
                 $queue.Enqueue([pscustomobject]@{ topic = $active[$name].topic; attempt = ($active[$name].attempt + 1) })
             } else {
                 $bid = $best[$name]
-                if (-not $bid -or $status -ne 'failed') { $best[$name] = $id }
+                if (-not $bid -or $produced) { $best[$name] = $id }
             }
             $active.Remove($name)
         }
