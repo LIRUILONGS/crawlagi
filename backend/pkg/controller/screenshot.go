@@ -11,6 +11,7 @@ import (
 
 type FlowScreenshotWorker interface {
 	PutScreenshot(ctx context.Context, name, url string, taskID, subtaskID *int64) (int64, error)
+	GetScreenshotByURL(ctx context.Context, flowID int64, url string) (string, bool, error)
 	GetScreenshot(ctx context.Context, screenshotID int64) (database.Screenshot, error)
 }
 
@@ -50,6 +51,25 @@ func (sw *flowScreenshotWorker) PutScreenshot(ctx context.Context, name, url str
 	sw.pub.ScreenshotAdded(ctx, screenshot)
 
 	return screenshot.ID, nil
+}
+
+// GetScreenshotByURL finds the flow's first screenshot of url. It reads the
+// existing per-flow listing so no new query and no executor state is needed;
+// the row is authoritative across crawl calls and subtasks.
+func (sw *flowScreenshotWorker) GetScreenshotByURL(ctx context.Context, flowID int64, url string) (string, bool, error) {
+	screenshots, err := sw.db.GetFlowScreenshots(ctx, flowID)
+	if err != nil {
+		return "", false, fmt.Errorf("failed to look up screenshots: %w", err)
+	}
+
+	wanted := database.SanitizeUTF8(url)
+	for _, screenshot := range screenshots {
+		if screenshot.Url == wanted {
+			return screenshot.Name, true, nil
+		}
+	}
+
+	return "", false, nil
 }
 
 func (sw *flowScreenshotWorker) GetScreenshot(ctx context.Context, screenshotID int64) (database.Screenshot, error) {

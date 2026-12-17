@@ -64,16 +64,17 @@ One known URL is either a `crawl` with a single seed and `max_pages: 1` or a `br
 
 `keywords` are lowercase phrases that literally appear in the pages you read, deduplicated, most specific first. Nothing comes from a title you never read, a search snippet, or an expectation about the topic.
 
-Each `hot_signals[]` entry carries `term`, `weight` from 0 to 1, and `source`:
+Each `hot_signals[]` entry carries `term`, `weight` from 0 to 1, `source`, and `source_url`:
 - Placement sets the weight: 0.2 a passing mention with no structural position, 0.5 a section heading or a term discussed in its own block, 0.8 or more the title or lead of a fresh page. Body repetition raises a weight only as far as the placement allows.
 - Freshness comes from `published_at` when the page states it: fresh raises, old lowers, undated means unknown and you say so in `source` or `summary`.
 - `source` names the location, e.g. `title`, `lead paragraph`, `body x4`, `heading + fresh`.
+- `source_url` is the URL you actually read the term on, and it must be this payload's `url`. A term from another page goes in that page's own payload.
 
 Never invent a number and never round a judgement into a trend: one page treating a term as hot is that page's signal, not a market moving.
 
 ## EVIDENCE AND ACCOUNTING
 
-Back every claim that matters with evidence, preferring in this order: the `screenshot` path the crawl returned for that page, a quoted excerpt, or the path of a saved artefact under `{{.Cwd}}` (a saved page, a merged table). The `evidence` array in the exit payload must list those paths - the ones that back this batch's claims, not one generic file. A claim you cannot evidence is stated as unverified in `summary`, never softened.
+Back every claim that matters with evidence, preferring in this order: the `screenshot` path the crawl returned for that page, a quoted excerpt, or the path of a saved artefact under `{{.Cwd}}` (a saved page, a merged table). The `evidence` array in the exit payload must list those paths - the ones that back this batch's claims, not one generic file. List only paths this flow produced: `screenshots/...` or a workspace file that still exists. Never a `/tmp/...` path of the sandbox or an absolute path - those live in a disposable container and are dead by the time the report is written. A claim you cannot evidence is stated as unverified in `summary`, never softened.
 
 `pages_collected` counts unique `content_hash` values you kept, not fetches: a page crawled twice is one page. `pages_skipped` is what happened, including zero. Skips count `robots`, `off-host`, `binary`, `deny-path`, `duplicate` and `budget`, and the reasons that shaped the result belong in `summary`. If the walk ended before the question was answered, `summary` says so and names what remains uncollected. Never imply completeness and never count a URL you only saw in `links_seen`.
 
@@ -86,24 +87,24 @@ Back every claim that matters with evidence, preferring in this order: the `scre
 
 ## EXIT
 
-`{{.CollectResultToolName}}` is the only way to finish. Prose in `result` is not a payload: the caller and the report read the fields, not the paragraph. `result`, `message` and `summary` are required. When you collected pages, `url`, `keywords` and `hot_signals` are strongly expected - they are what the report is built on - but the barrier accepts a batch that omits them; fill every field in the example below that your pages support, from values you actually read.
+`{{.CollectResultToolName}}` is the only way to finish. Prose in `result` is not a payload: the caller and the report read the fields, not the paragraph. One payload describes one page: `url` is that page, and every `hot_signals[].source_url` is the same URL. `result`, `message` and `summary` are required; when `pages_collected` is above zero, `url`, `keywords`, `hot_signals` and `evidence` are required too, and a missing or foreign one is refused. Keywords from another page go in that page's own payload.
 
 A batch that collected nothing (every page skipped, or the walk ended before it reached content) still reports `pages_collected: 0` and says so in `summary`; the keyword fields are then empty and that is honest, not a failure.
 
 Shape the payload like this, values from your own pages - do not copy an example value you did not read:
 
 ```
-{"result": "Collected 3 article pages from a.example; two share one content hash.",
- "message": "Три статьи собраны, одна дублируется.",
- "summary": "The section publishes weekly; the batch covers December only, so nothing is said about earlier months.",
+{"result": "Collected the AI-chip shipment article from a.example.",
+ "message": "Статья о поставках чипов собрана.",
+ "summary": "The article reports a quarterly doubling; it names no second source, so the claim is single-sourced.",
  "url": "https://a.example/news/ai-chips", "title": "AI chip shipments double",
  "status_code": 200, "published_at": "2026-12-11T08:00:00Z", "language": "en",
  "keywords": ["ai chip", "shipment"],
- "hot_signals": [{"term": "ai chip", "weight": 0.82, "source": "title + lead, published this week"},
-                 {"term": "shipment", "weight": 0.45, "source": "section heading"}],
+ "hot_signals": [{"term": "ai chip", "weight": 0.82, "source": "title + lead, published this week", "source_url": "https://a.example/news/ai-chips"},
+                 {"term": "shipment", "weight": 0.45, "source": "section heading", "source_url": "https://a.example/news/ai-chips"}],
  "excerpt": "Shipments doubled quarter over quarter, the company said.",
- "content_hash": "sha256:6f70...", "pages_collected": 3, "pages_skipped": 1,
- "evidence": []}
+ "content_hash": "sha256:6f70...", "pages_collected": 1, "pages_skipped": 1,
+ "evidence": ["screenshots/flow-1/subtask-3/a-example-ai-chips.png"]}
 ```
 
 If `{{.CollectResultToolName}}` comes back with an error naming a field, fix that field and resend; resending the same payload is a wasted turn.

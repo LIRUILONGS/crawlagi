@@ -203,21 +203,22 @@ func (r crawlRunner) run(ctx context.Context, rawArgs string) (crawl.Result, str
 	respectRobots := !action.IgnoreRobots
 
 	result, err := r.engine.Run(ctx, crawl.Request{
-		SeedURLs:       action.SeedURLs,
-		MaxDepth:       capBudget(action.MaxDepth, r.maxDepth),
-		MaxPages:       capBudget(action.MaxPages, r.maxPages),
-		SameHost:       &sameHost,
-		RespectRobots:  &respectRobots,
-		AllowPaths:     action.AllowPaths,
-		DenyPaths:      action.DenyPaths,
-		DelayMS:        action.DelayMS,
-		IncludeContent: !action.LinksOnly,
+		SeedURLs:           action.SeedURLs,
+		MaxDepth:           capBudget(action.MaxDepth, r.maxDepth),
+		MaxPages:           capBudget(action.MaxPages, r.maxPages),
+		SameHost:           &sameHost,
+		RespectRobots:      &respectRobots,
+		AllowPaths:         action.AllowPaths,
+		DenyPaths:          action.DenyPaths,
+		DelayMS:            action.DelayMS,
+		IncludeContent:     !action.LinksOnly,
+		CaptureScreenshots: action.CaptureScreenshots,
 	})
 	if err != nil {
 		return crawl.Result{}, "", fmt.Errorf("crawl failed: %w", err)
 	}
 
-	encoded, err := encodeCrawlResult(result)
+	encoded, err := encodeCrawlResult(result, action.CaptureScreenshots)
 	if err != nil {
 		return result, "", err
 	}
@@ -244,21 +245,24 @@ type crawlPageJSON struct {
 	Depth         int    `json:"depth"`
 	Status        int    `json:"status,omitempty"`
 	Bytes         int    `json:"bytes,omitempty"`
+	Screenshot    string `json:"screenshot,omitempty"`
 }
 
 type crawlResultJSON struct {
-	Fetched   int             `json:"fetched"`
-	Skipped   int             `json:"skipped"`
-	Clamped   bool            `json:"clamped"`
-	Truncated bool            `json:"truncated"`
-	LinksSeen int             `json:"links_seen"`
-	Budget    crawlBudgetJSON `json:"budget"`
-	Pages     []crawlPageJSON `json:"pages"`
+	Fetched            int             `json:"fetched"`
+	Skipped            int             `json:"skipped"`
+	Clamped            bool            `json:"clamped"`
+	Truncated          bool            `json:"truncated"`
+	LinksSeen          int             `json:"links_seen"`
+	ScreenshotsFailed  int             `json:"screenshots_failed,omitempty"`
+	CaptureScreenshots bool            `json:"capture_screenshots"`
+	Budget             crawlBudgetJSON `json:"budget"`
+	Pages              []crawlPageJSON `json:"pages"`
 }
 
 // encodeCrawlResult reproduces the shape pkg/tools returns to the agent, with
 // the same per-page content cap so one site cannot fill the context.
-func encodeCrawlResult(result crawl.Result) (string, error) {
+func encodeCrawlResult(result crawl.Result, captureRequested bool) (string, error) {
 	pages := make([]crawlPageJSON, 0, len(result.Pages))
 	for _, page := range result.Pages {
 		pages = append(pages, crawlPageJSON{
@@ -270,15 +274,18 @@ func encodeCrawlResult(result crawl.Result) (string, error) {
 			Depth:         page.Depth,
 			Status:        page.Status,
 			Bytes:         page.Bytes,
+			Screenshot:    page.Screenshot,
 		})
 	}
 
 	encoded, err := json.Marshal(crawlResultJSON{
-		Fetched:   result.Fetched,
-		Skipped:   result.Skipped,
-		Clamped:   result.Clamped,
-		Truncated: result.Truncated,
-		LinksSeen: result.LinksSeen,
+		Fetched:            result.Fetched,
+		Skipped:            result.Skipped,
+		Clamped:            result.Clamped,
+		Truncated:          result.Truncated,
+		LinksSeen:          result.LinksSeen,
+		ScreenshotsFailed:  result.ScreenshotsFailed,
+		CaptureScreenshots: captureRequested,
 		Budget: crawlBudgetJSON{
 			MaxDepth:      result.Budget.MaxDepth,
 			MaxPages:      result.Budget.MaxPages,

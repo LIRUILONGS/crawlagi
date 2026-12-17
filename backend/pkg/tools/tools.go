@@ -80,6 +80,11 @@ type Tool interface {
 
 type ScreenshotProvider interface {
 	PutScreenshot(ctx context.Context, name, url string, taskID, subtaskID *int64) (int64, error)
+	// GetScreenshotByURL returns the stored file name for a URL already
+	// captured in the flow, so a repeat capture reuses that row instead of
+	// rendering again. The lookup lives in the store, which is what makes it
+	// hold across crawl calls and subtasks.
+	GetScreenshotByURL(ctx context.Context, flowID int64, url string) (string, bool, error)
 }
 
 type AgentLogProvider interface {

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Build a consolidated topic report from the collect_result payloads in postgres.
+"""Build a consolidated report from collect_result payloads for a set of flow ids.
 
-Reads the payloads through `docker exec ... psql`, so it needs the crawlui-pg
-container running. Writes exports/topic-collection-report.md as UTF-8.
+Usage: python3 scripts/dev/gen-topic-report.py 43,44,45 [output.md]
+Reads through `docker exec ... psql`, so the crawlui-pg container must be running.
 """
 import json
 import subprocess
@@ -11,17 +11,12 @@ from datetime import datetime
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-OUT = REPO / "exports" / "topic-collection-report.md"
-
-FLOW_NAMES = {
-    "24": "DeepSeek（中文）",
-    "25": "DeepSeek（英文）",
-    "27": "LLM 景观（英文）",
-}
+FLOW_IDS = sys.argv[1] if len(sys.argv) > 1 else "24,25,27"
+OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else REPO / "exports" / "topic-collection-report.md"
 
 SQL = (
     "select flow_id||'|'||args::text from toolcalls "
-    "where flow_id in (24,25,27) and name='collect_result' order by flow_id, id"
+    f"where flow_id in ({FLOW_IDS}) and name='collect_result' order by flow_id, id"
 )
 
 
@@ -55,14 +50,14 @@ def main():
         grouped.setdefault(flow_id, []).append(payload)
 
     out = [
-        "# 热点话题采集报告（DeepSeek / LLM）",
+        f"# 热点话题采集报告（flows {FLOW_IDS}）",
         "",
-        f"生成时间：{datetime.now().strftime('%Y-%m-%d %H:%M')}　数据来源：CrawlAGI 采集的 collect_result 载荷（真实页面，非模拟）",
+        f"生成时间：{datetime.now().strftime('%Y-%m-%d %H:%M')}　数据来源：CrawlAGI 的 collect_result 载荷（真实页面）",
         "",
     ]
 
     for flow_id in sorted(grouped):
-        out.append(f"## {flow_id} — {FLOW_NAMES.get(flow_id, flow_id)}")
+        out.append(f"## flow {flow_id}")
         out.append("")
         for p in grouped[flow_id]:
             out.append(f"### {p.get('title') or '(no title)'}")

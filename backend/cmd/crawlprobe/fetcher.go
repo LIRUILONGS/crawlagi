@@ -2,11 +2,16 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"crypto/tls"
+	"encoding/hex"
 	"fmt"
 	"html"
 	"io"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -18,6 +23,60 @@ const (
 	fetchTimeout   = 30 * time.Second
 	maxFetchBytes  = 4 << 20
 )
+
+// scraperShots renders pages through the scraper's /screenshot endpoint and
+// keeps the PNGs under one directory so a probe run can cite them the way the
+// server cites workspace-relative paths.
+type scraperShots struct {
+	base   string
+	dir    string
+	client *http.Client
+}
+
+func newScraperShots(base string) (*scraperShots, error) {
+	dir, err := os.MkdirTemp("", "crawlprobe-shots-")
+	if err != nil {
+		return nil, fmt.Errorf("crawlprobe: cannot create the screenshot directory: %w", err)
+	}
+
+	transport := &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}
+
+	return &scraperShots{
+		base:   strings.TrimSuffix(base, "/"),
+		dir:    dir,
+		client: &http.Client{Timeout: 60 * time.Second, Transport: transport},
+	}, nil
+}
+
+func (s *scraperShots) Capture(ctx context.Context, target string) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/screenshot?url="+url.QueryEscape(target), nil)
+	if err != nil {
+		return "", fmt.Errorf("crawlprobe: cannot build the screenshot request: %w", err)
+	}
+
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("crawlprobe: scraper answered %d for the screenshot of %s", resp.StatusCode, target)
+	}
+
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxFetchBytes))
+	if err != nil {
+		return "", err
+	}
+
+	sum := sha256.Sum256([]byte(target))
+	path := filepath.Join(s.dir, hex.EncodeToString(sum[:8])+".png")
+	if err := os.WriteFile(path, body, 0o644); err != nil {
+		return "", err
+	}
+
+	return path, nil
+}
 
 // httpFetcher is the page source used when SCRAPER_PRIVATE_URL is unset: plain
 // net/http with href links and readable text, so the probe needs no scraper

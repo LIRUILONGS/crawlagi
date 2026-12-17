@@ -14,7 +14,7 @@ import { aggregateKeywords, crawlStats } from '@/features/flows/collection/keywo
 import { formatDate } from '@/lib/utils/format';
 
 import ReportCoverage from './report-coverage';
-import ReportEvidence from './report-evidence';
+import ReportEvidence, { collectEvidencePayloads } from './report-evidence';
 import ReportKeywords from './report-keywords';
 import ReportRaw from './report-raw';
 import { STATUS_LABEL, STATUS_VARIANT } from './report-status';
@@ -51,7 +51,15 @@ function CampaignReport({ flow, reportContent, screenshots, tasks, toolCalls }: 
         }
     }, [toolCalls]);
 
-    const hasEvidence = (screenshots?.length ?? 0) > 0;
+    const evidencePayloads = useMemo(() => {
+        try {
+            return collectEvidencePayloads(toolCalls);
+        } catch {
+            return [];
+        }
+    }, [toolCalls]);
+
+    const hasEvidence = (screenshots?.length ?? 0) > 0 || evidencePayloads.length > 0;
     const hasTasks = (tasks?.length ?? 0) > 0;
     const isEmpty = stats.length === 0 && keywordCount === 0 && !hasEvidence && !hasTasks;
 
@@ -92,7 +100,11 @@ function CampaignReport({ flow, reportContent, screenshots, tasks, toolCalls }: 
                     />
                     <ReportCoverage toolCalls={toolCalls} />
                     <ReportKeywords toolCalls={toolCalls} />
-                    <ReportEvidence screenshots={screenshots} />
+                    <ReportEvidence
+                        flowId={flow.id}
+                        payloads={evidencePayloads}
+                        screenshots={screenshots}
+                    />
                     <ReportRaw content={reportContent} />
                 </>
             )}

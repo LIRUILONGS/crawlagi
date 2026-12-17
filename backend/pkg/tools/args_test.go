@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -1342,6 +1344,156 @@ func TestArgs_TaskResult_RequiresAnExplicitSuccessFlag(t *testing.T) {
 				t.Error("an omitted flag must decode to nil, not to a boolean")
 			}
 		})
+	}
+}
+
+// A zero-page batch is the honest report of a robots-only crawl: no url, no keywords,
+// but the three prose fields are still what the caller reads.
+func TestArgs_CollectResult_RefusesASignalSourcedFromAnotherPage(t *testing.T) {
+	t.Parallel()
+
+	cr := CollectResult{
+		Result:         "The GPT-6.2 article was collected.",
+		Message:        "Article read.",
+		Summary:        "One article about GPT-6.2; nothing about Sense Nova appears on it.",
+		URL:            "https://qbitai.com/2026/11/511779.html",
+		Keywords:       []string{"gpt-6.2"},
+		HotSignals:     []HotSignal{{Term: "sense nova 6.9 flash", Weight: 0.85, Source: "title", SourceURL: "https://qbitai.com/2026/12/600001.html"}},
+		Evidence:       []string{"screenshots/flow-45/511779.png"},
+		PagesCollected: 1,
+	}
+
+	err := cr.Validate()
+	if err == nil {
+		t.Fatal("a term read on another page was accepted in this page's payload")
+	}
+	for _, want := range []string{
+		"sense nova 6.9 flash",
+		"https://qbitai.com/2026/11/511779.html",
+		"https://qbitai.com/2026/12/600001.html",
+	} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("refusal %q does not name %q", err, want)
+		}
+	}
+
+	cr.HotSignals[0].SourceURL = "https://qbitai.com/2026/11/511779.html#comments"
+	if err := cr.Validate(); err != nil {
+		t.Fatalf("a signal read on the payload's own page was refused: %v", err)
+	}
+}
+
+func TestArgs_CollectResult_RefusesEvidenceOutsideTheWorkspace(t *testing.T) {
+	t.Parallel()
+
+	flowDataDir := filepath.Join(t.TempDir(), "flow-45-data")
+	saved := filepath.Join(flowDataDir, "container", "page.html")
+	if err := os.MkdirAll(filepath.Dir(saved), 0o755); err != nil {
+		t.Fatalf("creating the flow data directory: %v", err)
+	}
+	if err := os.WriteFile(saved, []byte("<html></html>"), 0o644); err != nil {
+		t.Fatalf("writing the saved page: %v", err)
+	}
+
+	base := CollectResult{
+		Result:         "Page collected.",
+		Message:        "Page read.",
+		Summary:        "One page.",
+		URL:            "https://a.example/news/x",
+		Keywords:       []string{"ai chip"},
+		HotSignals:     []HotSignal{{Term: "ai chip", Weight: 0.8, Source: "title", SourceURL: "https://a.example/news/x"}},
+		PagesCollected: 1,
+	}
+
+	for _, tc := range []struct {
+		name     string
+		evidence string
+		wantErr  bool
+	}{
+		{"a sandbox tmp path is refused", "/tmp/x.html", true},
+		{"a path climbing out is refused", "../etc/passwd", true},
+		{"a bare flow directory without the screenshots prefix is refused", "flow-45/a.png", true},
+		{"a screenshots path is accepted", "screenshots/flow-45/a.png", false},
+		{"a saved workspace file is accepted", "container/page.html", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cr := base
+			cr.Evidence = []string{tc.evidence}
+			err := cr.ValidateInWorkspace(flowDataDir)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatalf("evidence %q was accepted", tc.evidence)
+				}
+				if !strings.Contains(err.Error(), tc.evidence) {
+					t.Errorf("refusal %q does not name the path %q", err, tc.evidence)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("evidence %q was refused: %v", tc.evidence, err)
+			}
+		})
+	}
+}
+
+func TestArgs_CollectResult_RequiresTheFourFieldsWhenPagesWereCollected(t *testing.T) {
+	t.Parallel()
+
+	complete := CollectResult{
+		Result:         "Page collected.",
+		Message:        "Page read.",
+		Summary:        "One page.",
+		URL:            "https://a.example/news/x",
+		Keywords:       []string{"ai chip"},
+		HotSignals:     []HotSignal{{Term: "ai chip", Weight: 0.8, Source: "title", SourceURL: "https://a.example/news/x"}},
+		Evidence:       []string{"screenshots/flow-1/x.png"},
+		PagesCollected: 1,
+	}
+	if err := complete.Validate(); err != nil {
+		t.Fatalf("a complete one-page payload was refused: %v", err)
+	}
+
+	for _, tc := range []struct {
+		name   string
+		field  string
+		want   string
+		change func(*CollectResult)
+	}{
+		{"a missing url", "url", "url is required", func(cr *CollectResult) { cr.URL = "" }},
+		{"an empty keyword list", "keywords", "keywords is required", func(cr *CollectResult) { cr.Keywords = nil }},
+		{"an empty signal list", "hot_signals", "hot_signals is required", func(cr *CollectResult) { cr.HotSignals = nil }},
+		{"an empty evidence list", "evidence", "evidence is required", func(cr *CollectResult) { cr.Evidence = nil }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cr := complete
+			tc.change(&cr)
+			err := cr.Validate()
+			if err == nil {
+				t.Fatalf("a one-page payload with no %s was accepted", tc.field)
+			}
+			if !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("refusal %q does not say %q", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestArgs_CollectResult_AcceptsAnEmptyBatchWithoutEvidence(t *testing.T) {
+	t.Parallel()
+
+	cr := CollectResult{
+		Result:         "robots.txt disallows every path on the seed",
+		Message:        "Nothing was fetchable from this host.",
+		Summary:        "The seed publishes only a robots refusal; nothing about its content is known.",
+		PagesCollected: 0,
+	}
+
+	if err := cr.ValidateInWorkspace(filepath.Join(t.TempDir(), "flow-1-data")); err != nil {
+		t.Fatalf("an honest zero-page batch was refused: %v", err)
 	}
 }
 

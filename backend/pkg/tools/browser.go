@@ -1,11 +1,13 @@
 package tools
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image/png"
 	"io"
 	"net"
 	"net/http"
@@ -27,7 +29,19 @@ const (
 	minHtmlContentSize       = 300
 	minImgContentSize        = 2048
 	maxScraperErrorBodyBytes = 512
+
+	// blankColorShare is the share of sampled pixels that must be one colour for
+	// a render to count as blank. Real pages paint text, images and margins
+	// across the grid, while a white SPA shell or a failed render leaves nearly
+	// all of it one colour. 97% clears antialiased fringes and a few stray pixels.
+	blankColorShare = 0.97
+	// blankSampleStep is the pixel distance, in each direction, between samples.
+	blankSampleStep = 16
 )
+
+// notFoundPageMarkers are the phrases a scraper-rendered error page carries in
+// its title or body. Matched case-insensitively against the whole HTML.
+var notFoundPageMarkers = []string{"Page Not Found", "404 Not Found", "页面不存在"}
 
 // nonHTMLExtensions lists URL path suffixes that point to resources the scraper
 // cannot render as text. When a URL matches, the browser tool returns a
@@ -485,6 +499,66 @@ func (b *browser) getLinks(ctx context.Context, targetURL string) (string, error
 	return buffer.String(), nil
 }
 
+// screenshotIsBlank decodes a PNG and reports whether its sampled pixels are
+// effectively one colour. A render that never painted shows up as a solid
+// background, which must not be stored as evidence.
+func screenshotIsBlank(data []byte) (bool, error) {
+	img, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		return false, fmt.Errorf("screenshot is not a decodable PNG: %w", err)
+	}
+
+	bounds := img.Bounds()
+	if bounds.Dx() == 0 || bounds.Dy() == 0 {
+		return true, nil
+	}
+
+	counts := make(map[uint64]int)
+	samples := 0
+	for y := bounds.Min.Y; y < bounds.Max.Y; y += blankSampleStep {
+		for x := bounds.Min.X; x < bounds.Max.X; x += blankSampleStep {
+			r, g, b, a := img.At(x, y).RGBA()
+			counts[uint64(r)<<48|uint64(g)<<32|uint64(b)<<16|uint64(a)]++
+			samples++
+		}
+	}
+	if samples == 0 {
+		return true, nil
+	}
+
+	dominant := 0
+	for _, count := range counts {
+		if count > dominant {
+			dominant = count
+		}
+	}
+
+	return float64(dominant)/float64(samples) > blankColorShare, nil
+}
+
+// pageMissingReason fetches the page through the same HTML scraper path the
+// screenshot uses and reports a not-found marker in its title or body. The
+// screenshot endpoint returns only pixels, so the title comes from this GET.
+func (b *browser) pageMissingReason(ctx context.Context, targetURL string) (string, bool) {
+	content, err := b.getHTML(ctx, targetURL)
+	if err != nil {
+		return "", false
+	}
+
+	lower := strings.ToLower(content)
+	for _, marker := range notFoundPageMarkers {
+		if strings.Contains(lower, strings.ToLower(marker)) {
+			return marker, true
+		}
+	}
+
+	return "", false
+}
+
+func flowScreenshotPath(flowID int64, name string) string {
+	return filepath.ToSlash(filepath.Join("screenshots", fmt.Sprintf("flow-%d", flowID), name))
+}
+
 func (b *browser) getScreenshot(ctx context.Context, targetURL string) (string, error) {
 	scraperURL, err := b.resolveUrl(targetURL)
 	if err != nil {
@@ -505,6 +579,14 @@ func (b *browser) getScreenshot(ctx context.Context, targetURL string) (string, 
 		return "", fmt.Errorf("image size is less than minimum: %d bytes", minImgContentSize)
 	}
 
+	blank, err := screenshotIsBlank(content)
+	if err != nil {
+		return "", err
+	}
+	if blank {
+		return "", errors.New("screenshot rejected: the rendered page is blank")
+	}
+
 	return b.saveScreenshotData(content)
 }
 
@@ -516,6 +598,17 @@ func (b *browser) CaptureScreenshot(ctx context.Context, target string) (string,
 	if b.scp == nil {
 		return "", errors.New("no screenshot store configured")
 	}
+
+	if name, found, err := b.scp.GetScreenshotByURL(ctx, b.flowID, target); err != nil {
+		return "", fmt.Errorf("failed to look up an existing screenshot: %w", err)
+	} else if found {
+		return flowScreenshotPath(b.flowID, name), nil
+	}
+
+	if marker, missing := b.pageMissingReason(ctx, target); missing {
+		return "", fmt.Errorf("refusing to capture %s: page is not found (%s)", target, marker)
+	}
+
 	name, err := b.getScreenshot(ctx, target)
 	if err != nil {
 		return "", err
@@ -524,7 +617,7 @@ func (b *browser) CaptureScreenshot(ctx context.Context, target string) (string,
 		return "", fmt.Errorf("failed to record the screenshot: %w", err)
 	}
 
-	return filepath.ToSlash(filepath.Join("screenshots", fmt.Sprintf("flow-%d", b.flowID), name)), nil
+	return flowScreenshotPath(b.flowID, name), nil
 }
 
 func (b *browser) callScraper(ctx context.Context, rawURL string) ([]byte, error) {

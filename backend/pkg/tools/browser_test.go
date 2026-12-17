@@ -1,10 +1,13 @@
 package tools
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -29,8 +32,32 @@ const browserLinksJSON = `[` +
 var (
 	browserMarkdownPage  = strings.Repeat("A", minMdContentSize+1)
 	browserHTMLPage      = strings.Repeat("<p>x</p>", minHtmlContentSize/8+1)
-	browserScreenshotPNG = strings.Repeat("\x89PNG", minImgContentSize/4+1)
+	browserScreenshotPNG = browserTestPNG(640, 480, func(x, y int) bool {
+		return (x*2654435761+y*40503)%100 < 45
+	})
 )
+
+// browserTestPNG renders a white RGBA image and paints black where ink reports
+// true, so the blank detector has a real PNG to decode.
+func browserTestPNG(w, h int, ink func(x, y int) bool) []byte {
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			shade := uint8(255)
+			if ink != nil && ink(x, y) {
+				shade = 0
+			}
+			i := img.PixOffset(x, y)
+			img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = shade, shade, shade, 255
+		}
+	}
+
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		panic(err)
+	}
+	return buf.Bytes()
+}
 
 // browserScreenshotRecorder stands in for the screenshot table and, like it, refuses a done context.
 type browserScreenshotRecorder struct {
@@ -41,6 +68,19 @@ type browserScreenshotRecorder struct {
 	lastURL  string
 	lastTask *int64
 	lastSub  *int64
+	rows     map[string]string // url -> the file name the table holds for it
+}
+
+func (m *browserScreenshotRecorder) GetScreenshotByURL(ctx context.Context, _ int64, url string) (string, bool, error) {
+	if err := ctx.Err(); err != nil {
+		return "", false, err
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	name, ok := m.rows[url]
+	return name, ok, nil
 }
 
 func (m *browserScreenshotRecorder) PutScreenshot(ctx context.Context, name, url string, taskID, subtaskID *int64) (int64, error) {
@@ -56,6 +96,10 @@ func (m *browserScreenshotRecorder) PutScreenshot(ctx context.Context, name, url
 	m.lastURL = url
 	m.lastTask = taskID
 	m.lastSub = subtaskID
+	if m.rows == nil {
+		m.rows = make(map[string]string)
+	}
+	m.rows[url] = name
 	return 1, m.err
 }
 
@@ -74,7 +118,7 @@ func browserScraper(t *testing.T, answers map[string]scraperAnswer) *httptest.Se
 		"/markdown":   {http.StatusOK, browserMarkdownPage},
 		"/html":       {http.StatusOK, browserHTMLPage},
 		"/links":      {http.StatusOK, browserLinksJSON},
-		"/screenshot": {http.StatusOK, browserScreenshotPNG},
+		"/screenshot": {http.StatusOK, string(browserScreenshotPNG)},
 	}
 	for path, answer := range answers {
 		pages[path] = answer
@@ -299,7 +343,7 @@ func TestBrowser_Handle_ReturnsTheScrapedPage(t *testing.T) {
 			if err != nil {
 				t.Fatalf("the registered screenshot is not on disk: %v", err)
 			}
-			if string(saved) != browserScreenshotPNG {
+			if !bytes.Equal(saved, browserScreenshotPNG) {
 				t.Errorf("the screenshot on disk holds %d bytes, want the %d the scraper served", len(saved), len(browserScreenshotPNG))
 			}
 		})
@@ -839,5 +883,157 @@ func TestBrowser_IsBinaryURL_RecognizesANonHTMLResource(t *testing.T) {
 				t.Errorf("isBinaryURL(%q) = %v, want %v", tt.url, got, tt.want)
 			}
 		})
+	}
+}
+
+func browserScreenshotFiles(t *testing.T, dataDir string) []string {
+	t.Helper()
+
+	files, err := filepath.Glob(filepath.Join(dataDir, "screenshots", "*", "*.png"))
+	if err != nil {
+		t.Fatalf("listing the screenshot directory: %v", err)
+	}
+	return files
+}
+
+// A render that painted nothing must never become evidence.
+func TestBrowser_CaptureScreenshot_RefusesABlankRender(t *testing.T) {
+	blank := browserTestPNG(1600, 1600, nil)
+	nearBlank := browserTestPNG(1600, 1600, func(_, y int) bool { return y < 32 })
+	normal := browserTestPNG(800, 600, func(x, y int) bool { return (x*7+y*13)%11 < 4 })
+
+	tests := []struct {
+		name   string
+		shot   []byte
+		want   string
+		stored bool
+	}{
+		{name: "a solid white page", shot: blank, want: "blank"},
+		{name: "a page with 2% ink", shot: nearBlank, want: "blank"},
+		{name: "a normal page", shot: normal, stored: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if len(tt.shot) < minImgContentSize {
+				t.Fatalf("fixture is %d bytes, under the %d floor, so it would be refused for size, not blankness", len(tt.shot), minImgContentSize)
+			}
+
+			ts := browserScraper(t, map[string]scraperAnswer{"/screenshot": {http.StatusOK, string(tt.shot)}})
+			dataDir := t.TempDir()
+			scp := &browserScreenshotRecorder{}
+			b := &browser{flowID: 1, dataDir: dataDir, scPubURL: ts.URL, scp: scp}
+
+			path, err := b.CaptureScreenshot(t.Context(), browserTarget)
+			if tt.stored {
+				if err != nil {
+					t.Fatalf("CaptureScreenshot() returned an error for a normal page: %v", err)
+				}
+				if !strings.HasPrefix(path, "screenshots/flow-1/") {
+					t.Errorf("CaptureScreenshot() path = %q, want a flow-1 screenshot", path)
+				}
+			} else {
+				if err == nil || !strings.Contains(err.Error(), tt.want) {
+					t.Fatalf("CaptureScreenshot() = %q, %v, want an error containing %q", path, err, tt.want)
+				}
+				if path != "" {
+					t.Errorf("CaptureScreenshot() path = %q alongside an error, want none", path)
+				}
+			}
+
+			scp.mu.Lock()
+			calls := scp.calls
+			scp.mu.Unlock()
+			files := browserScreenshotFiles(t, dataDir)
+
+			if tt.stored {
+				if calls != 1 {
+					t.Errorf("PutScreenshot() calls = %d, want 1", calls)
+				}
+				if len(files) != 1 {
+					t.Errorf("saved files = %d, want 1", len(files))
+				}
+			} else {
+				if calls != 0 {
+					t.Errorf("PutScreenshot() calls = %d, want none", calls)
+				}
+				if len(files) != 0 {
+					t.Errorf("saved files = %d, want none for a refused render", len(files))
+				}
+			}
+		})
+	}
+}
+
+func TestBrowser_CaptureScreenshot_ReusesTheURLAlreadyInTheFlow(t *testing.T) {
+	ts := browserScraper(t, nil)
+	dataDir := t.TempDir()
+	scp := &browserScreenshotRecorder{}
+	taskID, subtaskID := int64(3), int64(4)
+	b := &browser{flowID: 7, taskID: &taskID, subtaskID: &subtaskID, dataDir: dataDir, scPubURL: ts.URL, scp: scp}
+
+	first, err := b.CaptureScreenshot(t.Context(), browserTarget)
+	if err != nil {
+		t.Fatalf("first CaptureScreenshot() returned an error: %v", err)
+	}
+
+	secondSubtask := int64(5)
+	other := &browser{flowID: 7, taskID: &taskID, subtaskID: &secondSubtask, dataDir: dataDir, scPubURL: ts.URL, scp: scp}
+	second, err := other.CaptureScreenshot(t.Context(), browserTarget)
+	if err != nil {
+		t.Fatalf("second CaptureScreenshot() returned an error: %v", err)
+	}
+	if second != first {
+		t.Errorf("second CaptureScreenshot() path = %q, want the first path %q", second, first)
+	}
+
+	scp.mu.Lock()
+	calls := scp.calls
+	scp.mu.Unlock()
+	if calls != 1 {
+		t.Errorf("PutScreenshot() calls = %d, want 1: a repeat URL adds no row", calls)
+	}
+	if files := browserScreenshotFiles(t, dataDir); len(files) != 1 {
+		t.Errorf("saved files = %d, want 1: a repeat URL adds no file", len(files))
+	}
+}
+
+func TestBrowser_CaptureScreenshot_RefusesANotFoundPage(t *testing.T) {
+	const notFound = `<html><head><title>Page Not Found</title></head>` +
+		`<body>Page Not Found</body></html>`
+
+	var screenshotAsked bool
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/html" {
+			fmt.Fprint(w, notFound)
+			return
+		}
+		if r.URL.Path == "/screenshot" {
+			screenshotAsked = true
+		}
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer ts.Close()
+
+	dataDir := t.TempDir()
+	scp := &browserScreenshotRecorder{}
+	b := &browser{flowID: 9, dataDir: dataDir, scPubURL: ts.URL, scp: scp}
+
+	path, err := b.CaptureScreenshot(t.Context(), browserTarget)
+	if err == nil || !strings.Contains(err.Error(), "not found") {
+		t.Fatalf("CaptureScreenshot() = %q, %v, want an error naming the missing page", path, err)
+	}
+	if screenshotAsked {
+		t.Error("the screenshot endpoint was called for a not-found page")
+	}
+
+	scp.mu.Lock()
+	calls := scp.calls
+	scp.mu.Unlock()
+	if calls != 0 {
+		t.Errorf("PutScreenshot() calls = %d, want none", calls)
+	}
+	if files := browserScreenshotFiles(t, dataDir); len(files) != 0 {
+		t.Errorf("saved files = %d, want none for a not-found page", len(files))
 	}
 }

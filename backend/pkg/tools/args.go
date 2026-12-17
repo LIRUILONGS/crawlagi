@@ -3,10 +3,14 @@ package tools
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
+	"crawlagi/pkg/crawl"
 	"crawlagi/pkg/database/knowledge/limits"
+	"crawlagi/pkg/flowfiles"
 	"crawlagi/pkg/graph/model"
 )
 
@@ -354,9 +358,10 @@ type CrawlAction struct {
 }
 
 type HotSignal struct {
-	Term   string  `json:"term" jsonschema:"required,title=keyword" jsonschema_description:"Lowercase keyword or phrase as it appears on the page, in the page language."`
-	Weight float64 `json:"weight" jsonschema:"required,title=hot weight,minimum=0,maximum=1" jsonschema_description:"How strongly this page signals that the term is trending, from 0 to 1. Judge it from where the term appears (title, lead, repeated in body) and how fresh the page is: 0.2 for a passing mention, 0.5 for a section heading, 0.8 or more for the title or the lead of a fresh page. Never invent a number."`
-	Source string  `json:"source" jsonschema:"required,title=evidence location" jsonschema_description:"Where on the page the signal was seen, e.g. 'title', 'meta description', 'lead paragraph', 'body x4'. English only."`
+	Term      string  `json:"term" jsonschema:"required,title=keyword" jsonschema_description:"Lowercase keyword or phrase as it appears on the page, in the page language."`
+	Weight    float64 `json:"weight" jsonschema:"required,title=hot weight,minimum=0,maximum=1" jsonschema_description:"How strongly this page signals that the term is trending, from 0 to 1. Judge it from where the term appears (title, lead, repeated in body) and how fresh the page is: 0.2 for a passing mention, 0.5 for a section heading, 0.8 or more for the title or the lead of a fresh page. Never invent a number."`
+	Source    string  `json:"source" jsonschema:"required,title=evidence location" jsonschema_description:"Where on the page the signal was seen, e.g. 'title', 'meta description', 'lead paragraph', 'body x4'. English only."`
+	SourceURL string  `json:"source_url,omitempty" jsonschema:"title=source url" jsonschema_description:"The page this term was actually read on, as an absolute URL. When set it must equal the payload's url after canonicalisation: one payload describes one page, so a signal sourced from another page belongs in that page's own payload."`
 }
 
 type CollectResult struct {
@@ -368,7 +373,7 @@ type CollectResult struct {
 	PublishedAt    string      `json:"published_at,omitempty" jsonschema:"title=published at" jsonschema_description:"Publication timestamp in RFC3339 when the page states one, otherwise empty."`
 	Language       string      `json:"language,omitempty" jsonschema:"title=page language" jsonschema_description:"BCP-47 language tag of the page content."`
 	Keywords       []string    `json:"keywords,omitempty" jsonschema:"title=keywords" jsonschema_description:"Keywords and phrases the collected pages actually contain, lowercase, deduplicated, most specific first."`
-	HotSignals     []HotSignal `json:"hot_signals,omitempty" jsonschema:"title=hot signals" jsonschema_description:"Per-keyword heat judgements for this batch."`
+	HotSignals     []HotSignal `json:"hot_signals,omitempty" jsonschema:"title=hot signals" jsonschema_description:"Per-keyword heat judgements for the one page this payload reports. Each signal's source_url is that page."`
 	Excerpt        string      `json:"excerpt,omitempty" jsonschema:"title=excerpt" jsonschema_description:"Two or three sentences of the decisive content, quoted or closely paraphrased, in the page language."`
 	ContentHash    string      `json:"content_hash,omitempty" jsonschema:"title=content hash" jsonschema_description:"sha256:<hex> of the primary page markdown, so a later subtask can detect a repeated page."`
 	PagesCollected int         `json:"pages_collected" jsonschema:"title=pages collected" jsonschema_description:"How many pages this subtask actually fetched and kept."`
@@ -422,14 +427,11 @@ type PatchFlowSubtasksAction struct {
 	Message    string            `json:"message" jsonschema:"required,title=Patch summary" jsonschema_description:"Engagement-log entry — a 1-2 short sentence running commentary describing what changes are being made to the plan. Written in the engagement language declared by your system prompt."`
 }
 
-// ValidateSubtaskPatch validates the operations in a SubtaskPatch
-// Validate reports an omitted success flag. Decoding cannot: a missing JSON
-// field leaves the zero value and returns no error, which would record finished
-// work as failed. The message names the field so the tool-call fixer can ask
-// for it again.
-// Validate refuses a collect_result that cannot be handed back to the caller. The
-// schema already marks these three required, but a model that emits nulls still
-// produces an empty crawler result, and the calling agent has no way to tell.
+// Validate refuses a collect_result that cannot be handed back to the caller.
+// The schema marks the prose fields required, but a model that emits nulls still
+// produces an empty crawler result, and with pages collected the report reads
+// url, keywords, hot_signals and evidence too; a signal whose source_url names
+// another page is that page's signal, not this one's.
 func (cr CollectResult) Validate() error {
 	if strings.TrimSpace(cr.Result) == "" {
 		return fmt.Errorf("result is required: state what was collected in English")
@@ -441,6 +443,84 @@ func (cr CollectResult) Validate() error {
 		return fmt.Errorf("summary is required: state what the batch establishes and what remains unknown")
 	}
 
+	if cr.PagesCollected > 0 {
+		if strings.TrimSpace(cr.URL) == "" {
+			return fmt.Errorf("url is required when pages_collected > 0: name the one page this payload reports")
+		}
+		if len(cr.Keywords) == 0 {
+			return fmt.Errorf("keywords is required when pages_collected > 0: list the phrases this page contains")
+		}
+		if len(cr.HotSignals) == 0 {
+			return fmt.Errorf("hot_signals is required when pages_collected > 0: judge the keywords of this page")
+		}
+		if len(cr.Evidence) == 0 {
+			return fmt.Errorf("evidence is required when pages_collected > 0: list the paths this flow produced for this page")
+		}
+	}
+
+	return cr.validateSignalSources()
+}
+
+// validateSignalSources keeps every hot signal on the page its payload reports:
+// a term read elsewhere must travel in that other page's payload, where its own
+// url points. A signal with no source_url is left to the prompt.
+func (cr CollectResult) validateSignalSources() error {
+	canonicalURL, urlErr := crawl.Canonicalize(cr.URL, "")
+	for _, signal := range cr.HotSignals {
+		source := strings.TrimSpace(signal.SourceURL)
+		if source == "" {
+			continue
+		}
+		canonicalSource, sourceErr := crawl.Canonicalize(source, cr.URL)
+		if urlErr != nil || sourceErr != nil || canonicalSource != canonicalURL {
+			return fmt.Errorf("hot signal %q: source_url %q is not this payload's url %q; a signal read on another page belongs in that page's own payload", signal.Term, signal.SourceURL, cr.URL)
+		}
+	}
+	return nil
+}
+
+// ValidateInWorkspace adds what Validate cannot judge without the flow: every
+// evidence path must be one this flow produced. A path from another container's
+// /tmp or an absolute host location is dead by report time.
+func (cr CollectResult) ValidateInWorkspace(flowDataDir string) error {
+	if err := cr.Validate(); err != nil {
+		return err
+	}
+	for _, entry := range cr.Evidence {
+		if err := validateEvidenceEntry(entry, flowDataDir); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateEvidenceEntry(entry, flowDataDir string) error {
+	trimmed := strings.TrimSpace(entry)
+	if trimmed == "" {
+		return fmt.Errorf("evidence contains an empty path")
+	}
+
+	clean := strings.ReplaceAll(trimmed, "\\", "/")
+	if strings.HasPrefix(clean, "/") || filepath.IsAbs(trimmed) {
+		return fmt.Errorf("evidence %q is an absolute path; cite a workspace-relative path this flow produced (screenshots/... or a file under the flow data directory)", entry)
+	}
+	for _, part := range strings.Split(clean, "/") {
+		if part == ".." {
+			return fmt.Errorf("evidence %q escapes the workspace with '..'; cite only a path this flow produced", entry)
+		}
+	}
+	if strings.HasPrefix(clean, "screenshots/") {
+		return nil
+	}
+
+	absolute := filepath.Join(flowDataDir, filepath.FromSlash(clean))
+	if !flowfiles.IsWithinDir(absolute, flowDataDir) {
+		return fmt.Errorf("evidence %q resolves outside the flow data directory; cite a path this flow produced", entry)
+	}
+	info, err := os.Stat(absolute)
+	if err != nil || info.IsDir() {
+		return fmt.Errorf("evidence %q does not exist under the flow data directory; cite a saved file (screenshots/... or a workspace file)", entry)
+	}
 	return nil
 }
 

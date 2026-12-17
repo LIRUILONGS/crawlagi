@@ -643,6 +643,10 @@ func (fp *flowProvider) performCrawler(
 	}
 
 	ctx = tools.PutAgentContext(ctx, msgChainType)
+	dataDir := ""
+	if fp.cfg != nil {
+		dataDir = fp.cfg.DataDir
+	}
 	cfg := tools.CrawlerExecutorConfig{
 		TaskID:    taskID,
 		SubtaskID: subtaskID,
@@ -651,16 +655,11 @@ func (fp *flowProvider) performCrawler(
 		Installer: installer,
 		Memorist:  memorist,
 		Searcher:  searcher,
-		CollectResult: func(ctx context.Context, name string, args json.RawMessage) (string, error) {
-			err := json.Unmarshal(args, &collectResult)
-			if err != nil {
-				return "", fmt.Errorf("failed to unmarshal result: %w", err)
-			}
-			if err := collectResult.Validate(); err != nil {
-				return "", fmt.Errorf("invalid collect_result payload: %w", err)
-			}
-			return "collection result successfully processed", nil
-		},
+		CollectResult: tools.CollectResultHandler(
+			dataDir,
+			uint64(fp.flowID),
+			&collectResult,
+		),
 		Summarizer: fp.GetSummarizeResultHandler(taskID, subtaskID),
 	}
 	executor, err := fp.executor.GetCrawlerExecutor(cfg)

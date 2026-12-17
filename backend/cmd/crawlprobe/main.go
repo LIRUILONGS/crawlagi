@@ -121,7 +121,17 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return exitInfra
 	}
 
-	engine, err := crawl.New(crawl.Config{Fetcher: fetcher, UserAgent: probeUserAgent})
+	var capture func(context.Context, string) (string, error)
+	if scraperURL != "" {
+		shots, err := newScraperShots(scraperURL)
+		if err != nil {
+			fmt.Fprintf(stderr, "crawlprobe: %v\n", err)
+			return exitInfra
+		}
+		capture = shots.Capture
+	}
+
+	engine, err := crawl.New(crawl.Config{Fetcher: fetcher, UserAgent: probeUserAgent, CaptureScreenshot: capture})
 	if err != nil {
 		fmt.Fprintf(stderr, "crawlprobe: failed to build the crawl engine: %v\n", err)
 		return exitInfra

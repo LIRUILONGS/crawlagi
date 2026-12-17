@@ -99,6 +99,12 @@ func (p *proxyScreenshotProvider) PutScreenshot(ctx context.Context, name, url s
 	return 0, nil
 }
 
+// GetScreenshotByURL implements the ScreenshotProvider interface; the tester
+// has no table, so nothing is ever found and every capture renders.
+func (p *proxyScreenshotProvider) GetScreenshotByURL(context.Context, int64, string) (string, bool, error) {
+	return "", false, nil
+}
+
 // proxyAgentLogProvider is a proxy implementation of AgentLogProvider
 type proxyAgentLogProvider struct{}
 
