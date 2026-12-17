@@ -1,7 +1,8 @@
 param(
     [int]$MaxConcurrency = 2,
     [int]$PollSeconds = 30,
-    [int]$MaxAttempts = 3
+    [int]$MaxAttempts = 3,
+    [string[]]$SkipTopics = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -13,12 +14,15 @@ $summaryPath = Join-Path $repo 'crawl-queue-summary.json'
 
 function Log($m) { "[$(Get-Date -Format 'HH:mm:ss')] $m" | Out-File $log -Append -Encoding utf8 }
 
-"queue start (max=$MaxConcurrency attempts=$MaxAttempts)" | Out-File $log -Encoding utf8
+"queue start (max=$MaxConcurrency attempts=$MaxAttempts skip=$($SkipTopics -join ','))" | Out-File $log -Encoding utf8
 
 $topics = @()
 foreach ($f in 'topics.json', 'topics2.json') {
     $topics += Get-Content (Join-Path $repo "scripts\dev\$f") -Raw -Encoding utf8 | ConvertFrom-Json
 }
+# A topic whose campaign is already running is not queued again; the caller
+# passes -SkipTopics for those.
+$topics = @($topics | Where-Object { $SkipTopics -notcontains $_.name })
 
 $jar = Join-Path $repo 'scripts\dev\.cookiesQ.txt'
 $loginFile = Join-Path $repo 'scripts\dev\.login.json'
