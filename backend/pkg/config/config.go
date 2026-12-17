@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -133,14 +134,21 @@ type Config struct {
 	SummarizerKeepQASections int  `env:"SUMMARIZER_KEEP_QA_SECTIONS" envDefault:"1"`
 
 	// === LLM Provider: Custom/Self-Hosted ===
-	LLMServerURL               string `env:"LLM_SERVER_URL"`
-	LLMServerKey               string `env:"LLM_SERVER_KEY"`
-	LLMServerModel             string `env:"LLM_SERVER_MODEL"`
-	LLMServerProvider          string `env:"LLM_SERVER_PROVIDER"`
-	LLMServerConfig            string `env:"LLM_SERVER_CONFIG_PATH"`
-	LLMServerPreserveReasoning bool   `env:"LLM_SERVER_PRESERVE_REASONING" envDefault:"false"`
-	LLMServerAPIType           string `env:"LLM_SERVER_API_TYPE"`
-	LLMServerAPIVersion        string `env:"LLM_SERVER_API_VERSION" envDefault:"2024-10-21"`
+	LLMServerURL   string `env:"LLM_SERVER_URL"`
+	LLMServerKey   string `env:"LLM_SERVER_KEY"`
+	LLMServerModel string `env:"LLM_SERVER_MODEL"`
+	// LLM_SERVER_URLS/KEYS/MODELS are the priority-ordered failover form: position
+	// i of each list belongs together, and an empty URLS list falls back to the
+	// single URL above so existing deployments are unchanged. KEYS/MODELS may be
+	// shorter than URLS; the last entry is reused.
+	LLMServerURLs              []string `env:"LLM_SERVER_URLS" envSeparator:","`
+	LLMServerKeys              []string `env:"LLM_SERVER_KEYS" envSeparator:","`
+	LLMServerModels            []string `env:"LLM_SERVER_MODELS" envSeparator:","`
+	LLMServerProvider          string   `env:"LLM_SERVER_PROVIDER"`
+	LLMServerConfig            string   `env:"LLM_SERVER_CONFIG_PATH"`
+	LLMServerPreserveReasoning bool     `env:"LLM_SERVER_PRESERVE_REASONING" envDefault:"false"`
+	LLMServerAPIType           string   `env:"LLM_SERVER_API_TYPE"`
+	LLMServerAPIVersion        string   `env:"LLM_SERVER_API_VERSION" envDefault:"2024-10-21"`
 
 	// === LLM Provider: Ollama (Local/Remote) ===
 	OllamaServerURL               string `env:"OLLAMA_SERVER_URL"`
@@ -360,6 +368,10 @@ func NewConfig() (*Config, error) {
 		return nil, err
 	}
 
+	if err := config.ValidateLLMServer(); err != nil {
+		return nil, err
+	}
+
 	ensureInstallationID(&config)
 	ensureLicenseKey(&config)
 
@@ -488,6 +500,49 @@ func (c *Config) WorkerNetwork() string {
 	return c.DockerNetwork
 }
 
+// LLMServerURLsList returns LLM_SERVER_URLS with blank entries removed. An unset
+// list parses as a single empty entry, which must not count as a gateway.
+func (c *Config) LLMServerURLsList() []string { return compactList(c.LLMServerURLs) }
+
+// LLMServerKeysList returns LLM_SERVER_KEYS with blank entries removed.
+func (c *Config) LLMServerKeysList() []string { return compactList(c.LLMServerKeys) }
+
+// LLMServerModelsList returns LLM_SERVER_MODELS with blank entries removed.
+func (c *Config) LLMServerModelsList() []string { return compactList(c.LLMServerModels) }
+
+func compactList(values []string) []string {
+	compacted := make([]string, 0, len(values))
+	for _, value := range values {
+		if trimmed := strings.TrimSpace(value); trimmed != "" {
+			compacted = append(compacted, trimmed)
+		}
+	}
+
+	return compacted
+}
+
+// ValidateLLMServer checks the multi-gateway lists line up. KEYS and MODELS may be
+// shorter than URLS because the last entry is reused, but a longer list has no
+// position to belong to and is a configuration mistake.
+func (c *Config) ValidateLLMServer() error {
+	urls := c.LLMServerURLsList()
+	if len(urls) == 0 {
+		return nil
+	}
+	if keys := c.LLMServerKeysList(); len(keys) > len(urls) {
+		return fmt.Errorf(
+			"LLM_SERVER_KEYS has %d entries but LLM_SERVER_URLS has %d", len(keys), len(urls),
+		)
+	}
+	if models := c.LLMServerModelsList(); len(models) > len(urls) {
+		return fmt.Errorf(
+			"LLM_SERVER_MODELS has %d entries but LLM_SERVER_URLS has %d", len(models), len(urls),
+		)
+	}
+
+	return nil
+}
+
 // GetSecretPatterns returns a list of patterns for all secrets in the config
 func (c *Config) GetSecretPatterns() []patterns.Pattern {
 	var result []patterns.Pattern
@@ -530,6 +585,14 @@ func (c *Config) GetSecretPatterns() []patterns.Pattern {
 		{c.ProxyURL, "Proxy URL"},
 		{c.LangfusePublicKey, "Langfuse Public Key"},
 		{c.LangfuseSecretKey, "Langfuse Secret Key"},
+	}
+
+	// Every gateway key is a secret, not only the single-endpoint one.
+	for _, key := range c.LLMServerKeysList() {
+		secrets = append(secrets, struct {
+			value string
+			name  string
+		}{key, "LLM Server Key"})
 	}
 
 	for _, s := range secrets {

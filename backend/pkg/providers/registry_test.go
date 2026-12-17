@@ -387,8 +387,9 @@ func TestRegistry_DoorPackagesUseTheSharedPlumbing(t *testing.T) {
 	t.Run("every call method reaches the shared generate wrapper", func(t *testing.T) {
 		checked := 0
 		for _, source := range sources {
-			// The provider package holds the wrapper itself, and its failover only delegates.
-			if source.pkg == "provider" {
+			// The provider package holds the wrapper itself; provider and
+			// multigateway both only delegate to the inner doors that call it.
+			if source.pkg == "provider" || source.pkg == "multigateway" {
 				continue
 			}
 			found, missing := adaptiveCallPaths(source.files)

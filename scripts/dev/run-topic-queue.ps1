@@ -1,6 +1,7 @@
 param(
-    [int]$MaxConcurrency = 3,
-    [int]$PollSeconds = 30
+    [int]$MaxConcurrency = 2,
+    [int]$PollSeconds = 30,
+    [int]$MaxAttempts = 3
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,7 +13,7 @@ $summaryPath = Join-Path $repo 'crawl-queue-summary.json'
 
 function Log($m) { "[$(Get-Date -Format 'HH:mm:ss')] $m" | Out-File $log -Append -Encoding utf8 }
 
-"queue start (max=$MaxConcurrency)" | Out-File $log -Encoding utf8
+"queue start (max=$MaxConcurrency attempts=$MaxAttempts)" | Out-File $log -Encoding utf8
 
 $topics = @()
 foreach ($f in 'topics.json', 'topics2.json') {
@@ -27,23 +28,28 @@ Log "login=$lc"
 if ($lc -ne '200') { exit 1 }
 
 $queue = [System.Collections.Queue]::new()
-foreach ($t in $topics) { $queue.Enqueue($t) }
+foreach ($t in $topics) { $queue.Enqueue([pscustomobject]@{ topic = $t; attempt = 1 }) }
 $active = @{}
-$created = @()
+$attempts = @{}
+$best = @{}
+
+function Create-Flow($t) {
+    $input = "$($t.goal) 种子站点（每个站点单独采集）：$($t.seeds -join ' 、 ')"
+    $payload = @{ input = $input; provider = 'custom' } | ConvertTo-Json -Compress
+    $file = Join-Path $repo ("scripts\dev\.q-" + $t.name + ".json")
+    [IO.File]::WriteAllText($file, $payload, $utf8)
+    $resp = curl.exe -sk --max-time 60 -X POST "$base/api/v1/flows/" -H 'Content-Type: application/json' -b $jar -c $jar --data-binary "@$file" 2>$null
+    try { return ($resp | ConvertFrom-Json).data.id } catch { return $null }
+}
 
 while ($queue.Count -gt 0 -or $active.Count -gt 0) {
     while ($active.Count -lt $MaxConcurrency -and $queue.Count -gt 0) {
-        $t = $queue.Dequeue()
-        $input = "$($t.goal) 种子站点（每个站点单独采集）：$($t.seeds -join ' 、 ')"
-        $payload = @{ input = $input; provider = 'custom' } | ConvertTo-Json -Compress
-        $file = Join-Path $repo ("scripts\dev\.q-" + $t.name + ".json")
-        [IO.File]::WriteAllText($file, $payload, $utf8)
-        $resp = curl.exe -sk --max-time 60 -X POST "$base/api/v1/flows/" -H 'Content-Type: application/json' -b $jar -c $jar --data-binary "@$file" 2>$null
-        try { $id = ($resp | ConvertFrom-Json).data.id } catch { $id = $null }
-        Log "start $($t.name) => flow=$id"
+        $item = $queue.Dequeue()
+        $id = Create-Flow $item.topic
+        Log "start $($item.topic.name) attempt=$($item.attempt) => flow=$id"
         if ($id) {
-            $active[$t.name] = [pscustomobject]@{ id = $id; topic = $t }
-            $created += [pscustomobject]@{ name = $t.name; id = $id }
+            $active[$item.topic.name] = [pscustomobject]@{ id = $id; topic = $item.topic; attempt = $item.attempt }
+            $attempts[$item.topic.name] = $item.attempt
         }
         Start-Sleep -Seconds 3
     }
@@ -54,42 +60,46 @@ while ($queue.Count -gt 0 -or $active.Count -gt 0) {
         $id = $active[$name].id
         $st = curl.exe -sk --max-time 20 -b $jar -c $jar "$base/api/v1/flows/$id" 2>$null | ConvertFrom-Json
         $status = $st.data.status
-        Log "poll $name=$id -> $status"
-        if ($status -in @('waiting', 'finished', 'failed')) { $active.Remove($name) }
+        if ($status -in @('waiting', 'finished', 'failed')) {
+            Log "settled $name=$id -> $status"
+            if ($status -eq 'failed' -and $active[$name].attempt -lt $MaxAttempts) {
+                Log "requeue $name after $status (attempt $($active[$name].attempt + 1))"
+                $queue.Enqueue([pscustomobject]@{ topic = $active[$name].topic; attempt = ($active[$name].attempt + 1) })
+            } else {
+                $bid = $best[$name]
+                if (-not $bid -or $status -ne 'failed') { $best[$name] = $id }
+            }
+            $active.Remove($name)
+        }
     }
 }
 
-# summary: per flow, status, crawl/collect counts, top keywords
+# summary: per topic, the best flow, its counts and top keywords
 $summary = @()
-foreach ($c in $created) {
-    $meta = docker exec crawlui-pg psql -U postgres -d crawlagidb -tAc "select status||'|'||(select count(*) from toolcalls where flow_id=$($c.id) and name='crawl')||'|'||(select count(*) from toolcalls where flow_id=$($c.id) and name='collect_result') from flows where id=$($c.id)" 2>&1
+foreach ($t in $topics) {
+    $id = $best[$t.name]
+    if (-not $id) { $summary += [pscustomobject]@{ name = $t.name; flow = $null; status = 'failed' }; continue }
+    $meta = docker exec crawlui-pg psql -U postgres -d crawlagidb -tAc "select status||'|'||(select count(*) from toolcalls where flow_id=$id and name='crawl')||'|'||(select count(*) from toolcalls where flow_id=$id and name='browser')||'|'||(select count(*) from toolcalls where flow_id=$id and name='collect_result')||'|'||(select count(*) from toolcalls where flow_id=$id and name='report_result') from flows where id=$id" 2>&1
     $parts = ($meta -join '').Trim() -split '\|'
-    $argsRows = docker exec crawlui-pg psql -U postgres -d crawlagidb -tAc "select args::text from toolcalls where flow_id=$($c.id) and name='collect_result' order by id" 2>&1
+    $argsRows = docker exec crawlui-pg psql -U postgres -d crawlagidb -tAc "select args::text from toolcalls where flow_id=$id and name='collect_result' order by id" 2>&1
     $terms = @{}
     foreach ($line in $argsRows) {
         if (-not $line) { continue }
-        try {
-            $p = $line | ConvertFrom-Json
-            foreach ($sig in @($p.hot_signals)) {
-                if (-not $sig) { continue }
-                $term = [string]$sig.term
-                if (-not $term) { continue }
-                $w = [double]$sig.weight
-                if (-not $terms.ContainsKey($term) -or $terms[$term] -lt $w) { $terms[$term] = $w }
-            }
-            foreach ($k in @($p.keywords)) {
-                if ($k -and -not $terms.ContainsKey([string]$k)) { $terms[[string]$k] = 0.0 }
-            }
-        } catch { }
+        try { $p = $line | ConvertFrom-Json } catch { continue }
+        foreach ($sig in @($p.hot_signals)) {
+            if (-not $sig -or -not $sig.term) { continue }
+            $term = [string]$sig.term; $w = [double]$sig.weight
+            if (-not $terms.ContainsKey($term) -or $terms[$term] -lt $w) { $terms[$term] = $w }
+        }
+        foreach ($k in @($p.keywords)) { if ($k -and -not $terms.ContainsKey([string]$k)) { $terms[[string]$k] = 0.0 } }
     }
-    $top = $terms.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 12 |
-        ForEach-Object { [pscustomobject]@{ term = $_.Key; weight = $_.Value } }
+    $top = $terms.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 12 | ForEach-Object { [pscustomobject]@{ term = $_.Key; weight = $_.Value } }
     $summary += [pscustomobject]@{
-        name = $c.name; flow = $c.id; status = $parts[0]
-        crawls = [int]$parts[1]; collect_results = [int]$parts[2]
+        name = $t.name; flow = $id; status = $parts[0]
+        crawls = [int]$parts[1]; browsers = [int]$parts[2]; collect_results = [int]$parts[3]; reports = [int]$parts[4]
         keywords = $terms.Count; top = @($top)
     }
-    Log ("done {0} flow={1} status={2} crawls={3} collects={4} keywords={5}" -f $c.name, $c.id, $parts[0], $parts[1], $parts[2], $terms.Count)
+    Log ("done {0} flow={1} {2} crawls={3} browser={4} collects={5} reports={6} keywords={7}" -f $t.name, $id, $parts[0], $parts[1], $parts[2], $parts[3], $parts[4], $terms.Count)
 }
 
 $summary | ConvertTo-Json -Depth 5 | Out-File $summaryPath -Encoding utf8

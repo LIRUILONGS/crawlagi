@@ -11,6 +11,7 @@ import (
 	"crawlagi/pkg/providers/kimi"
 	"crawlagi/pkg/providers/minimax"
 	"crawlagi/pkg/providers/mistral"
+	"crawlagi/pkg/providers/multigateway"
 	"crawlagi/pkg/providers/ollama"
 	"crawlagi/pkg/providers/openai"
 	"crawlagi/pkg/providers/pconfig"
@@ -94,16 +95,19 @@ var providerRegistry = []registryEntry{
 		Type: provider.ProviderCustom,
 		Name: provider.DefaultProviderNameCustom,
 		Enabled: func(c *config.Config) bool {
-			return c.LLMServerURL != "" && c.LLMServerKey != "" && (c.LLMServerModel != "" || c.LLMServerConfig != "")
+			if len(c.LLMServerURLsList()) > 0 {
+				hasKey := len(c.LLMServerKeysList()) > 0 || c.LLMServerKey != ""
+				hasModel := len(c.LLMServerModelsList()) > 0 ||
+					c.LLMServerModel != "" || c.LLMServerConfig != ""
+
+				return hasKey && hasModel
+			}
+
+			return c.LLMServerURL != "" && c.LLMServerKey != "" &&
+				(c.LLMServerModel != "" || c.LLMServerConfig != "")
 		},
-		NewConfig: custom.DefaultProviderConfig,
-		New: func(
-			cfg *config.Config,
-			name provider.ProviderName,
-			pc *pconfig.ProviderConfig,
-		) (provider.Provider, error) {
-			return custom.New(cfg, name, pc, EnrichCatalogCapabilities)
-		},
+		NewConfig:   custom.DefaultProviderConfig,
+		New:         newCustomProvider,
 		BuildConfig: custom.BuildProviderConfig,
 	},
 	{
@@ -171,6 +175,39 @@ func entryForType(t provider.ProviderType) (registryEntry, bool) {
 		}
 	}
 	return registryEntry{}, false
+}
+
+// customEndpoints assembles the priority-ordered gateways from the environment.
+// An empty LLM_SERVER_URLS collapses to the single-URL form so a deployment that
+// only sets the legacy variables keeps exactly one endpoint.
+func customEndpoints(cfg *config.Config) []multigateway.Endpoint {
+	return multigateway.EndpointsFromLists(
+		cfg.LLMServerURLsList(),
+		cfg.LLMServerKeysList(),
+		cfg.LLMServerModelsList(),
+		cfg.LLMServerURL,
+		cfg.LLMServerKey,
+		cfg.LLMServerModel,
+	)
+}
+
+func newCustomProvider(
+	cfg *config.Config,
+	name provider.ProviderName,
+	pc *pconfig.ProviderConfig,
+) (provider.Provider, error) {
+	return multigateway.New(customEndpoints(cfg), multigateway.WithProviderFactory(
+		func(endpoint multigateway.Endpoint) (provider.Provider, error) {
+			// The custom door reads the endpoint from the config, so each inner
+			// provider gets a copy with its own URL, key and model substituted.
+			endpointCfg := *cfg
+			endpointCfg.LLMServerURL = endpoint.URL
+			endpointCfg.LLMServerKey = endpoint.Key
+			endpointCfg.LLMServerModel = endpoint.Model
+
+			return custom.New(&endpointCfg, name, pc, EnrichCatalogCapabilities)
+		},
+	))
 }
 
 // EnabledDefaultProviderTypes reports the built-in (environment-configured)

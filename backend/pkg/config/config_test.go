@@ -134,6 +134,7 @@ func clearConfigEnv(t *testing.T) {
 		"SUMMARIZER_LAST_SEC_BYTES", "SUMMARIZER_MAX_BP_BYTES",
 		"SUMMARIZER_MAX_QA_SECTIONS", "SUMMARIZER_MAX_QA_BYTES", "SUMMARIZER_KEEP_QA_SECTIONS",
 		"LLM_SERVER_URL", "LLM_SERVER_KEY", "LLM_SERVER_MODEL", "LLM_SERVER_PROVIDER",
+		"LLM_SERVER_URLS", "LLM_SERVER_KEYS", "LLM_SERVER_MODELS",
 		"LLM_SERVER_CONFIG_PATH", "LLM_SERVER_PRESERVE_REASONING",
 		"OLLAMA_SERVER_URL", "OLLAMA_SERVER_API_KEY", "OLLAMA_SERVER_MODEL",
 		"OLLAMA_SERVER_CONFIG_PATH", "OLLAMA_SERVER_PULL_MODELS_TIMEOUT",
@@ -449,4 +450,34 @@ func TestConfig_EveryVariableReachesTheContainer(t *testing.T) {
 			)
 		}
 	}
+}
+
+func TestConfig_LLMServerLists_ReadTheCommaSeparatedEnvironment(t *testing.T) {
+	clearConfigEnv(t)
+	t.Chdir(t.TempDir())
+
+	t.Setenv("LLM_SERVER_URLS", "http://gw1:8904/v1, http://gw2:8904/v1")
+	t.Setenv("LLM_SERVER_KEYS", "sk-a")
+	t.Setenv("LLM_SERVER_MODELS", "deepseek-v4-flash")
+
+	cfg, err := NewConfig()
+	require.NoError(t, err)
+
+	assert.Equal(t, []string{"http://gw1:8904/v1", "http://gw2:8904/v1"}, cfg.LLMServerURLsList(),
+		"each entry is trimmed")
+	assert.Equal(t, []string{"sk-a"}, cfg.LLMServerKeysList())
+	assert.Equal(t, []string{"deepseek-v4-flash"}, cfg.LLMServerModelsList())
+	assert.NoError(t, cfg.ValidateLLMServer(), "a shorter KEYS list is valid and reuses its last entry")
+}
+
+func TestConfig_LLMServerLists_RejectALongerListThanTheURLs(t *testing.T) {
+	t.Parallel()
+
+	tooManyKeys := &Config{LLMServerURLs: []string{"http://gw1"}, LLMServerKeys: []string{"a", "b"}}
+	assert.Error(t, tooManyKeys.ValidateLLMServer())
+
+	tooManyModels := &Config{LLMServerURLs: []string{"http://gw1"}, LLMServerModels: []string{"m1", "m2"}}
+	assert.Error(t, tooManyModels.ValidateLLMServer())
+
+	assert.NoError(t, (&Config{}).ValidateLLMServer(), "the single-URL form has nothing to validate")
 }
