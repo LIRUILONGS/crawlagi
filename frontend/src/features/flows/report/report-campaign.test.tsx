@@ -63,8 +63,20 @@ describe('CampaignReport', () => {
 
         expect(screen.queryByText('Nothing to report yet')).not.toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'Summary' })).toBeInTheDocument();
-        expect(screen.getByRole('heading', { name: 'Coverage' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Coverage (computed)' })).toBeInTheDocument();
         expect(screen.getByText('No keywords collected yet.')).toBeInTheDocument();
         expect(screen.getByText('No evidence was captured for this campaign.')).toBeInTheDocument();
+    });
+
+    it('shows the reporter narrative before the computed tables', () => {
+        renderReport({ toolCalls: [crawlCall('1', ['https://example.com/'])] });
+
+        const report = screen.getByRole('heading', { name: 'Report' });
+        const coverage = screen.getByRole('heading', { name: 'Coverage (computed)' });
+        const keywords = screen.getByRole('heading', { name: 'Keywords (computed)' });
+
+        expect(report.compareDocumentPosition(coverage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(coverage.compareDocumentPosition(keywords) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getByText(/Raw content/)).toBeInTheDocument();
     });
 });

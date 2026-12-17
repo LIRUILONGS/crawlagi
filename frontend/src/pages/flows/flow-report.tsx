@@ -4,6 +4,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 
 import Logo from '@/components/icons/logo';
 import CampaignReport from '@/features/flows/report/report-campaign';
+import { taskResultsMarkdown } from '@/features/flows/report/report-content';
 import { FlowDocument } from '@/graphql/types';
 import { Log } from '@/lib/log';
 import { generateFileName, generatePDFFromMarkdown, generateReport } from '@/lib/report';
@@ -39,10 +40,12 @@ function FlowReport() {
 
     const toolCalls = useMemo(() => data?.toolCallLogs ?? [], [data?.toolCallLogs]);
 
-    const reportContent = useMemo(
+    const generatedReport = useMemo(
         () => (dataReady ? generateReport(data.tasks || [], data.flow!) : ''),
         [dataReady, data],
     );
+
+    const reportContent = useMemo(() => (dataReady ? taskResultsMarkdown(data.tasks ?? []) : ''), [dataReady, data]);
 
     useEffect(() => {
         pdfTriggered.current = false;
@@ -58,7 +61,7 @@ function FlowReport() {
         // The generator appends the extension itself.
         const fileName = generateFileName(data.flow);
 
-        generatePDFFromMarkdown(reportContent, fileName)
+        generatePDFFromMarkdown(generatedReport, fileName)
             .then(() => {
                 if (silent) {
                     setTimeout(() => window.close(), 1000);
@@ -71,7 +74,7 @@ function FlowReport() {
                 setPdfError('Failed to generate PDF');
                 setPdfPhase('error');
             });
-    }, [dataReady, download, silent, reportContent, data]);
+    }, [dataReady, download, silent, generatedReport, data]);
 
     let state: ReportState;
     let errorMessage: null | string = null;

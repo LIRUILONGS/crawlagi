@@ -98,6 +98,7 @@ function CampaignReport({ flow, reportContent, screenshots, tasks, toolCalls }: 
                         status={flow.status}
                         toolCalls={toolCalls}
                     />
+                    <ReportRaw content={reportContent} />
                     <ReportCoverage toolCalls={toolCalls} />
                     <ReportKeywords toolCalls={toolCalls} />
                     <ReportEvidence
@@ -105,7 +106,6 @@ function CampaignReport({ flow, reportContent, screenshots, tasks, toolCalls }: 
                         payloads={evidencePayloads}
                         screenshots={screenshots}
                     />
-                    <ReportRaw content={reportContent} />
                 </>
             )}
         </div>

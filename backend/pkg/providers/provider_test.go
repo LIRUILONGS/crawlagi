@@ -6,6 +6,7 @@ import (
 	"sync"
 	"testing"
 
+	"crawlagi/pkg/database"
 	"crawlagi/pkg/providers/provider"
 	"crawlagi/pkg/providers/tester/mock"
 	"crawlagi/pkg/templates"
@@ -24,6 +25,19 @@ type providerTemplateStub struct {
 
 func (p *providerTemplateStub) GetToolCallIDTemplate(context.Context, templates.Prompter) (string, error) {
 	return p.template, p.err
+}
+
+func TestProvider_BuildReporterContext_CarriesTheReportCharacterBudget(t *testing.T) {
+	context := buildReporterContext(database.Task{}, nil, nil, nil, "English", "")
+	system := context["system"]
+
+	assert.Equal(t, 16000, system["N"])
+	assert.Equal(t, reportCharacterBudget, system["N"])
+
+	rendered, err := templates.NewDefaultPrompter().RenderTemplate(templates.PromptTypeReporter, system)
+	require.NoError(t, err)
+	assert.Contains(t, rendered, "16000 characters")
+	assert.NotContains(t, rendered, "4000")
 }
 
 func TestProvider_SetProvider_SwitchesOnlyWhenTheNameOrConfigurationChanges(t *testing.T) {

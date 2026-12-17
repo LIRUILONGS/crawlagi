@@ -30,7 +30,7 @@ function ReportCoverage({ toolCalls }: ReportCoverageProps) {
                 className="mb-3 text-lg font-semibold tracking-tight"
                 id="report-coverage-heading"
             >
-                Coverage
+                Coverage (computed)
             </h2>
             {rows.length === 0 ? (
                 <p className="text-muted-foreground text-sm">No crawl calls yet.</p>
@@ -66,7 +66,9 @@ function ReportCoverage({ toolCalls }: ReportCoverageProps) {
                                                     variant="secondary"
                                                 >
                                                     {reason}
-                                                    <span className="text-secondary-foreground tabular-nums">×{count}</span>
+                                                    <span className="text-secondary-foreground tabular-nums">
+                                                        ×{count}
+                                                    </span>
                                                 </Badge>
                                             ))}
                                         </div>

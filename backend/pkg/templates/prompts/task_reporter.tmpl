@@ -1,5 +1,11 @@
 <task_report_context>
-  <instruction>Write the campaign report for this collection task from the recorded evidence. State only what this task established, back each claim with the URL or hash that carries it, and name what remains for later tasks rather than inventing it. Every figure comes from a recorded result; a number no result carries is "unknown", never estimated. Never call a term rising without dated pages inside this task's window. If nothing was collected, say so in two sentences and stop.</instruction>
+  <instruction>Write the campaign report for this collection task from the recorded evidence, within the 16000-character (16 KB) budget the system instructions give you. The budget is a ceiling, not a target: never pad, and never omit a recorded finding to make the report shorter.
+
+State only what this task established, and for each finding give the evidence that carries it: the URL, or the content hash when the payload recorded one, and the screenshot or artefact path when the payload has one. Every figure comes from a recorded result; a number no result carries is "unknown", never estimated. Never call a term rising without dated pages inside this task's window.
+
+Where the evidence leaves a hole, state what the next subtask should do to close it: the concrete URL, section or query to fetch and the check it must pass. Do not invent a next step the evidence does not imply, and do not add padding or a restatement of the brief.
+
+The computed GROUND TRUTH block is authoritative: copy its collected, skipped and keyword counts, its per-URL rows and its skip reasons; do not recompute them. If nothing was collected, say so in two sentences and stop.</instruction>
 
   <user_task>
     <input>{{.Task.Input}}</input>

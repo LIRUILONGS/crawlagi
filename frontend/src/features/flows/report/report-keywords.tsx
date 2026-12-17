@@ -27,7 +27,7 @@ function ReportKeywords({ toolCalls }: ReportKeywordsProps) {
                 className="mb-3 text-lg font-semibold tracking-tight"
                 id="report-keywords-heading"
             >
-                Keywords
+                Keywords (computed)
             </h2>
             {rows.length === 0 ? (
                 <p className="text-muted-foreground text-sm">No keywords collected yet.</p>

@@ -138,6 +138,16 @@ func TestTemplates_GetDefaultPrompts_PromptsCarryTheirKeyPhrases(t *testing.T) {
 			forbidden: []string{"XSStrike", "xsstrike"},
 		},
 		{
+			name:       "the campaign report's required depth",
+			promptType: templates.PromptTypeReporter,
+			template:   defaultPrompts.AgentsPrompts.Reporter.System.Template,
+			phrases: []string{
+				"every distinct term", "GROUND TRUTH", "authoritative", "not recomputed",
+				"## Scope", "## Coverage", "## Keywords", "## Source mix", "## Caveats", "## Gaps", "## Evidence index",
+				"official-only evidence", "image-only benchmark pages", "JS shells", "byte truncation",
+			},
+		},
+		{
 			name:       "the task assignment wrapper",
 			promptType: templates.PromptTypeTaskAssignmentWrapper,
 			template:   defaultPrompts.ToolsPrompts.TaskAssignmentWrapper.Template,

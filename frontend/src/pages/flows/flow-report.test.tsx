@@ -1,11 +1,15 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StatusType } from '@/graphql/types';
+import { generatePDFFromMarkdown } from '@/lib/report';
 
 const queryResult = vi.hoisted(() => ({
     current: { data: undefined, error: undefined, loading: false } as Record<string, unknown>,
+}));
+
+const route = vi.hoisted(() => ({
+    search: new URLSearchParams(),
 }));
 
 vi.mock('@apollo/client/react', () => ({
@@ -15,7 +19,7 @@ vi.mock('@apollo/client/react', () => ({
 
 vi.mock('react-router-dom', () => ({
     useParams: () => ({ flowId: '42' }),
-    useSearchParams: () => [new URLSearchParams()],
+    useSearchParams: () => [route.search],
 }));
 
 vi.mock('@/components/shared/markdown', () => ({
@@ -41,6 +45,11 @@ const flow = {
     userId: 'u1',
 };
 
+beforeEach(() => {
+    route.search = new URLSearchParams();
+    vi.mocked(generatePDFFromMarkdown).mockClear();
+});
+
 describe('FlowReport load states', () => {
     it('describes the report as a collection report while it loads', () => {
         queryResult.current = { data: undefined, error: undefined, loading: true };
@@ -52,10 +61,13 @@ describe('FlowReport load states', () => {
     });
 
     it('renders the structured report when a partial error arrives alongside a usable flow', async () => {
-        const user = userEvent.setup({ delay: null });
-
         queryResult.current = {
-            data: { flow, screenshots: null, tasks: [{ id: '1' }], toolCallLogs: null },
+            data: {
+                flow,
+                screenshots: null,
+                tasks: [{ id: '1', input: 'Operator input noise', result: '## Scope\n\nWritten by the reporter.' }],
+                toolCallLogs: null,
+            },
             error: new Error('failed to fetch tool logs'),
             loading: false,
         };
@@ -65,10 +77,30 @@ describe('FlowReport load states', () => {
         expect(screen.queryByText('Failed to load flow data')).not.toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'Campaign report' })).toBeInTheDocument();
         expect(screen.getByText('Recon')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Report' })).toBeInTheDocument();
+        expect(await screen.findByTestId('probe-markdown')).toHaveTextContent('Written by the reporter.');
+        expect(screen.queryByText(/Operator input noise/)).not.toBeInTheDocument();
+        expect(screen.queryByText('Recon: 1 tasks')).not.toBeInTheDocument();
+    });
 
-        await user.click(screen.getByRole('button', { name: 'Raw report' }));
+    it('sends the full generated report to the PDF generator when a download is requested', async () => {
+        route.search = new URLSearchParams('download=1');
+        queryResult.current = {
+            data: {
+                flow,
+                screenshots: null,
+                tasks: [{ id: '1', input: 'Operator input', result: '## Scope\n\nWritten by the reporter.' }],
+                toolCallLogs: [],
+            },
+            error: undefined,
+            loading: false,
+        };
 
-        expect(await screen.findByTestId('probe-markdown')).toHaveTextContent('Recon: 1 tasks');
+        render(<FlowReport />);
+
+        await waitFor(() => {
+            expect(generatePDFFromMarkdown).toHaveBeenCalledWith('Recon: 1 tasks', 'report');
+        });
     });
 
     it('shows the single explanatory state for a campaign with nothing at all', () => {

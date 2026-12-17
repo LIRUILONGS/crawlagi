@@ -35,6 +35,10 @@ const ToolPlaceholder = "Execute operations via function invocation - textual re
 
 const TasksNumberLimit = 15
 
+// The prompt, not the transport, is the report's ceiling; 16 KB leaves room for
+// the full recorded term list and the evidence behind the leading claims.
+const reportCharacterBudget = 16000
+
 const (
 	msgGeneratorSizeLimit = 150 * 1024 // 150 KB
 	msgRefinerSizeLimit   = 100 * 1024 // 100 KB
@@ -540,6 +544,32 @@ func (fp *flowProvider) RefineSubtasks(ctx context.Context, taskID int64) ([]too
 	return subtasks, nil
 }
 
+func buildReporterContext(
+	task database.Task,
+	tasks []database.Task,
+	completed, planned []database.Subtask,
+	language, userFiles string,
+) map[string]map[string]any {
+	return map[string]map[string]any{
+		"user": {
+			"Task":              task,
+			"Tasks":             tasks,
+			"CompletedSubtasks": completed,
+			"PlannedSubtasks":   planned,
+		},
+		"system": {
+			"ReportResultToolName":    tools.ReportResultToolName,
+			"SummarizationToolName":   cast.SummarizationToolName,
+			"SummarizedContentPrefix": strings.ReplaceAll(csum.SummarizedContentPrefix, "\n", "\\n"),
+			"Cwd":                     docker.WorkFolderPathInContainer,
+			"Lang":                    language,
+			"N":                       reportCharacterBudget,
+			"ToolPlaceholder":         ToolPlaceholder,
+			"UserFiles":               userFiles,
+		},
+	}
+}
+
 func (fp *flowProvider) GetTaskResult(ctx context.Context, taskID int64) (*tools.TaskResult, error) {
 	ctx, span := obs.Observer.NewSpan(ctx, obs.SpanKindInternal, "providers.flowProvider.GetTaskResult")
 	defer span.End()
@@ -553,24 +583,10 @@ func (fp *flowProvider) GetTaskResult(ctx context.Context, taskID int64) (*tools
 	}
 
 	subtasksInfo := fp.getSubtasksInfo(taskID, tasksInfo.Subtasks)
-	reporterContext := map[string]map[string]any{
-		"user": {
-			"Task":              tasksInfo.Task,
-			"Tasks":             tasksInfo.Tasks,
-			"CompletedSubtasks": subtasksInfo.Completed,
-			"PlannedSubtasks":   subtasksInfo.Planned,
-		},
-		"system": {
-			"ReportResultToolName":    tools.ReportResultToolName,
-			"SummarizationToolName":   cast.SummarizationToolName,
-			"SummarizedContentPrefix": strings.ReplaceAll(csum.SummarizedContentPrefix, "\n", "\\n"),
-			"Cwd":                     docker.WorkFolderPathInContainer,
-			"Lang":                    fp.language,
-			"N":                       4000,
-			"ToolPlaceholder":         ToolPlaceholder,
-			"UserFiles":               fp.userFilesListing(),
-		},
-	}
+	reporterContext := buildReporterContext(
+		tasksInfo.Task, tasksInfo.Tasks, subtasksInfo.Completed, subtasksInfo.Planned,
+		fp.language, fp.userFilesListing(),
+	)
 
 	ctx, observation := obs.Observer.NewObservation(ctx)
 	reporterEvaluator := observation.Evaluator(

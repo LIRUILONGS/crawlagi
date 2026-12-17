@@ -1,5 +1,4 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/components/shared/markdown', () => ({
@@ -9,15 +8,25 @@ vi.mock('@/components/shared/markdown', () => ({
 import ReportRaw from './report-raw';
 
 describe('ReportRaw', () => {
-    it('reveals the raw markdown only after the toggle is opened', async () => {
-        const user = userEvent.setup({ delay: null });
-
+    it('shows the reporter markdown immediately, without a toggle to open', () => {
         render(<ReportRaw content={'## Collected pages\n\nBody paragraph from the reporter.'} />);
 
-        expect(screen.queryByText(/Body paragraph from the reporter/)).not.toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Report' })).toBeInTheDocument();
+        expect(screen.getByText(/Body paragraph from the reporter/)).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Raw report' })).not.toBeInTheDocument();
+    });
 
-        await user.click(screen.getByRole('button', { name: 'Raw report' }));
+    it('drops the backend-appended computed coverage section from the narrative', () => {
+        render(
+            <ReportRaw
+                content={
+                    '## Scope\n\nScope paragraph.\n\n## Coverage (computed)\n\nDuplicate computed table.\n\n## Gaps\n\nGap paragraph.'
+                }
+            />,
+        );
 
-        expect(await screen.findByText(/Body paragraph from the reporter/)).toBeInTheDocument();
+        expect(screen.getByText(/Scope paragraph/)).toBeInTheDocument();
+        expect(screen.getByText(/Gap paragraph/)).toBeInTheDocument();
+        expect(screen.queryByText(/Duplicate computed table/)).not.toBeInTheDocument();
     });
 });

@@ -323,8 +323,12 @@ var promptHealthRequiredSections = map[templates.PromptType][]promptHealthSectio
 	},
 	templates.PromptTypeReporter: {
 		{"scope", regexp.MustCompile(`(?i)##\s+scope\b`)},
+		{"coverage", regexp.MustCompile(`(?i)##\s+coverage\b`)},
 		{"keywords", regexp.MustCompile(`(?i)##\s+keywords\b`)},
+		{"source mix", regexp.MustCompile(`(?i)##\s+source\s+mix\b`)},
+		{"caveats", regexp.MustCompile(`(?i)##\s+caveats\b`)},
 		{"gaps", regexp.MustCompile(`(?i)##\s+gaps\b`)},
+		{"evidence index", regexp.MustCompile(`(?i)##\s+evidence\s+index\b`)},
 	},
 	templates.PromptTypeGenerator: {
 		{"subtasks", regexp.MustCompile(`(?im)^#{2,}[^\n]*\bsubtask requirements\b`)},
@@ -337,6 +341,28 @@ func promptHealthSectionViolations(name, content string) []string {
 		if !section.re.MatchString(content) {
 			violations = append(violations,
 				fmt.Sprintf("%s is missing required section %q (regex %s)", name, section.label, section.re.String()))
+		}
+	}
+	return violations
+}
+
+// promptHealthRequiredPhrases pins the depth instructions that make the report
+// useful beyond its section headings. A phrase is deliberately literal here so
+// deleting the requirement is a test failure, not a silent quality regression.
+var promptHealthRequiredPhrases = map[templates.PromptType][]string{
+	templates.PromptTypeReporter: {
+		"every distinct term",
+		"GROUND TRUTH",
+		"authoritative",
+		"not recomputed",
+	},
+}
+
+func promptHealthPhraseViolations(name, content string) []string {
+	var violations []string
+	for _, phrase := range promptHealthRequiredPhrases[promptHealthTypeOf(name)] {
+		if !strings.Contains(content, phrase) {
+			violations = append(violations, fmt.Sprintf("%s is missing required phrase %q", name, phrase))
 		}
 	}
 	return violations
@@ -443,6 +469,17 @@ func TestPromptHealth_SizeWithinCeiling(t *testing.T) {
 	}
 }
 
+func TestPromptHealth_RequiredPhrasesPresent(t *testing.T) {
+	for _, file := range promptHealthFiles(t) {
+		file := file
+		t.Run(string(file.promptType), func(t *testing.T) {
+			for _, violation := range promptHealthPhraseViolations(file.name, file.content) {
+				t.Error(violation)
+			}
+		})
+	}
+}
+
 func TestPromptHealth_PlaceholderHygiene(t *testing.T) {
 	for _, file := range promptHealthFiles(t) {
 		file := file
@@ -542,6 +579,18 @@ func TestPromptHealth_CheckersDetectPlantedViolations(t *testing.T) {
 		content := strings.Repeat("x", promptHealthCrawlerCeiling+1)
 		if violation := promptHealthSizeViolation("crawler.tmpl", content); violation == "" {
 			t.Fatalf("oversize crawler not caught")
+		}
+	})
+
+	t.Run("a reporter prompt without the every-distinct-term clause", func(t *testing.T) {
+		prompts, err := templates.LoadDefaultPromptsMap()
+		if err != nil {
+			t.Fatalf("load default prompts: %v", err)
+		}
+		planted := strings.Replace(prompts[templates.PromptTypeReporter], "every distinct term", "", 1)
+		violations := promptHealthPhraseViolations("reporter.tmpl", planted)
+		if !promptHealthAnyContains(violations, `"every distinct term"`) {
+			t.Fatalf("the missing every-distinct-term clause was not caught: %v", violations)
 		}
 	})
 
