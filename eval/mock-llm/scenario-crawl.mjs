@@ -19,13 +19,13 @@ const SANDBOX_IMAGE = process.env.EVAL_SANDBOX_IMAGE || 'crawlagi/toolbox:latest
 
 const juiceCollect = {
     content_hash: 'sha256:1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a',
-    evidence: [],
+    evidence: ['screenshots/eval-juice/juice-hero.png'],
     excerpt:
         'OWASP Juice Shop is an intentionally insecure web application for security training, with a JavaScript-rendered storefront and a catalogue of challenges.',
     hot_signals: [
-        { source: 'title', term: 'juice shop', weight: 0.9 },
-        { source: 'title', term: 'owasp', weight: 0.8 },
-        { source: 'navigation', term: 'application security', weight: 0.6 },
+        { source: 'title', source_url: 'http://juice:3000/', term: 'juice shop', weight: 0.9 },
+        { source: 'title', source_url: 'http://juice:3000/', term: 'owasp', weight: 0.8 },
+        { source: 'navigation', source_url: 'http://juice:3000/', term: 'application security', weight: 0.6 },
     ],
     keywords: ['juice shop', 'owasp', 'application security', 'web security'],
     language: 'en',
@@ -62,13 +62,13 @@ const dvwaCollect = {
 
 const fixtureCollect = {
     content_hash: 'sha256:2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b',
-    evidence: [],
+    evidence: ['screenshots/eval-fixture/fixture-index.png'],
     excerpt:
         'A merchant ledger is only useful when every entry reaches a settlement window; the settlement window proves the money moved.',
     hot_signals: [
-        { source: 'title', term: 'ledger', weight: 0.9 },
-        { source: 'title', term: 'settlement', weight: 0.9 },
-        { source: 'body x4', term: 'reconciliation', weight: 0.5 },
+        { source: 'title', source_url: 'http://fixture/', term: 'ledger', weight: 0.9 },
+        { source: 'title', source_url: 'http://fixture/', term: 'settlement', weight: 0.9 },
+        { source: 'body x4', source_url: 'http://fixture/', term: 'reconciliation', weight: 0.5 },
     ],
     keywords: ['ledger', 'settlement', 'reconciliation', 'merchant'],
     language: 'en',
