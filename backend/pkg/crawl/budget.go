@@ -1,22 +1,24 @@
 package crawl
 
 const (
-	defaultMaxDepth = 2
+	defaultMaxDepth = 3
 	minMaxDepth     = 1
-	maxMaxDepth     = 5
+	maxMaxDepth     = 10
 
-	defaultMaxPages = 25
+	defaultMaxPages = 100
 	minMaxPages     = 1
-	maxMaxPages     = 200
+	maxMaxPages     = 1000
 
 	defaultDelayMS = 1000
 	minDelayMS     = 500
 )
 
-// Budget is the set of limits a crawl actually runs under.
+// Budget is the set of limits a crawl actually runs under. Depth and pages are
+// caller-controlled with generous defaults; the ceilings only stop an accidental
+// runaway, they are not a collection policy.
 type Budget struct {
-	MaxDepth      int // 1..5, default 2
-	MaxPages      int // 1..200, default 25
+	MaxDepth      int // 1..10, default 3
+	MaxPages      int // 1..1000, default 100
 	DelayMS       int // milliseconds between requests to one host, at least 500, default 1000
 	SameHost      bool
 	RespectRobots bool

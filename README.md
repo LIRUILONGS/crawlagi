@@ -6,12 +6,12 @@ CrawlAGI is a self-hosted, multi-agent platform for autonomous web collection an
 
 | A classic scraper | CrawlAGI |
 |---|---|
-| Follows links until the site or the machine gives up | Walks inside a page-and-depth budget, then reports what it skipped and why |
+| Follows links until the site or the machine gives up | Walks the site broadly, then reports what it collected and what it skipped and why |
 | The pipeline is the program | Agents plan the campaign, and a refiner re-plans the remaining subtasks after every completion |
 | Hands you HTML | Hands you pages with a canonical URL, a content hash, an excerpt, keywords and weighted hot signals |
 | Parallel by default | One request at a time per host, one subtask at a time, one campaign at a time |
 
-The difference is not the fetching — it is where the judgement sits. Scoping, source preference, how many pages make a sample large enough to conclude, and which term is actually hot are decisions an agent makes and writes down, not options in a config file. What must not be left to judgement — how deep a walk goes, how many pages it may keep, how fast it hits a host — is clamped in code, because a model asked to be careful eventually is not a stop condition. Every claim in the closing report traces back to a collected page: a URL, a status, a hash, an excerpt, and a screenshot path where one was taken.
+The difference is not the fetching — it is where the judgement sits. Scoping, source preference, how many pages make a sample large enough to conclude, and which term is actually hot are decisions an agent makes and writes down, not options in a config file. The engine keeps only a runaway ceiling, high enough never to ration real collection, so a broken loop cannot run forever. Every claim in the closing report traces back to a collected page: a URL, a status, a hash, an excerpt, and a screenshot path where one was taken.
 
 What it deliberately does not do is just as much a design decision: there is no scheduler, no periodic re-crawl, no cross-campaign deduplication and no persistent ranking table. A campaign is a single deliberate act by an operator, and anything that needs cadence belongs outside the platform, driving the REST API.
 
@@ -22,11 +22,11 @@ CrawlAGI is organised in four layers. Every change belongs to exactly one of the
 | Layer | Responsibility | Code |
 |---|---|---|
 | **L0 — Model** | Judgement only: no control flow, no retries, no state. | `backend/pkg/providers/` — one door per vendor, most of them OpenAI-shaped through `openaicompat` |
-| **L1 — Harness** | Turns one goal into rounds of tool calls and owns context, budgeting, retries, timeouts and result summarisation. | `backend/pkg/providers/performer.go`, `backend/pkg/tools/`, `backend/pkg/crawl/`, `backend/pkg/cast/`, `backend/pkg/csum/` |
+| **L1 — Harness** | Turns one goal into rounds of tool calls and owns context, summarisation, retries and timeouts. | `backend/pkg/providers/performer.go`, `backend/pkg/tools/`, `backend/pkg/crawl/`, `backend/pkg/cast/`, `backend/pkg/csum/` |
 | **L2 — Control plane** | The state machine lives in PostgreSQL; workers are rebuilt from the database after a crash. | `backend/pkg/controller/`, `backend/pkg/database/`, `backend/migrations/sql/` |
 | **L3 — Domain** | The SOP of collection: who does what, what a result looks like, when a campaign is done. | `backend/pkg/templates/prompts/*.tmpl`, the tool and barrier schemas in `backend/pkg/tools/args.go` |
 
-The boundary is load-bearing: an L3 change never needs an L1 edit, and an L1 change never encodes collection policy. When a behaviour can be expressed in a prompt it belongs to L3; when it must be *enforced* it belongs to L1 — the crawl budget below is the clearest case. The roles and their exit contracts are in [docs/agents.md](docs/agents.md), the tool surface in [docs/tools.md](docs/tools.md).
+The boundary is load-bearing: an L3 change never needs an L1 edit, and an L1 change never encodes collection policy. When a behaviour can be expressed in a prompt it belongs to L3; when it must be *enforced* it belongs to L1. The roles and their exit contracts are in [docs/agents.md](docs/agents.md), the tool surface in [docs/tools.md](docs/tools.md).
 
 Each campaign owns one sandbox container, built from the collection toolbox image in [`docker/sandbox/Dockerfile`](docker/sandbox/Dockerfile): Python with `trafilatura`, `readability-lxml`, `jieba` and `pandas`, plus `curl`, `jq`, `ripgrep`, `sqlite3` and a Node runtime. Agent shell work — and the parsing scripts the `coder` role writes — happen there, never on the host.
 
@@ -35,7 +35,7 @@ A campaign then runs the same path every time:
 1. `createFlow` (GraphQL) or `POST /api/v1/flows` (REST) stores the goal and the target set.
 2. `primary_agent` decomposes the goal into tasks; `generator` produces each task's subtasks, and `refiner` re-plans what is left after every completed one.
 3. Subtasks run one at a time, and each delegates to a specialist — usually `crawler`, sometimes `searcher`, `coder` or `memorist`.
-4. The specialist calls `crawl` to walk a site or read one page (one seed, `max_pages: 1`), `web_search` to discover sources, and `terminal` or `file` to parse what it fetched, all inside the sandbox. `browser` is not part of this path: it is no longer offered to the crawler.
+4. The specialist calls `crawl` to walk a site, `browser` for one known URL or a screenshot, `web_search` to discover sources, and `terminal` or `file` to parse what it fetched, all inside the sandbox.
 5. Every result and tool output is persisted; `reporter` assembles the campaign report from what the team recorded.
 6. Progress reaches the browser over GraphQL subscriptions from `backend/pkg/graph/subscriptions`.
 
@@ -91,15 +91,15 @@ The other vendor doors — GLM, Kimi, Qwen, MiniMax, Mistral, xAI and AWS Bedroc
 
 DuckDuckGo needs no key and is enabled by default. Google, Tavily, Firecrawl, Traversaal, Perplexity and SearXNG each need their own key or URL before `web_search` can use them.
 
-**Crawl budget knobs**
+**Crawl limits**
 
-| Knob | Default | Hard ceiling |
+| Knob | Default | Runaway ceiling |
 |---|---|---|
-| `max_depth` | `2` | `5` |
-| `max_pages` | `25` | `200` |
+| `max_depth` | `3` | `10` |
+| `max_pages` | `100` | `1000` |
 | `delay_ms` | `1000` | minimum `500` |
 
-These are arguments of the `crawl` tool call, not environment variables: there is no `.env` knob that moves the ceilings, and the clamping lives in [`backend/pkg/crawl/budget.go`](backend/pkg/crawl/budget.go). The reasoning is in [The crawl budget](#the-crawl-budget).
+These are arguments of the `crawl` tool call, not environment variables: there is no `.env` knob that moves the ceilings, and the clamp lives in [`backend/pkg/crawl/budget.go`](backend/pkg/crawl/budget.go). The ceiling exists only to stop a runaway loop, not to ration collection; see [How collection works](#how-collection-works).
 
 **Sandbox image and agent limits**
 
@@ -114,38 +114,15 @@ These are arguments of the `crawl` tool call, not environment variables: there i
 | `TERMINAL_TOOL_TIMEOUT` | `1200` | Seconds a shell command may run before the terminal tool ends it (hard cap 10800) |
 | `ASK_USER` | `false` | Exposes the `ask` tool, so an agent can stop and ask the operator a question |
 
-## Guardrails the model cannot talk its way out of
+## How collection works
 
-Collection policy is enforced in code, not requested in a prompt. Five guarantees hold even when a model would rather take a shortcut:
+The crawler collects with two tools and a sandbox. `crawl` walks a site — seeds, depth, a page count you choose, deduplication by content hash, the robots option, a per-host delay — and can capture screenshots. `browser` reads one known URL, including JavaScript-heavy pages, and returns text, links or a screenshot. Both run inside the per-campaign sandbox; `terminal` and `file` are there too, and the crawler may use `curl` or `wget` when it wants, though `crawl`/`browser` are the recommended path because they deduplicate, render JavaScript and record screenshots.
 
-| Guarantee | Enforced in | What it does |
-|---|---|---|
-| Page and depth budget | `backend/pkg/crawl` | clamps `max_pages`/`max_depth`, reports `clamped: true`, never asks permission to go deeper |
-| `robots.txt` | `backend/pkg/crawl` | fetched and cached per host; a disallowed path is reported as `skipped_reason: "robots"` and never retried |
-| Redirect scope | `backend/pkg/crawl` | follows the redirect chain with a plain HTTP probe; a landing on another registrable domain is reported `off-host`, its body discarded and its links not queued |
-| Phase gate | `backend/pkg/tools/executor.go` | until the first successful `crawl`, the crawler is offered only `crawl`; `collect_result` is gated too, so a run cannot end before it has read a page |
-| One fetch channel | `backend/pkg/tools/crawl_guard.go` | the crawler's `terminal` refuses `curl`, `wget`, `httpie`, `aria2c`, `lynx`, `w3m`, `links`, fetch-style `nc`/`socat` and HTTP one-liners in `python`/`node`, pointing at `crawl` only — a single URL is a crawl call with one seed and `max_pages: 1` |
-
-The reason each one is code rather than prose is in [`docs/architecture.md`](docs/architecture.md); the contracts are in [`docs/tools.md`](docs/tools.md).
+Collection is not rationed: `max_pages` defaults to 100 and `max_depth` to 3, and the only ceiling (1000 pages, depth 10) exists to stop a runaway loop, not to decide how much of a site may be read. A `clamped` response means that runaway breaker tripped. Every page the crawler keeps carries a canonical URL and a `content_hash`, and a screenshot path when screenshots are on; the closing `collect_result` payload is what the report is built from.
 
 ## Evaluation
 
 `eval/run.sh` runs a named case suite with thresholds — a walk that must yield pages, keywords and a report; a `Disallow: /` site that must yield **zero** pages and a `robots` skip; and a static fixture that must exercise link discovery. It is deterministic by default (mock LLM) and scores a real model when `LLM_SERVER_URL`/`LLM_SERVER_KEY`/`LLM_SERVER_MODEL` are set. See [`docs/testing.md`](docs/testing.md#5-the-evaluation-suite).
-## The crawl budget
-
-An open-ended crawler has no natural stop condition: every page exposes more links. Left to the model, a campaign expands until it burns the budget, and the pages it collected first are the ones a report is built on. CrawlAGI therefore fixes the budget in the `crawl` tool rather than requesting restraint in a prompt: the ceilings are constants in [`backend/pkg/crawl/budget.go`](backend/pkg/crawl/budget.go), and the contract they enforce is written down in [docs/tools.md](docs/tools.md).
-
-| Knob | Default | Hard ceiling |
-|---|---|---|
-| `max_depth` | 2 | 5 |
-| `max_pages` | 25 | 200 |
-| `same_host` | true | — |
-| `respect_robots` | true | — |
-| `delay_ms` | 1000 | minimum 500 |
-
-A request above a ceiling is clamped, and the response reports `clamped: true` so the agent can see that the walk it asked for is not the walk it got. The two booleans are expressed inverted in the tool's JSON schema as `allow_off_host` and `ignore_robots`, both false by default. The frontier is breadth-first, deduplicated by canonical URL, refuses non-HTML resources and off-host redirects, and returns every skipped URL with a reason (`robots`, `off-host`, `binary`, `duplicate`, `deny-path`, `budget`, `error`).
-
-`browser` still exists for the roles that read a page without advancing a frontier — the searcher, enricher and assistant among them — but it is not offered to the `crawler`, so a page the campaign collects always goes through `crawl`: one URL is one seed with `max_pages: 1`. Everything downstream — the reporter included — reads what the crawler brought back. This is where the platform's load discipline lives: one request at a time per host, a delay floor no agent can talk its way under, and a page count that does not grow because a site looks interesting.
 
 ## Adding a provider
 
@@ -164,8 +141,8 @@ Providers are deliberately uniform: a vendor door is a catalogue plus a construc
 Tools are declared in `backend/pkg/tools/registry.go`, dispatched in `executor.go`, and their argument schemas live in `args.go`, reviewed like an API. A tool is one of three kinds: **agent** (delegates to a specialist and waits for its barrier result), **barrier** (the exit of a specialist chain, validated before the caller sees it) or **action** (does work in-process or in the sandbox). The procedure below is the short form of "Adding a tool" in [docs/tools.md](docs/tools.md); the rules the change must satisfy are in [CLAUDE.md](CLAUDE.md).
 
 - Name the tool and its kind in `registry.go`, and add its argument struct to `args.go` with `jsonschema` tags — the tags are what the model sees, so they carry the same review as a public API.
-- Write the handler in the matching `*_tools.go` file and wire it into the executor that should expose it: `GetCrawlerExecutor` for a collection action, another `Get*Executor` for anything a different role owns. Exposing it to the wrong role is a policy change, not a wiring detail. Anything wired into the crawler executor is phase-gated until that role's first successful `crawl`, so it cannot be the only way to satisfy the gate.
-- Test the refusal path, not just the happy one: a clamped budget, a robots refusal, an off-host skip, a denied path. The refusal is the feature in a collection platform.
+- Write the handler in the matching `*_tools.go` file and wire it into the executor that should expose it: `GetCrawlerExecutor` for a collection action, another `Get*Executor` for anything a different role owns. Exposing it to the wrong role is a policy change, not a wiring detail. Every tool wired into the crawler executor is available from the crawler's first turn.
+- Test the refusal path as well as the happy one: a runaway clamp, a robots refusal, an off-host skip, a denied path.
 - If the tool changes what a role can hand back, update that role's prompt and its barrier schema together — the barrier payload *is* the contract, and the caller's prompt describes what to expect.
 - Add a row to [docs/tools.md](docs/tools.md), which is the human-readable counterpart of the registry.
 

@@ -1,0 +1,46 @@
+[
+  {
+    "name": "hot-deepseek-zh",
+    "goal": "采集 DeepSeek 相关热点：模型发布与版本、开源权重、API 价格、基准评测、行业影响。提取中文关键词及热度信号，并给出采集报告。",
+    "seeds": [
+      "https://zh.wikipedia.org/wiki/DeepSeek",
+      "https://www.jiqizhixin.com/",
+      "https://www.qbitai.com/"
+    ]
+  },
+  {
+    "name": "hot-deepseek-en",
+    "goal": "Collect what is current around DeepSeek in English sources: model releases, open weights, pricing, benchmarks and coverage. Extract keywords with hot signals and report.",
+    "seeds": [
+      "https://en.wikipedia.org/wiki/DeepSeek",
+      "https://huggingface.co/blog"
+    ]
+  },
+  {
+    "name": "hot-llm-zh",
+    "goal": "采集大语言模型（LLM）行业热点：新模型与能力、推理与上下文、Agent 与工具调用、成本与部署、监管与安全。提取中文关键词及热度信号，并给出采集报告。",
+    "seeds": [
+      "https://zh.wikipedia.org/wiki/大型语言模型",
+      "https://www.jiqizhixin.com/",
+      "https://www.qbitai.com/"
+    ]
+  },
+  {
+    "name": "hot-llm-en",
+    "goal": "Collect the current LLM landscape in English sources: new models and capabilities, reasoning and context windows, agents and tool calling, cost and deployment. Extract keywords with hot signals and report.",
+    "seeds": [
+      "https://en.wikipedia.org/wiki/Large_language_model",
+      "https://huggingface.co/blog"
+    ]
+  },
+  {
+    "name": "seal-carving-tools",
+    "goal": "采集篆刻工具相关内容：刻刀、印床、印石、砂纸、印泥、拓包、印谱等工具与材料。提取中文关键词及热度信号，并给出采集报告。",
+    "seeds": [
+      "https://zh.wikipedia.org/wiki/篆刻",
+      "https://zh.wikipedia.org/wiki/印章",
+      "https://zh.wikipedia.org/wiki/印泥",
+      "https://en.wikipedia.org/wiki/Seal_carving"
+    ]
+  }
+]

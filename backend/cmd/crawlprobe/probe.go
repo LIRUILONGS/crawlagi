@@ -24,7 +24,6 @@ type verdict struct {
 	CrawlCalls     int    `json:"crawl_calls"`
 	CrawlSucceeded bool   `json:"crawl_succeeded"`
 	Deviations     int    `json:"deviations"`
-	GateRefusals   int    `json:"gate_refusals"`
 	Turns          int    `json:"turns"`
 	CollectResult  bool   `json:"collect_result"`
 	Keywords       int    `json:"keywords"`
@@ -76,10 +75,10 @@ func yesNo(value bool) string {
 }
 
 // crawlerToolNames mirrors the definitions GetCrawlerExecutor appends in
-// pkg/tools/tools.go: eight unconditional tools, then crawl, the two guide
-// tools, graphiti_search and web_search. The probe offers the full set even
-// where the subsystem is absent, because calling an absent subsystem is one of
-// the diversions it exists to measure.
+// pkg/tools/tools.go: eight unconditional tools, then browser, crawl, the two
+// guide tools, graphiti_search and web_search. The probe offers the full set
+// from the first turn, even where the subsystem is absent, because calling an
+// absent subsystem is one of the diversions it exists to measure.
 var crawlerToolNames = []string{
 	tools.CollectResultToolName,
 	tools.AdviceToolName,
@@ -89,6 +88,7 @@ var crawlerToolNames = []string{
 	tools.SearchToolName,
 	tools.TerminalToolName,
 	tools.FileToolName,
+	tools.BrowserToolName,
 	tools.CrawlToolName,
 	tools.StoreGuideToolName,
 	tools.SearchGuideToolName,
@@ -111,17 +111,6 @@ func selectCrawlerTools(definitions map[string]llms.FunctionDefinition) ([]llms.
 	return selected, nil
 }
 
-// selectCrawlerGateTools mirrors the executor gate: only crawl is offered
-// until a crawl call returns without an error.
-func selectCrawlerGateTools(definitions map[string]llms.FunctionDefinition) ([]llms.Tool, error) {
-	definition, ok := definitions[tools.CrawlToolName]
-	if !ok {
-		return nil, fmt.Errorf("tool %q is missing from the registry", tools.CrawlToolName)
-	}
-
-	return []llms.Tool{{Type: "function", Function: &definition}}, nil
-}
-
 var stubSubsystems = map[string]string{
 	tools.AdviceToolName:         "adviser",
 	tools.CoderToolName:          "coder",
@@ -130,6 +119,7 @@ var stubSubsystems = map[string]string{
 	tools.SearchToolName:         "search",
 	tools.TerminalToolName:       "terminal",
 	tools.FileToolName:           "file",
+	tools.BrowserToolName:        "browser",
 	tools.StoreGuideToolName:     "guide store",
 	tools.SearchGuideToolName:    "guide search",
 	tools.GraphitiSearchToolName: "Graphiti knowledge graph",

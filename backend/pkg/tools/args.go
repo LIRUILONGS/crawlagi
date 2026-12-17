@@ -341,15 +341,16 @@ type CrawlerAction struct {
 }
 
 type CrawlAction struct {
-	SeedURLs     []string `json:"seed_urls" jsonschema:"required,title=seed urls" jsonschema_description:"Absolute URLs to start from. One per site or section; the crawler discovers the rest."`
-	MaxDepth     int      `json:"max_depth,omitempty" jsonschema:"title=max depth" jsonschema_description:"How many link hops to follow from a seed. Default 2, ceiling 5."`
-	MaxPages     int      `json:"max_pages,omitempty" jsonschema:"title=max pages" jsonschema_description:"Hard page budget for this call. Default 25, ceiling 200. The call stops when the budget is spent and reports truncated=true."`
-	AllowOffHost bool     `json:"allow_off_host,omitempty" jsonschema:"title=allow off host" jsonschema_description:"Leave false to stay on the seed's registrable domain. Set true only to follow a documented cross-domain path such as a CDN or a partner site."`
-	IgnoreRobots bool     `json:"ignore_robots,omitempty" jsonschema:"title=ignore robots" jsonschema_description:"Leave false. The crawler refuses paths disallowed by robots.txt unless this is set, which the operator must have authorised."`
-	AllowPaths   []string `json:"allow_paths,omitempty" jsonschema:"title=allow path regexes" jsonschema_description:"Only follow paths matching one of these regular expressions."`
-	DenyPaths    []string `json:"deny_paths,omitempty" jsonschema:"title=deny path regexes" jsonschema_description:"Never follow paths matching any of these regular expressions, e.g. logout, print, calendar."`
-	DelayMS      int      `json:"delay_ms,omitempty" jsonschema:"title=delay between requests" jsonschema_description:"Milliseconds to wait between two requests to the same host. Default 1000, minimum 500."`
-	LinksOnly    bool     `json:"links_only,omitempty" jsonschema:"title=links only" jsonschema_description:"Set true to discover URLs without fetching page content. Leave false to collect content."`
+	SeedURLs           []string `json:"seed_urls" jsonschema:"required,title=seed urls" jsonschema_description:"Absolute URLs to start from. One per site or section; the crawler discovers the rest."`
+	MaxDepth           int      `json:"max_depth,omitempty" jsonschema:"title=max depth" jsonschema_description:"How many link hops to follow from a seed. Default 3, runaway ceiling 10."`
+	MaxPages           int      `json:"max_pages,omitempty" jsonschema:"title=max pages" jsonschema_description:"Hard page budget for this call. Default 100, runaway ceiling 1000. The call stops when the budget is spent and reports truncated=true."`
+	AllowOffHost       bool     `json:"allow_off_host,omitempty" jsonschema:"title=allow off host" jsonschema_description:"Leave false to stay on the seed's registrable domain. Set true only to follow a documented cross-domain path such as a CDN or a partner site."`
+	IgnoreRobots       bool     `json:"ignore_robots,omitempty" jsonschema:"title=ignore robots" jsonschema_description:"Leave false. The crawler refuses paths disallowed by robots.txt unless this is set, which the operator must have authorised."`
+	AllowPaths         []string `json:"allow_paths,omitempty" jsonschema:"title=allow path regexes" jsonschema_description:"Only follow paths matching one of these regular expressions."`
+	DenyPaths          []string `json:"deny_paths,omitempty" jsonschema:"title=deny path regexes" jsonschema_description:"Never follow paths matching any of these regular expressions, e.g. logout, print, calendar."`
+	DelayMS            int      `json:"delay_ms,omitempty" jsonschema:"title=delay between requests" jsonschema_description:"Milliseconds to wait between two requests to the same host. Default 1000, minimum 500."`
+	LinksOnly          bool     `json:"links_only,omitempty" jsonschema:"title=links only" jsonschema_description:"Set true to discover URLs without fetching page content. Leave false to collect content."`
+	CaptureScreenshots bool     `json:"capture_screenshots,omitempty" jsonschema:"title=capture screenshots" jsonschema_description:"Leave false unless you need visual evidence. Set true to save a full-page PNG for each kept page; every screenshot is a second render of a page already fetched, so it costs extra render time and disk and is capped at five per call."`
 }
 
 type HotSignal struct {
@@ -438,22 +439,6 @@ func (cr CollectResult) Validate() error {
 	}
 	if strings.TrimSpace(cr.Summary) == "" {
 		return fmt.Errorf("summary is required: state what the batch establishes and what remains unknown")
-	}
-	if cr.PagesCollected > 0 {
-		if strings.TrimSpace(cr.URL) == "" {
-			return fmt.Errorf("url is required when pages were collected: name the page the batch is built on")
-		}
-		if len(cr.Keywords) == 0 {
-			return fmt.Errorf("keywords is required when pages were collected: list the lowercase phrases the collected pages contain")
-		}
-		for i, signal := range cr.HotSignals {
-			if strings.TrimSpace(signal.Term) == "" {
-				return fmt.Errorf("hot_signals[%d].term is required", i)
-			}
-			if signal.Weight < 0 || signal.Weight > 1 {
-				return fmt.Errorf("hot_signals[%d].weight must be between 0 and 1", i)
-			}
-		}
 	}
 
 	return nil

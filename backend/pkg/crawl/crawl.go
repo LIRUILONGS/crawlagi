@@ -40,6 +40,11 @@ const (
 	// maxCrawlBytes caps the total body bytes one crawl reads at 8 MiB, so an
 	// endless supply of large pages cannot stall a campaign.
 	maxCrawlBytes = 8 << 20
+
+	// maxScreenshotsPerCall caps the render calls one crawl makes. A screenshot
+	// is a second render of a page it already fetched, so the count is bounded
+	// here rather than left to a model asking for one per page.
+	maxScreenshotsPerCall = 5
 )
 
 // Request is one crawl call. SameHost and RespectRobots are pointers so that a
@@ -54,6 +59,9 @@ type Request struct {
 	DenyPaths      []string
 	DelayMS        int
 	IncludeContent bool
+	// CaptureScreenshots asks the caller's hook to render each kept page. It is
+	// opt-in because every screenshot is a second render of a page already read.
+	CaptureScreenshots bool
 }
 
 // Page is one visited URL. Status is 200 only for a page fetched successfully;
@@ -67,7 +75,8 @@ type Page struct {
 	Depth          int
 	Status         int
 	Bytes          int
-	TruncatedBytes int // body bytes dropped when the page exceeded the markdown cap
+	TruncatedBytes int    // body bytes dropped when the page exceeded the markdown cap
+	Screenshot     string // workspace-relative path of the page's screenshot, empty when none
 }
 
 type Result struct {
@@ -81,23 +90,30 @@ type Result struct {
 	Pages           []Page
 	LinksSeen       int // distinct links observed, including those past the per-page cap
 	LinksTruncated  int // pages whose link list was cut to maxLinksPerPage
+	// ScreenshotsFailed counts hook calls that returned an error. A failed
+	// screenshot leaves the page kept and its Screenshot empty.
+	ScreenshotsFailed int
 }
 
 // Config carries the engine's collaborators. Now and Sleep are injectable so
-// the per-host delay can be tested without waiting.
+// the per-host delay can be tested without waiting. CaptureScreenshot is the
+// optional side channel that renders a kept page; the engine has no storage of
+// its own, so a nil hook leaves every Screenshot empty.
 type Config struct {
-	Fetcher   Fetcher
-	Robots    *RobotsCache
-	UserAgent string
-	Now       func() time.Time
-	Sleep     func(context.Context, time.Duration) error
+	Fetcher           Fetcher
+	Robots            *RobotsCache
+	UserAgent         string
+	Now               func() time.Time
+	Sleep             func(context.Context, time.Duration) error
+	CaptureScreenshot func(ctx context.Context, rawURL string) (path string, err error)
 }
 
 type Engine struct {
-	fetcher Fetcher
-	robots  *RobotsCache
-	now     func() time.Time
-	sleep   func(context.Context, time.Duration) error
+	fetcher           Fetcher
+	robots            *RobotsCache
+	now               func() time.Time
+	sleep             func(context.Context, time.Duration) error
+	captureScreenshot func(context.Context, string) (string, error)
 }
 
 func New(cfg Config) (*Engine, error) {
@@ -106,10 +122,11 @@ func New(cfg Config) (*Engine, error) {
 	}
 
 	engine := &Engine{
-		fetcher: cfg.Fetcher,
-		robots:  cfg.Robots,
-		now:     cfg.Now,
-		sleep:   cfg.Sleep,
+		fetcher:           cfg.Fetcher,
+		robots:            cfg.Robots,
+		now:               cfg.Now,
+		sleep:             cfg.Sleep,
+		captureScreenshot: cfg.CaptureScreenshot,
 	}
 	if engine.robots == nil {
 		engine.robots = NewRobotsCache(cfg.UserAgent)
@@ -166,6 +183,7 @@ func (e *Engine) Run(ctx context.Context, req Request) (Result, error) {
 	seenLinks := make(map[string]struct{})
 	reportedDuplicates := make(map[string]struct{})
 	bytesFetched := 0
+	screenshots := 0
 
 	for result.Fetched < budget.MaxPages {
 		if err := ctx.Err(); err != nil {
@@ -188,6 +206,15 @@ func (e *Engine) Run(ctx context.Context, req Request) (Result, error) {
 		if fetched {
 			result.Fetched++
 			bytesFetched += page.Bytes
+			if req.CaptureScreenshots && e.captureScreenshot != nil && screenshots < maxScreenshotsPerCall {
+				screenshots++
+				path, shotErr := e.captureScreenshot(ctx, page.URL)
+				if shotErr != nil {
+					result.ScreenshotsFailed++
+				} else {
+					page.Screenshot = path
+				}
+			}
 		} else {
 			result.Skipped++
 		}
@@ -447,8 +474,7 @@ func normalizeRequest(req Request) (Budget, bool) {
 	budget.RespectRobots = respectRobots
 
 	clamped := (req.MaxDepth != 0 && req.MaxDepth != budget.MaxDepth) ||
-		(req.MaxPages != 0 && req.MaxPages != budget.MaxPages) ||
-		(req.DelayMS != 0 && req.DelayMS != budget.DelayMS)
+		(req.MaxPages != 0 && req.MaxPages != budget.MaxPages)
 
 	return budget, clamped
 }

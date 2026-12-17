@@ -508,6 +508,25 @@ func (b *browser) getScreenshot(ctx context.Context, targetURL string) (string, 
 	return b.saveScreenshotData(content)
 }
 
+// CaptureScreenshot renders target once, stores the PNG under the flow's
+// screenshot directory and records the row, returning the workspace-relative
+// path of the saved file. It is the browser tool's screenshot path without the
+// tool interface, so the crawl engine can call it per kept page.
+func (b *browser) CaptureScreenshot(ctx context.Context, target string) (string, error) {
+	if b.scp == nil {
+		return "", errors.New("no screenshot store configured")
+	}
+	name, err := b.getScreenshot(ctx, target)
+	if err != nil {
+		return "", err
+	}
+	if _, err := b.scp.PutScreenshot(ctx, name, target, b.taskID, b.subtaskID); err != nil {
+		return "", fmt.Errorf("failed to record the screenshot: %w", err)
+	}
+
+	return filepath.ToSlash(filepath.Join("screenshots", fmt.Sprintf("flow-%d", b.flowID), name)), nil
+}
+
 func (b *browser) callScraper(ctx context.Context, rawURL string) ([]byte, error) {
 	client := &http.Client{
 		Timeout: 65 * time.Second,

@@ -1,6 +1,6 @@
 # CrawlAGI Architecture
 
-CrawlAGI is a self-hosted multi-agent platform for autonomous web collection and hot-keyword analysis. One *engagement* (called a `flow` throughout the code and the API) is a single, human-initiated collection campaign against a set of targets. The campaign runs to completion, stops on budget exhaustion, or is stopped by the operator.
+CrawlAGI is a self-hosted multi-agent platform for autonomous web collection and hot-keyword analysis. One *engagement* (called a `flow` throughout the code and the API) is a single, human-initiated collection campaign against a set of targets. The campaign runs to completion, or is stopped by the operator.
 
 The platform is organised in four layers. Every change in this repository belongs to exactly one of them, and the layer decides where the change goes.
 
@@ -9,39 +9,33 @@ The platform is organised in four layers. Every change in this repository belong
 | Layer | Responsibility | Code |
 |---|---|---|
 | **L0 — Model** | Judgement only. No control flow, no retries, no state. | `backend/pkg/providers/` — thirteen vendor doors behind `openaicompat` |
-| **L1 — Harness** | Turns one goal into rounds of tool calls. Owns context, budgeting, retries, timeouts, result summarisation. | `backend/pkg/providers/performer.go`, `backend/pkg/tools/` (`executor.go`, `registry.go`, `crawl.go`), `backend/pkg/cast/`, `backend/pkg/csum/` |
+| **L1 — Harness** | Turns one goal into rounds of tool calls. Owns context, summarisation, retries and timeouts. | `backend/pkg/providers/performer.go`, `backend/pkg/tools/` (`executor.go`, `registry.go`, `crawl.go`), `backend/pkg/cast/`, `backend/pkg/csum/` |
 | **L2 — Control plane** | The state machine lives in PostgreSQL. Workers are rebuilt from the database after a crash. | `backend/pkg/controller/`, `backend/pkg/database/`, `backend/migrations/sql/` |
 | **L3 — Domain** | The SOP of collection: who does what, what a result looks like, when the campaign is done. | `backend/pkg/templates/prompts/*.tmpl`, tool input/output schemas in `backend/pkg/tools/args.go` |
 
-The boundary is load-bearing: an L3 change never needs an L1 edit, and an L1 change never encodes collection policy. When a behaviour can be expressed in a prompt it belongs to L3; when it must be *enforced* it belongs to L1. See `docs/tools.md` for why the crawler budget is enforced in code.
+The boundary is load-bearing: an L3 change never needs an L1 edit, and an L1 change never encodes collection policy. When a behaviour can be expressed in a prompt it belongs to L3; when it must be *enforced* it belongs to L1. See `docs/tools.md` for the crawl tool's arguments and its runaway limits.
 
 ## L1 — the harness
 
 `performer.go` runs one agent chain: it renders the system prompt, opens a tool-calling loop against the provider, executes tool calls through `executor.go`, appends results to the chain, and stops on a barrier tool. Three mechanisms matter for collection:
 
 1. **Barrier tools are the exit schema.** A specialist agent terminates by calling its `*_result` tool. `executor.go` intercepts it, validates the payload against the schema, and returns it to the caller. `collect_result` is therefore not a suggestion in a prompt — it is the only way a collector hands work back.
-2. **Context is budgeted, not appended.** `cast/` parses the chain into an AST; `csum/` summarises the oldest sections once the window fills. A long campaign survives because old pages are compressed, not because the model has a large window.
+2. **Context is bounded, not appended.** `cast/` parses the chain into an AST; `csum/` summarises the oldest sections once the window fills. A long campaign survives because old pages are compressed, not because the model has a large window.
 3. **Tool results are truncated and summarised.** A 400 KB HTML body never reaches the model verbatim; `executor.go` stores it and returns a bounded excerpt plus a handle.
 
-### The collection budget
+### Collection tools and runaway limits
 
-An open-ended crawler has no natural stop condition: every page exposes more links. Left to the model, a campaign expands until it burns the budget. CrawlAGI therefore enforces a budget in the `crawl` tool ([`backend/pkg/tools/crawl.go`](../backend/pkg/tools/crawl.go)), not in a prompt:
+The crawler has `crawl`, `browser` and the sandbox. `crawl` walks a site — seeds, depth, a page count the agent chooses, deduplication by content hash, the robots option, a per-host delay — and can capture screenshots. `browser` reads one known URL, renders JavaScript-heavy pages and can return a screenshot. The shell is available too, and the crawler may fetch with `curl` or `wget`; `crawl` and `browser` are recommended because they deduplicate, render and record screenshots, not because anything refuses a shell fetch.
 
-| Knob | Default | Hard ceiling |
+The engine still carries ceilings, but only as runaway protection:
+
+| Knob | Default | Runaway ceiling |
 |---|---|---|
-| `max_depth` | 2 | 5 |
-| `max_pages` | 25 | 200 |
-| `same_host` | true | — |
-| `respect_robots` | true | — |
+| `max_depth` | 3 | 10 |
+| `max_pages` | 100 | 1000 |
 | `delay_ms` | 1000 | minimum 500 |
 
-A request above a ceiling is clamped and the response reports `clamped: true`. The frontier is breadth-first, deduplicated by canonical URL, and refuses non-HTML resources. This is the single place where the platform's ethics and load discipline live.
-
-Three guarantees are enforced next to the budget, because a prompt cannot hold any of them against a model that would rather take a shortcut:
-
-- **Redirect scope.** After a page is fetched, the engine follows its redirect chain with a plain HTTP probe and compares the landing URL's registrable domain with the seed's. A landing outside the scope is recorded as `off-host`, its body is discarded and its links are not queued — a `?to=` redirect is the common way a site hands a crawler to another domain.
-- **Phase gate.** Until the first successful `crawl`, the crawler is offered only `crawl`: `Tools()` hides every other tool and `Execute` answers a hidden one with a fixed message and a nil error. A model that would rather investigate the environment than fetch cannot, and a run cannot end (`collect_result` is gated too) before it has read a page.
-- **No second fetch path.** The crawler's `terminal` is wrapped by a guard that refuses `curl`, `wget`, `httpie`, `aria2c`, `lynx`, `w3m`, `links`, fetch-style `nc`/`socat` and the equivalent `python`/`node` one-liners, returning a message that points at `crawl`; `browser` is not offered to the crawler at all, so there is one page-reading channel rather than two. Fetching with a shell client would bypass robots, the page budget and the per-host delay, all of which the campaign is accountable for. Parsing tools (`jq`, `tidy`, `pup`, `rg`, `python3 parse.py`) are untouched, and the `coder` role keeps its full terminal.
+A request above a ceiling is clamped and the response reports `clamped: true`; `clamped` means the runaway breaker tripped, not that a collection ration was spent. Scope and robots are options of the tool call — `allow_off_host`, `ignore_robots`, `allow_paths`/`deny_paths` — not a policy layer, and an off-host landing or a robots-disallowed path is reported with its `skipped_reason` so the report can state it. The frontier is breadth-first and deduplicated by canonical URL.
 
 ## L2 — the control plane
 
@@ -69,7 +63,7 @@ Roles and their contracts are listed in [`docs/agents.md`](agents.md); the tool 
 1. `createFlow` (GraphQL) or `POST /api/v1/flows` (REST) stores the campaign goal and the target list.
 2. `primary_agent` decomposes the goal into tasks; `generator` produces each task's subtasks and `refiner` re-plans after each completed subtask.
 3. Subtasks run one at a time. Each delegates to a specialist — usually the `crawler`, sometimes `searcher`, `coder` or `memorist`.
-4. The specialist calls `crawl` to walk a site or read one page (one seed, `max_pages: 1`), `web_search` to discover sources, and `terminal`/`file` to parse what it fetched, all inside the sandbox. `browser` is not offered to the crawler.
+4. The specialist calls `crawl` to walk a site, `browser` for one known URL or a screenshot, `web_search` to discover sources, and `terminal`/`file` to parse what it fetched, all inside the sandbox.
 5. Every result is persisted. `reporter` assembles the campaign report.
 6. Progress reaches the UI over GraphQL subscriptions from `pkg/graph/subscriptions`.
 
@@ -85,9 +79,9 @@ Every change belongs to exactly one layer, and the layer decides where it goes. 
 |---|---|---|
 | Prompt wording, tone, the order of a procedure, what a role should prefer | **L3 — Domain** | `backend/pkg/templates/prompts/*.tmpl` |
 | A field a role can return, its type and its bounds | **L3 — Domain** | `backend/pkg/tools/args.go` |
-| A limit that must hold against a model that would rather not respect it | **L1 — Harness** | `backend/pkg/tools/` (tools and executors), `backend/pkg/crawl/` (budget, robots, scope, delay) |
+| A runaway ceiling that must hold regardless of the model | **L1 — Harness** | `backend/pkg/tools/` (tools and executors), `backend/pkg/crawl/` (depth/page ceilings, delay) |
 | Tooling installed in the sandbox, or the sandbox image itself | **L1 — Harness** | `docker/sandbox/Dockerfile` (the tools execute in the sandbox owned by `backend/pkg/docker/`) |
-| Context budgeting, summarisation or retry behaviour | **L1 — Harness** | `backend/pkg/providers/performer.go`, `backend/pkg/cast/`, `backend/pkg/csum/` |
+| Context summarisation or retry behaviour | **L1 — Harness** | `backend/pkg/providers/performer.go`, `backend/pkg/cast/`, `backend/pkg/csum/` |
 | Campaign lifecycle, state transitions, crash recovery | **L2 — Control plane** | `backend/pkg/controller/`, `backend/pkg/database/`, `backend/migrations/sql/` |
 | A new model vendor, or a vendor's parameters | **L0 — Model** | `backend/pkg/providers/` |
 

@@ -1,0 +1,1 @@
+{"input":"采集\"篆刻工具\"相关内容。种子站点（每个站点单独采集）：https://zh.wikipedia.org/wiki/篆刻 、https://zh.wikipedia.org/wiki/印章 、https://zh.wikipedia.org/wiki/印泥 、https://en.wikipedia.org/wiki/Seal_carving 、https://en.wikipedia.org/wiki/Soapstone 、https://www.artron.net/ 。重点覆盖刻刀、印床、印石、砂纸、印泥、拓包、印谱等工具与材料相关页面，提取中文关键词及热度信号，最后输出采集报告。","provider":"custom"}

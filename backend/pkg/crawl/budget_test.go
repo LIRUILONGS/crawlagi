@@ -5,11 +5,11 @@ import "testing"
 func TestCrawl_Budget_NormalizeFillsDefaults(t *testing.T) {
 	got := Budget{}.Normalize()
 
-	if got.MaxDepth != 2 {
-		t.Errorf("MaxDepth = %d, want 2", got.MaxDepth)
+	if got.MaxDepth != 3 {
+		t.Errorf("MaxDepth = %d, want 3", got.MaxDepth)
 	}
-	if got.MaxPages != 25 {
-		t.Errorf("MaxPages = %d, want 25", got.MaxPages)
+	if got.MaxPages != 100 {
+		t.Errorf("MaxPages = %d, want 100", got.MaxPages)
 	}
 	if got.DelayMS != 1000 {
 		t.Errorf("DelayMS = %d, want 1000", got.DelayMS)
@@ -23,19 +23,19 @@ func TestCrawl_Budget_NormalizeClampsOutOfRange(t *testing.T) {
 		want Budget
 	}{
 		{
-			name: "pages above ceiling",
-			in:   Budget{MaxPages: 999},
-			want: Budget{MaxDepth: 2, MaxPages: 200, DelayMS: 1000},
+			name: "pages above the runaway ceiling",
+			in:   Budget{MaxPages: 5000},
+			want: Budget{MaxDepth: 3, MaxPages: 1000, DelayMS: 1000},
 		},
 		{
 			name: "pages zero means default",
 			in:   Budget{MaxPages: 0},
-			want: Budget{MaxDepth: 2, MaxPages: 25, DelayMS: 1000},
+			want: Budget{MaxDepth: 3, MaxPages: 100, DelayMS: 1000},
 		},
 		{
-			name: "depth above ceiling",
+			name: "depth above the runaway ceiling",
 			in:   Budget{MaxDepth: 99, MaxPages: 1, DelayMS: 500},
-			want: Budget{MaxDepth: 5, MaxPages: 1, DelayMS: 500},
+			want: Budget{MaxDepth: 10, MaxPages: 1, DelayMS: 500},
 		},
 		{
 			name: "depth below floor",

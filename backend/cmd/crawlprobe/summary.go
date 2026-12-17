@@ -20,7 +20,6 @@ type runSummary struct {
 	CrawlCalls     int      `json:"crawl_calls"`
 	Turns          int      `json:"turns"`
 	Deviations     int      `json:"deviations"`
-	GateRefusals   int      `json:"gate_refusals"`
 	Keywords       int      `json:"keywords"`
 	PayloadIssues  []string `json:"payload_issues"`
 	PagesCollected int      `json:"pages_collected"`
@@ -58,7 +57,6 @@ func newRunSummary(tr *transcript, meta runMeta) runSummary {
 		CrawlCalls:     tr.Verdict.CrawlCalls,
 		Turns:          tr.Verdict.Turns,
 		Deviations:     tr.Verdict.Deviations,
-		GateRefusals:   tr.Verdict.GateRefusals,
 		Keywords:       tr.Verdict.Keywords,
 		PayloadIssues:  issues,
 		PagesCollected: pages,

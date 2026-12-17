@@ -38,19 +38,25 @@ type crawlToolPage struct {
 	Depth         int    `json:"depth"`
 	Status        int    `json:"status,omitempty"`
 	Bytes         int    `json:"bytes,omitempty"`
+	Screenshot    string `json:"screenshot,omitempty"`
 }
 
+// crawlToolResult mirrors crawl.Result. capture_screenshots echoes the effective
+// flag the engine ran with (false when the model did not opt in); a screenshot
+// is only attempted when that flag is true.
 type crawlToolResult struct {
-	Fetched   int             `json:"fetched"`
-	Skipped   int             `json:"skipped"`
-	Clamped   bool            `json:"clamped"`
-	Truncated bool            `json:"truncated"`
-	LinksSeen int             `json:"links_seen"`
-	Budget    crawlToolBudget `json:"budget"`
-	Pages     []crawlToolPage `json:"pages"`
+	Fetched            int             `json:"fetched"`
+	Skipped            int             `json:"skipped"`
+	Clamped            bool            `json:"clamped"`
+	Truncated          bool            `json:"truncated"`
+	LinksSeen          int             `json:"links_seen"`
+	CaptureScreenshots bool            `json:"capture_screenshots"`
+	ScreenshotsFailed  int             `json:"screenshots_failed"`
+	Budget             crawlToolBudget `json:"budget"`
+	Pages              []crawlToolPage `json:"pages"`
 }
 
-func newCrawlTool(cfg *config.Config) (*crawlTool, error) {
+func newCrawlTool(cfg *config.Config, capture func(context.Context, string) (string, error)) (*crawlTool, error) {
 	base := cfg.ScraperPrivateURL
 	if base == "" {
 		base = cfg.ScraperPublicURL
@@ -65,9 +71,10 @@ func newCrawlTool(cfg *config.Config) (*crawlTool, error) {
 	}
 
 	engine, err := crawl.New(crawl.Config{
-		Fetcher:   fetcher,
-		Robots:    crawl.NewRobotsCache(crawlUserAgent),
-		UserAgent: crawlUserAgent,
+		Fetcher:           fetcher,
+		Robots:            crawl.NewRobotsCache(crawlUserAgent),
+		UserAgent:         crawlUserAgent,
+		CaptureScreenshot: capture,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to build the crawl engine: %w", err)
@@ -87,7 +94,7 @@ func (t *crawlTool) Handle(ctx context.Context, name string, args json.RawMessag
 		return "", fmt.Errorf("crawl failed: %w", err)
 	}
 
-	return marshalCrawlResult(result)
+	return marshalCrawlResult(result, action.CaptureScreenshots)
 }
 
 // crawlRequestFromAction inverts the two safety flags: the tool exposes
@@ -107,10 +114,12 @@ func crawlRequestFromAction(action CrawlAction) crawl.Request {
 		DenyPaths:      action.DenyPaths,
 		DelayMS:        action.DelayMS,
 		IncludeContent: !action.LinksOnly,
+
+		CaptureScreenshots: action.CaptureScreenshots,
 	}
 }
 
-func marshalCrawlResult(result crawl.Result) (string, error) {
+func marshalCrawlResult(result crawl.Result, captureScreenshots bool) (string, error) {
 	pages := make([]crawlToolPage, 0, len(result.Pages))
 	for _, page := range result.Pages {
 		pages = append(pages, crawlToolPage{
@@ -122,15 +131,18 @@ func marshalCrawlResult(result crawl.Result) (string, error) {
 			Depth:         page.Depth,
 			Status:        page.Status,
 			Bytes:         page.Bytes,
+			Screenshot:    page.Screenshot,
 		})
 	}
 
 	out := crawlToolResult{
-		Fetched:   result.Fetched,
-		Skipped:   result.Skipped,
-		Clamped:   result.Clamped,
-		Truncated: result.Truncated,
-		LinksSeen: result.LinksSeen,
+		Fetched:            result.Fetched,
+		Skipped:            result.Skipped,
+		Clamped:            result.Clamped,
+		Truncated:          result.Truncated,
+		LinksSeen:          result.LinksSeen,
+		CaptureScreenshots: captureScreenshots,
+		ScreenshotsFailed:  result.ScreenshotsFailed,
 		Budget: crawlToolBudget{
 			MaxDepth:      result.Budget.MaxDepth,
 			MaxPages:      result.Budget.MaxPages,

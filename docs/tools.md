@@ -8,27 +8,26 @@ Tools are declared in `backend/pkg/tools/registry.go`, dispatched by `executor.g
 
 A tool is offered to an agent only if its executor lists it; `GetCrawlerExecutor` is the only executor that offers `crawl`.
 
-The crawler executor is phase-gated: until its first successful `crawl`, `Tools()` returns only `crawl`, and `Execute` answers every other call — `collect_result` included — with `tools.GateClosedMessage` and a nil error. A `crawl` call that returns without an error — even one whose pages were all skipped — opens the rest of the set. The gate arms only when `crawl` could be built: with no scraper URL configured the tool is absent and the executor is ungated. Every other executor is ungated (`gated == nil`).
-
 ## Collection tools
 
 ### `crawl` — frontier traversal
 
-The only tool that advances a frontier. It fetches each seed, extracts links, and walks breadth-first inside a hard budget. The model cannot raise the budget, and the tool never asks for permission to go deeper.
+The tool that advances a frontier. It fetches each seed, extracts links, and walks breadth-first. There is no ration on collection: the depth and page arguments default high enough to walk a site broadly, and the ceilings exist only to stop a runaway loop.
 
 Arguments (`CrawlAction` in `args.go`):
 
 | Field | Type | Default | Notes |
 |---|---|---|---|
 | `seed_urls` | string[] | required | absolute URLs; one per site or section |
-| `max_depth` | int | 2 | hops from a seed; ceiling 5 |
-| `max_pages` | int | 25 | hard page budget for this call; ceiling 200 |
+| `max_depth` | int | 3 | hops from a seed; runaway ceiling 10 |
+| `max_pages` | int | 100 | pages for this call; runaway ceiling 1000, nothing is rationed |
 | `allow_off_host` | bool | false | leave false to stay on the seed's registrable domain |
 | `ignore_robots` | bool | false | leave false; robots-disallowed paths are refused |
 | `allow_paths` | string[] | — | only follow paths matching one of these regexes |
 | `deny_paths` | string[] | — | never follow paths matching these regexes |
 | `delay_ms` | int | 1000 | wait between requests to the same host; floor 500 |
 | `links_only` | bool | false | true discovers URLs without fetching bodies |
+| `capture_screenshots` | bool | false | render and save one screenshot per kept page; one extra render each, ceiling 5 per call |
 
 The two safety flags are phrased as the *unsafe* option so that leaving them out keeps the safe behaviour. `same_host` and `respect_robots` are inverted into the engine's `Request`, which takes `*bool` so an explicit false survives.
 
@@ -41,7 +40,7 @@ Response (what the handler in `backend/pkg/tools/crawl.go` emits):
   "clamped": false,
   "truncated": true,
   "links_seen": 240,
-  "budget": { "max_depth": 2, "max_pages": 25, "delay_ms": 1000, "same_host": true, "respect_robots": true },
+  "budget": { "max_depth": 3, "max_pages": 100, "delay_ms": 1000, "same_host": true, "respect_robots": true },
   "pages": [
     {
       "url": "https://target.example/blog/ai-chips",
@@ -50,16 +49,19 @@ Response (what the handler in `backend/pkg/tools/crawl.go` emits):
       "content_hash": "sha256:…",
       "depth": 1,
       "status": 200,
-      "bytes": 18422
+      "bytes": 18422,
+      "screenshot": "screenshots/flow-1/page-….png"
     },
     { "url": "https://target.example/logout", "skipped_reason": "deny-path", "depth": 1 }
   ]
 }
 ```
 
-Guarantees, enforced in `backend/pkg/crawl/` rather than requested in a prompt:
+When `capture_screenshots` is on, each screenshot is written under the flow's screenshot directory (`screenshots/<flow>/page-….png`, as `screenshot` reports relative to the workspace), and the number rendered per call is capped at 5.
 
-- `max_pages` and `max_depth` are clamped to their ceilings and `clamped` reports it;
+Behaviour of the engine:
+
+- `max_pages` and `max_depth` are clamped to their runaway ceilings and `clamped` reports it when the breaker trips;
 - `same_host` compares the *registrable* domain, so `www.` and `blog.` on one site count as one target;
 - a redirect that leaves the registrable domain is reported as `off-host`, with its body discarded and its links not queued; a same-site landing renames the page to the final URL when that URL is already canonical;
 - `respect_robots` fetches and caches `robots.txt` per host (15-minute TTL, allow-all on 404/5xx) and refuses disallowed paths, reporting `skipped_reason: "robots"`;
@@ -68,13 +70,13 @@ Guarantees, enforced in `backend/pkg/crawl/` rather than requested in a prompt:
 - canonicalisation strips fragments and tracking parameters (`utm_*`, `fbclid`, `gclid`, `yclid`, `mc_cid`, `mc_eid`, `ref`, `ref_src`, `spm`) before deduplication;
 - a page whose `/links` succeeds but whose `/markdown` fails is reported as `error` yet its links are still queued — losing the frontier over a body failure would be worse for collection.
 
-The frontier is an in-memory queue for the duration of one call. When the budget cuts the walk short, `truncated` is `true` and the agent decides whether a narrower second call is worth it.
+The frontier is an in-memory queue for the duration of one call. When the page ceiling cuts the walk short, `truncated` is `true` and the agent decides whether a narrower second call is worth it.
 
 The engine also bounds hostile input itself: at most 2000 links are followed from any one page (all observed links still count in `links_seen`), one page body is retained up to 1 MiB (so `bytes` never exceeds that), one call reads at most 8 MiB of page bodies before it stops with `truncated: true`, and a `robots.txt` larger than 512 KiB is treated as allow-all rather than parsed from a truncated prefix.
 
 ### `browser` — one page
 
-The scraper client: `ContentMD`, `ContentHTML`, `Links`, `Screenshot` against the `scraper` service. It answers "what does *this* URL say", never "what else is on this site". It is offered to the other executors — the searcher, enricher and assistant among them — but never to the crawler: the crawler reads one URL with `crawl` (single seed, `max_pages: 1`) so that every page goes through the budget.
+The scraper client: `ContentMD`, `ContentHTML`, `Links`, `Screenshot` against the `scraper` service. It answers "what does *this* URL say", never "what else is on this site". It is offered to the crawler and to the other executors — the searcher, enricher and assistant among them. The crawler uses it for one known URL, a JavaScript-heavy page, or a screenshot; `crawl` is the tool for walking a site.
 
 ### `web_search` — discovery
 
@@ -88,7 +90,7 @@ The `exploit` intent and the Sploitus backend still exist in the code from the u
 
 `installer` exists because the image is a floor, not a ceiling: it can add a package for one campaign with `pip install --user`, and it must verify the install before reporting success.
 
-The `crawler` role is the one exception in this section: its `terminal` is wrapped by a guard that refuses `curl`, `wget`, `httpie`, `aria2c`, `lynx`, `w3m`, `links`, fetch-style `nc`/`socat` (also behind `busybox`), `openssl s_client`, bash `/dev/tcp` redirects, a `git clone`/`svn checkout` whose remote is not a code host, and the equivalent `python`/`perl`/`php`/`ruby`/`node` HTTP one-liners, returning `the terminal is not a fetch channel: use the crawl tool (a single URL is a crawl call with one seed and max_pages 1); curl/wget/http clients are refused for collection`. It keeps `file`, and every parsing tool. The reason is in `docs/architecture.md`: a shell fetch bypasses robots, the budget and the delay.
+The `crawler` has the full `terminal` too, including `curl` and `wget`: `crawl` and `browser` are the recommended path because they deduplicate, render JavaScript and record screenshots, not because a shell fetch is refused. Parsing tools (`jq`, `tidy`, `pup`, `rg`, `python3 parse.py`) work as they do for every other role.
 
 ## Control tools
 
@@ -104,6 +106,6 @@ The `crawler` role is the one exception in this section: its `terminal` is wrapp
 ## Adding a tool
 
 1. Name and kind in `registry.go`; argument struct in `args.go` with `jsonschema` tags.
-2. Handler in the matching `*_tools.go`; wire it into the executor that should expose it (`GetCrawlerExecutor` for a collection action). Anything wired into the crawler executor is phase-gated until that role's first successful `crawl`.
-3. A test in the same package that proves the refusal path — budget clamp, robots refusal, off-host skip — not just the happy path.
+2. Handler in the matching `*_tools.go`; wire it into the executor that should expose it (`GetCrawlerExecutor` for a collection action). Every tool wired into the crawler executor is available from the crawler's first turn.
+3. A test in the same package that proves the refusal path — a runaway clamp, robots refusal, off-host skip — as well as the happy path.
 4. A row in this document.

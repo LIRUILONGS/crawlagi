@@ -1,0 +1,1 @@
+{"input":"采集 DeepSeek 相关热点：模型发布与版本、开源权重、API 价格、基准评测、行业影响。提取中文关键词及热度信号，并给出采集报告。 绉嶅瓙绔欑偣锛堟瘡涓珯鐐瑰崟鐙噰闆嗭級锛?(@{name=hot-deepseek-zh; goal=采集 DeepSeek 相关热点：模型发布与版本、开源权重、API 价格、基准评测、行业影响。提取中文关键词及热度信号，并给出采集报告。; seeds=System.Object[]}.seeds -join \u0027 銆?\u0027)","provider":"custom"}

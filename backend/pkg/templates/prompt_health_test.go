@@ -103,7 +103,7 @@ var promptHealthAllowedTools = map[string]map[string]struct{}{
 	),
 	"crawler": promptHealthSet( // GetCrawlerExecutor
 		"collect_result", "advice", "coder", "maintenance", "memorist", "search", "terminal", "file",
-		"crawl", "store_guide", "search_guide", "graphiti_search", "web_search",
+		"crawl", "browser", "store_guide", "search_guide", "graphiti_search", "web_search",
 	),
 	"coder": promptHealthSet( // GetCoderExecutor
 		"code_result", "advice", "maintenance", "memorist", "search", "terminal", "file",
@@ -482,8 +482,8 @@ func TestPromptHealth_RoleMapCoversEveryExecutorBackedPrompt(t *testing.T) {
 // violation and requires it to be reported. Without this, a checker that quietly
 // returned nil would pass every shipped template and prove nothing.
 func TestPromptHealth_CheckersDetectPlantedViolations(t *testing.T) {
-	t.Run("stale browser mention in crawler", func(t *testing.T) {
-		violations := promptHealthToolViolations("crawler.tmpl", "Read one page with the browser tool.")
+	t.Run("browser mention where the role has none", func(t *testing.T) {
+		violations := promptHealthToolViolations("reporter.tmpl", "Read one page with the browser tool.")
 		if !promptHealthAnyContains(violations, `"browser"`) {
 			t.Fatalf("browser mention not caught: %v", violations)
 		}
@@ -504,8 +504,8 @@ func TestPromptHealth_CheckersDetectPlantedViolations(t *testing.T) {
 	})
 
 	t.Run("tool placeholder the role is not offered", func(t *testing.T) {
-		violations := promptHealthToolViolations("crawler.tmpl", "Read it with {{.BrowserToolName}}.")
-		if !promptHealthAnyContains(violations, "BrowserToolName") {
+		violations := promptHealthToolViolations("crawler.tmpl", "Finish with {{.ReportResultToolName}}.")
+		if !promptHealthAnyContains(violations, "ReportResultToolName") {
 			t.Fatalf("unauthorised tool placeholder not caught: %v", violations)
 		}
 	})

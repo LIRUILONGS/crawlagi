@@ -16,12 +16,11 @@ func TestCrawlprobe_Summary_ContractShape(t *testing.T) {
 	started := time.Date(2026, 2, 3, 4, 5, 6, 0, time.UTC)
 	tr := &transcript{
 		Verdict: verdict{
-			FirstTool:    "crawl",
-			CrawlCalls:   2,
-			Turns:        4,
-			Deviations:   3,
-			GateRefusals: 1,
-			Keywords:     3,
+			FirstTool:  "crawl",
+			CrawlCalls: 2,
+			Turns:      4,
+			Deviations: 3,
+			Keywords:   3,
 		},
 		CollectResult: &tools.CollectResult{PagesCollected: 5},
 		PayloadIssues: []string{"summary is empty"},
@@ -57,7 +56,6 @@ func TestCrawlprobe_Summary_ContractShape(t *testing.T) {
 		"crawl_calls":     float64(2),
 		"turns":           float64(4),
 		"deviations":      float64(3),
-		"gate_refusals":   float64(1),
 		"keywords":        float64(3),
 		"payload_issues":  []any{"summary is empty"},
 		"pages_collected": float64(5),

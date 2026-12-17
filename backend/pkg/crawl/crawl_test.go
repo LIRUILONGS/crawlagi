@@ -23,6 +23,23 @@ func runCrawl(t *testing.T, engine *Engine, req Request) Result {
 	return result
 }
 
+func newCaptureEngine(t *testing.T, fetcher Fetcher, capture func(context.Context, string) (string, error)) *Engine {
+	t.Helper()
+
+	clock := newFakeClock()
+	engine, err := New(Config{
+		Fetcher:           fetcher,
+		Now:               clock.Now,
+		Sleep:             clock.Sleep,
+		UserAgent:         "CrawlAGI/1.0",
+		CaptureScreenshot: capture,
+	})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return engine
+}
+
 func pageWith(t *testing.T, pages []Page, url, reason string) Page {
 	t.Helper()
 
@@ -387,8 +404,8 @@ func TestCrawl_Run_ClampsDelayToMinimum(t *testing.T) {
 	if result.Budget.DelayMS != 500 {
 		t.Errorf("Budget.DelayMS = %d, want 500", result.Budget.DelayMS)
 	}
-	if !result.Clamped {
-		t.Error("Clamped = false, want true for a delay under the minimum")
+	if result.Clamped {
+		t.Error("Clamped = true, want false: the delay floor protects the target, it is not the runaway breaker")
 	}
 	slept := clock.slept()
 	if len(slept) != 1 || slept[0] != 500*time.Millisecond {
@@ -434,32 +451,45 @@ func TestCrawl_Run_TruncatesAtMaxPages(t *testing.T) {
 	}
 }
 
-func TestCrawl_Run_ClampsRequestBudget(t *testing.T) {
+func TestCrawl_Run_AppliesTheRunawayBreaker(t *testing.T) {
 	const seed = "https://site.example"
 
-	fetcher := newFakeFetcher()
-	fetcher.links[seed] = nil
+	tests := []struct {
+		name     string
+		maxDepth int
+		maxPages int
+	}{
+		{name: "pages above the ceiling", maxDepth: 5, maxPages: 5000},
+		{name: "depth above the ceiling", maxDepth: 99, maxPages: 10},
+	}
 
-	engine := newTestEngine(t, fetcher, newFakeClock())
-	result := runCrawl(t, engine, Request{
-		SeedURLs:      []string{seed},
-		MaxDepth:      9,
-		MaxPages:      999,
-		RespectRobots: boolPtr(false),
-		DelayMS:       100,
-	})
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			fetcher := newFakeFetcher()
+			fetcher.links[seed] = nil
 
-	if !result.Clamped {
-		t.Error("Clamped = false, want true")
-	}
-	if result.Budget.MaxPages != 200 {
-		t.Errorf("Budget.MaxPages = %d, want 200", result.Budget.MaxPages)
-	}
-	if result.Budget.MaxDepth != 5 {
-		t.Errorf("Budget.MaxDepth = %d, want 5", result.Budget.MaxDepth)
-	}
-	if result.Budget.DelayMS != 500 {
-		t.Errorf("Budget.DelayMS = %d, want 500", result.Budget.DelayMS)
+			engine := newTestEngine(t, fetcher, newFakeClock())
+			result := runCrawl(t, engine, Request{
+				SeedURLs:      []string{seed},
+				MaxDepth:      test.maxDepth,
+				MaxPages:      test.maxPages,
+				RespectRobots: boolPtr(false),
+				DelayMS:       100,
+			})
+
+			if !result.Clamped {
+				t.Error("Clamped = false, want true when the runaway breaker lowered the request")
+			}
+			if result.Budget.MaxPages > 1000 {
+				t.Errorf("Budget.MaxPages = %d, want at most 1000", result.Budget.MaxPages)
+			}
+			if result.Budget.MaxDepth > 10 {
+				t.Errorf("Budget.MaxDepth = %d, want at most 10", result.Budget.MaxDepth)
+			}
+			if result.Budget.DelayMS != 500 {
+				t.Errorf("Budget.DelayMS = %d, want 500", result.Budget.DelayMS)
+			}
+		})
 	}
 }
 
@@ -757,5 +787,127 @@ func TestCrawl_Run_ReturnsWhenCancelled(t *testing.T) {
 	}
 	if result.Fetched != 1 {
 		t.Errorf("Fetched = %d, want 1", result.Fetched)
+	}
+}
+
+func TestCrawl_Run_CapturesScreenshotsForKeptPages(t *testing.T) {
+	const seed = "https://site.example"
+	const kept = "https://site.example/a"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = []string{"/a", "https://other.example/skip"}
+	fetcher.markdown[seed] = "# Root"
+	fetcher.links[kept] = nil
+	fetcher.markdown[kept] = "# A"
+
+	var called []string
+	engine := newCaptureEngine(t, fetcher, func(_ context.Context, rawURL string) (string, error) {
+		called = append(called, rawURL)
+		return fmt.Sprintf("screenshots/flow-1/page-%d.png", len(called)), nil
+	})
+
+	result := runCrawl(t, engine, Request{
+		SeedURLs:           []string{seed},
+		MaxDepth:           1,
+		MaxPages:           10,
+		RespectRobots:      boolPtr(false),
+		IncludeContent:     true,
+		CaptureScreenshots: true,
+	})
+
+	if len(called) != 2 {
+		t.Fatalf("CaptureScreenshot calls = %d (%v), want 2 (one per kept page)", len(called), called)
+	}
+	if result.ScreenshotsFailed != 0 {
+		t.Errorf("ScreenshotsFailed = %d, want 0", result.ScreenshotsFailed)
+	}
+	for _, url := range []string{seed, kept} {
+		if got := pageWith(t, result.Pages, url, "").Screenshot; got == "" {
+			t.Errorf("kept page %q Screenshot = empty, want a path", url)
+		}
+	}
+	if got := pageWith(t, result.Pages, "https://other.example/skip", SkipOffHost).Screenshot; got != "" {
+		t.Errorf("skipped page Screenshot = %q, want empty", got)
+	}
+}
+
+func TestCrawl_Run_StopsAtTheScreenshotCap(t *testing.T) {
+	const seed = "https://site.example"
+
+	fetcher := newFakeFetcher()
+	links := make([]string, 0, 7)
+	for i := 1; i <= 6; i++ {
+		link := fmt.Sprintf("https://site.example/p%d", i)
+		links = append(links, link)
+		fetcher.links[link] = nil
+	}
+	fetcher.links[seed] = links
+
+	var called []string
+	engine := newCaptureEngine(t, fetcher, func(_ context.Context, rawURL string) (string, error) {
+		called = append(called, rawURL)
+		return "screenshots/flow-1/page.png", nil
+	})
+
+	result := runCrawl(t, engine, Request{
+		SeedURLs:           []string{seed},
+		MaxDepth:           1,
+		MaxPages:           10,
+		RespectRobots:      boolPtr(false),
+		CaptureScreenshots: true,
+	})
+
+	if result.Fetched != 7 {
+		t.Fatalf("Fetched = %d, want 7 kept pages", result.Fetched)
+	}
+	if len(called) != maxScreenshotsPerCall {
+		t.Errorf("CaptureScreenshot calls = %d, want %d (the hard cap)", len(called), maxScreenshotsPerCall)
+	}
+	if result.ScreenshotsFailed != 0 {
+		t.Errorf("ScreenshotsFailed = %d, want 0: the cap is not a failure", result.ScreenshotsFailed)
+	}
+	for i := 5; i <= 6; i++ {
+		url := fmt.Sprintf("https://site.example/p%d", i)
+		if got := pageWith(t, result.Pages, url, "").Screenshot; got != "" {
+			t.Errorf("page beyond the cap %q Screenshot = %q, want empty", url, got)
+		}
+	}
+	if got := pageWith(t, result.Pages, seed, "").Screenshot; got == "" {
+		t.Errorf("page within the cap %q Screenshot = empty, want a path", seed)
+	}
+}
+
+func TestCrawl_Run_ScreenshotFailureDoesNotFailTheCrawl(t *testing.T) {
+	const seed = "https://site.example"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = nil
+	fetcher.markdown[seed] = "# Root"
+
+	engine := newCaptureEngine(t, fetcher, func(_ context.Context, _ string) (string, error) {
+		return "", errors.New("scraper is down")
+	})
+
+	result := runCrawl(t, engine, Request{
+		SeedURLs:           []string{seed},
+		MaxDepth:           1,
+		MaxPages:           10,
+		RespectRobots:      boolPtr(false),
+		IncludeContent:     true,
+		CaptureScreenshots: true,
+	})
+
+	page := pageWith(t, result.Pages, seed, "")
+	if page.Status != http.StatusOK {
+		t.Errorf("Status = %d, want 200: a failed screenshot must not unkeep the page", page.Status)
+	}
+	if page.Screenshot != "" {
+		t.Errorf("Screenshot = %q, want empty on a hook error", page.Screenshot)
+	}
+	if result.Fetched != 1 {
+		t.Errorf("Fetched = %d, want 1", result.Fetched)
+	}
+	if result.ScreenshotsFailed != 1 {
+		t.Errorf("ScreenshotsFailed = %d, want 1", result.ScreenshotsFailed)
 	}
 }

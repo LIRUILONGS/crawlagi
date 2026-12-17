@@ -1,0 +1,43 @@
+[
+  {
+    "name": "hot-ai-chip",
+    "goal": "采集 AI 芯片与算力相关热点：加速器架构、HBM 与封装、供给与出口限制、推理成本。提取关键词及热度信号，并给出采集报告。",
+    "seeds": [
+      "https://en.wikipedia.org/wiki/AI_accelerator",
+      "https://juejin.cn/"
+    ]
+  },
+  {
+    "name": "hot-rag",
+    "goal": "采集检索增强生成（RAG）相关热点：向量检索、知识库、评测与失败模式、与长上下文的取舍。提取关键词及热度信号，并给出采集报告。",
+    "seeds": [
+      "https://en.wikipedia.org/wiki/Retrieval-augmented_generation",
+      "https://juejin.cn/"
+    ]
+  },
+  {
+    "name": "hot-multimodal",
+    "goal": "采集多模态模型相关热点：视觉-语言模型、语音、视频理解、训练与对齐。提取关键词及热度信号，并给出采集报告。",
+    "seeds": [
+      "https://en.wikipedia.org/wiki/Multimodal_learning",
+      "https://sspai.com/"
+    ]
+  },
+  {
+    "name": "hot-ai-coding",
+    "goal": "采集 AI 编程助手相关热点：代码生成、仓库级上下文、Agent 式重构、评测基准与采用情况。提取关键词及热度信号，并给出采集报告。",
+    "seeds": [
+      "https://en.wikipedia.org/wiki/AI-assisted_software_development",
+      "https://juejin.cn/"
+    ]
+  },
+  {
+    "name": "hot-ai-tools-zh",
+    "goal": "采集中文社区里的 AI 工具与效率热点：新工具、工作流、本地部署与成本。提取中文关键词及热度信号，并给出采集报告。",
+    "seeds": [
+      "https://sspai.com/",
+      "https://juejin.cn/",
+      "https://www.qbitai.com/"
+    ]
+  }
+]

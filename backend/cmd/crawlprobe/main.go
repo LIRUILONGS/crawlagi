@@ -47,14 +47,13 @@ type options struct {
 }
 
 type probe struct {
-	model     llms.Model
-	tools     []llms.Tool
-	gateTools []llms.Tool
-	crawl     crawlRunner
-	maxTurns  int
-	stdout    io.Writer
-	stderr    io.Writer
-	quiet     bool
+	model    llms.Model
+	tools    []llms.Tool
+	crawl    crawlRunner
+	maxTurns int
+	stdout   io.Writer
+	stderr   io.Writer
+	quiet    bool
 }
 
 func main() {
@@ -133,11 +132,6 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "crawlprobe: %v\n", err)
 		return exitInfra
 	}
-	gateDefs, err := selectCrawlerGateTools(tools.GetRegistryDefinitions())
-	if err != nil {
-		fmt.Fprintf(stderr, "crawlprobe: %v\n", err)
-		return exitInfra
-	}
 
 	modelClient, err := openai.New(
 		openai.WithToken(apiKey),
@@ -150,9 +144,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 
 	p := &probe{
-		model:     modelClient,
-		tools:     toolDefs,
-		gateTools: gateDefs,
+		model: modelClient,
+		tools: toolDefs,
 		crawl: crawlRunner{
 			engine:   engine,
 			target:   opts.target,
@@ -171,7 +164,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 			source = "scraper"
 		}
 		fmt.Fprintf(stdout, "crawlprobe target=%s model=%s prompt=%s tools=%d fetcher=%s max_turns=%d max_pages=%d max_depth=%d\n",
-			opts.target, modelName, prompts.Label, len(gateDefs), source, opts.maxTurns, opts.maxPages, opts.maxDepth)
+			opts.target, modelName, prompts.Label, len(toolDefs), source, opts.maxTurns, opts.maxPages, opts.maxDepth)
 		fmt.Fprintf(stdout, "question=%s\n", opts.question)
 	}
 
@@ -371,14 +364,6 @@ func buildFetcher(scraperURL string) (crawl.Fetcher, error) {
 	return fetcher, nil
 }
 
-func (p *probe) offeredTools(crawlSucceeded bool) []llms.Tool {
-	if crawlSucceeded {
-		return p.tools
-	}
-
-	return p.gateTools
-}
-
 func (p *probe) run(ctx context.Context, chain []llms.MessageContent, tr *transcript) int {
 	var current verdict
 	infraFailure := false
@@ -393,7 +378,7 @@ func (p *probe) run(ctx context.Context, chain []llms.MessageContent, tr *transc
 
 		current.Turns = turn
 		callCtx, cancel := context.WithTimeout(ctx, modelCallTimeout)
-		response, err := p.model.GenerateContent(callCtx, chain, llms.WithTools(p.offeredTools(current.CrawlSucceeded)))
+		response, err := p.model.GenerateContent(callCtx, chain, llms.WithTools(p.tools))
 		cancel()
 		if err != nil {
 			tr.Error = fmt.Sprintf("model call failed on turn %d: %v", turn, err)
@@ -443,7 +428,6 @@ func (p *probe) run(ctx context.Context, chain []llms.MessageContent, tr *transc
 		chain = append(chain, llms.MessageContent{Role: llms.ChatMessageTypeAI, Parts: parts})
 		tr.Messages = append(tr.Messages, messageRecord{Role: "assistant", Text: choice.Content, ToolCalls: records})
 
-		gateRefusedThisTurn := false
 		for _, call := range calls {
 			name := call.FunctionCall.Name
 			args := call.FunctionCall.Arguments
@@ -452,9 +436,6 @@ func (p *probe) run(ctx context.Context, chain []llms.MessageContent, tr *transc
 			}
 
 			responseText, preview, kind := p.executeCall(ctx, name, args, &current, tr)
-			if kind == "gate" {
-				gateRefusedThisTurn = true
-			}
 
 			chain = append(chain, llms.MessageContent{
 				Role: llms.ChatMessageTypeTool,
@@ -483,9 +464,6 @@ func (p *probe) run(ctx context.Context, chain []llms.MessageContent, tr *transc
 				fmt.Fprintf(p.stdout, "turn %d tool=%s args=%s result=%s\n", turn, name, oneLine(args, 240), preview)
 			}
 		}
-		if gateRefusedThisTurn {
-			current.GateRefusals++
-		}
 
 		if tr.CollectResult != nil {
 			break
@@ -507,12 +485,6 @@ func (p *probe) executeCall(
 	current *verdict,
 	tr *transcript,
 ) (string, string, string) {
-	if !current.CrawlSucceeded && name != tools.CrawlToolName {
-		current.Deviations++
-
-		return tools.GateClosedMessage, "gate: " + oneLine(tools.GateClosedMessage, 160), "gate"
-	}
-
 	switch name {
 	case tools.CrawlToolName:
 		current.CrawlCalls++

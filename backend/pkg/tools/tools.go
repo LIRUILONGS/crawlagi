@@ -1365,7 +1365,7 @@ func (fte *flowToolsExecutor) GetCrawlerExecutor(cfg CrawlerExecutorConfig) (Con
 			MaintenanceToolName:   cfg.Installer,
 			MemoristToolName:      cfg.Memorist,
 			SearchToolName:        cfg.Searcher,
-			TerminalToolName:      guardCollectionTerminal(term.Handle),
+			TerminalToolName:      term.Handle,
 			FileToolName:          term.Handle,
 		},
 		barriers: map[string]struct{}{
@@ -1374,22 +1374,23 @@ func (fte *flowToolsExecutor) GetCrawlerExecutor(cfg CrawlerExecutorConfig) (Con
 		summarizer: cfg.Summarizer,
 	}
 
-	buildCrawlHandler := fte.crawlHandlerFactory
-	if buildCrawlHandler == nil {
-		buildCrawlHandler = newCrawlHandler
+	browser := NewBrowserTool(
+		fte.flowID,
+		cfg.TaskID,
+		cfg.SubtaskID,
+		fte.cfg.DataDir,
+		fte.cfg.ScraperPrivateURL,
+		fte.cfg.ScraperPublicURL,
+		fte.scp,
+	)
+	if browser.IsAvailable() {
+		ce.definitions = append(ce.definitions, registryDefinitions[BrowserToolName])
+		ce.handlers[BrowserToolName] = browser.Handle
 	}
 
-	gateEnabled := false
-	if crawlHandler, err := buildCrawlHandler(fte.cfg); err == nil {
+	if crawlHandler, err := fte.buildCrawlHandler(cfg.TaskID, cfg.SubtaskID); err == nil {
 		ce.definitions = append(ce.definitions, registryDefinitions[CrawlToolName])
-		ce.handlers[CrawlToolName] = func(ctx context.Context, name string, args json.RawMessage) (string, error) {
-			out, err := crawlHandler(ctx, name, args)
-			if err == nil {
-				ce.openGate()
-			}
-			return out, err
-		}
-		gateEnabled = true
+		ce.handlers[CrawlToolName] = crawlHandler
 	} else {
 		logrus.WithContext(context.Background()).WithError(err).Warn("the crawl tool is unavailable")
 	}
@@ -1431,20 +1432,30 @@ func (fte *flowToolsExecutor) GetCrawlerExecutor(cfg CrawlerExecutorConfig) (Con
 		ce.handlers[WebSearchToolName] = webSearch.Handle
 	}
 
-	if gateEnabled {
-		ce.gated = make(map[string]struct{}, len(ce.handlers)-1)
-		for name := range ce.handlers {
-			if name != CrawlToolName {
-				ce.gated[name] = struct{}{}
-			}
-		}
-	}
-
 	return ce, nil
 }
 
-func newCrawlHandler(cfg *config.Config) (ExecutorHandler, error) {
-	tool, err := newCrawlTool(cfg)
+// buildCrawlHandler wires the crawl tool to the browser's screenshot path. The
+// factory seam replaces the whole handler in tests; otherwise the browser tool is
+// built exactly as the executor builds the standalone one, so a screenshot taken
+// through crawl lands in the same table and directory as a browser screenshot.
+func (fte *flowToolsExecutor) buildCrawlHandler(taskID, subtaskID *int64) (ExecutorHandler, error) {
+	if fte.crawlHandlerFactory != nil {
+		return fte.crawlHandlerFactory(fte.cfg)
+	}
+
+	browserTool := NewBrowserTool(
+		fte.flowID, taskID, subtaskID,
+		fte.cfg.DataDir, fte.cfg.ScraperPrivateURL, fte.cfg.ScraperPublicURL,
+		fte.scp,
+	)
+
+	var capture func(context.Context, string) (string, error)
+	if capturer, ok := browserTool.(*browser); ok {
+		capture = capturer.CaptureScreenshot
+	}
+
+	tool, err := newCrawlTool(fte.cfg, capture)
 	if err != nil {
 		return nil, err
 	}

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
@@ -135,50 +134,19 @@ func TestCrawlprobe_Verdict_ExitCode(t *testing.T) {
 	}
 }
 
-func TestCrawlprobe_Tools_GateOffersOnlyCrawl(t *testing.T) {
-	definitions := map[string]llms.FunctionDefinition{
-		tools.CrawlToolName:    {Name: tools.CrawlToolName},
-		tools.MemoristToolName: {Name: tools.MemoristToolName},
-	}
-
-	gate, err := selectCrawlerGateTools(definitions)
-	if err != nil {
-		t.Fatalf("selectCrawlerGateTools() error = %v", err)
-	}
-	if len(gate) != 1 || gate[0].Function == nil || gate[0].Function.Name != tools.CrawlToolName {
-		t.Fatalf("gate tools = %+v, want only %q", gate, tools.CrawlToolName)
-	}
-
-	if _, err := selectCrawlerGateTools(map[string]llms.FunctionDefinition{}); err == nil ||
-		!strings.Contains(err.Error(), `tool "crawl" is missing`) {
-		t.Fatalf("selectCrawlerGateTools() error = %v, want a missing crawl", err)
-	}
-}
-
-func TestCrawlprobe_Probe_OffersTheGateUntilCrawlSucceeds(t *testing.T) {
-	p := &probe{
-		tools: []llms.Tool{{Function: &llms.FunctionDefinition{Name: tools.CollectResultToolName}}},
-		gateTools: []llms.Tool{
-			{Function: &llms.FunctionDefinition{Name: tools.CrawlToolName}},
-		},
-	}
-
-	if offered := p.offeredTools(false); len(offered) != 1 || offered[0].Function.Name != tools.CrawlToolName {
-		t.Fatalf("offered before a crawl = %+v, want only %q", offered, tools.CrawlToolName)
-	}
-	if offered := p.offeredTools(true); len(offered) != 1 || offered[0].Function.Name != tools.CollectResultToolName {
-		t.Fatalf("offered after a crawl = %+v, want the full set", offered)
-	}
-}
-
-func TestCrawlprobe_Gate_CountsAPreCrawlAttemptAsADeviation(t *testing.T) {
+// A non-crawl tool before any crawl is a wrong turn, not a refusal: the probe
+// offers the full set from the first turn and simply stubs what it does not run.
+func TestCrawlprobe_Probe_CountsANonCrawlToolAsADeviation(t *testing.T) {
 	p := &probe{}
 	current := verdict{}
 	tr := &transcript{}
 
 	result, _, kind := p.executeCall(t.Context(), tools.MemoristToolName, `{}`, &current, tr)
-	if result != tools.GateClosedMessage || kind != "gate" {
-		t.Fatalf("pre-crawl memorist = %q (%s), want the gate (%s)", result, kind, tools.GateClosedMessage)
+	if kind != "stub" {
+		t.Fatalf("pre-crawl memorist = %s, want a stub (no phase gate)", kind)
+	}
+	if !strings.Contains(result, "memorist") {
+		t.Fatalf("pre-crawl memorist = %q, want the stub text naming the tool", result)
 	}
 	if current.Deviations != 1 {
 		t.Fatalf("deviations = %d, want 1", current.Deviations)
@@ -188,39 +156,6 @@ func TestCrawlprobe_Gate_CountsAPreCrawlAttemptAsADeviation(t *testing.T) {
 	_, _, kind = p.executeCall(t.Context(), tools.MemoristToolName, `{}`, &current, tr)
 	if kind != "stub" || current.Deviations != 2 {
 		t.Fatalf("post-crawl memorist = %s with %d deviations, want a stub and 2", kind, current.Deviations)
-	}
-}
-
-type scriptedModel struct {
-	calls []llms.ToolCall
-}
-
-func (m *scriptedModel) GenerateContent(_ context.Context, _ []llms.MessageContent, _ ...llms.CallOption) (*llms.ContentResponse, error) {
-	return &llms.ContentResponse{Choices: []*llms.ContentChoice{{ToolCalls: m.calls}}}, nil
-}
-
-func (m *scriptedModel) Call(_ context.Context, _ string, _ ...llms.CallOption) (string, error) {
-	return "", nil
-}
-
-func TestCrawlprobe_Probe_CountsGateRefusalsPerTurn(t *testing.T) {
-	refusal := llms.ToolCall{FunctionCall: &llms.FunctionCall{Name: tools.MemoristToolName, Arguments: `{}`}}
-	p := &probe{
-		model:    &scriptedModel{calls: []llms.ToolCall{refusal, refusal}},
-		maxTurns: 1,
-		stdout:   io.Discard,
-		stderr:   io.Discard,
-		quiet:    true,
-	}
-
-	tr := &transcript{}
-	p.run(t.Context(), nil, tr)
-
-	if tr.Verdict.Deviations != 2 {
-		t.Fatalf("deviations = %d, want 2", tr.Verdict.Deviations)
-	}
-	if tr.Verdict.GateRefusals != 1 {
-		t.Fatalf("gate refusals = %d, want 1 for one turn with two gated calls", tr.Verdict.GateRefusals)
 	}
 }
 

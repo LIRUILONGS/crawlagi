@@ -8,7 +8,6 @@ import (
 	"maps"
 	"slices"
 	"strings"
-	"sync"
 	"text/template"
 	"time"
 	"unicode/utf8"
@@ -28,28 +27,6 @@ import (
 )
 
 const DefaultResultSizeLimit = 16 * 1024 // 16 KB
-
-// GateClosedMessage answers a gated tool called before the gate opens.
-const GateClosedMessage = "the gate is closed: call crawl first; the rest of the toolset opens after the first successful crawl"
-
-// recordGatedCall persists a refused call so it appears in the tool-call log and
-// the UI; without it the refusal exists only in the model transcript, which is
-// where nobody looks when a campaign stalls.
-func (ce *customExecutor) recordGatedCall(ctx context.Context, id, name string, args json.RawMessage) {
-	if ce.tclp == nil {
-		return
-	}
-
-	persistCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), closingWriteTimeout)
-	defer cancel()
-
-	tcID, err := ce.tclp.PutLog(persistCtx, id, name, args, ce.taskID, ce.subtaskID)
-	if err != nil {
-		return
-	}
-
-	_ = ce.tclp.UpdateLogFailed(persistCtx, tcID, GateClosedMessage, 0)
-}
 
 const maxArgValueLength = 1024 // 1 KB limit for argument values
 
@@ -178,18 +155,11 @@ type customExecutor struct {
 	handlers    map[string]ExecutorHandler
 	barriers    map[string]struct{}
 	summarizer  SummarizeHandler
-
-	gateMu   sync.RWMutex
-	gated    map[string]struct{} // nil means nothing is gated, so ungated executors need no setup
-	gateOpen bool
 }
 
 func (ce *customExecutor) Tools() []llms.Tool {
 	tools := make([]llms.Tool, 0, len(ce.definitions))
 	for idx := range ce.definitions {
-		if !ce.toolAllowed(ce.definitions[idx].Name) {
-			continue
-		}
 		tools = append(tools, llms.Tool{
 			Type:     "function",
 			Function: &ce.definitions[idx],
@@ -197,25 +167,6 @@ func (ce *customExecutor) Tools() []llms.Tool {
 	}
 
 	return tools
-}
-
-func (ce *customExecutor) openGate() {
-	ce.gateMu.Lock()
-	defer ce.gateMu.Unlock()
-
-	ce.gateOpen = true
-}
-
-func (ce *customExecutor) toolAllowed(name string) bool {
-	ce.gateMu.RLock()
-	defer ce.gateMu.RUnlock()
-
-	if ce.gateOpen {
-		return true
-	}
-
-	_, gated := ce.gated[name]
-	return !gated
 }
 
 func (ce *customExecutor) createToolObservation(ctx context.Context, name string, args json.RawMessage) observationWrapper {
@@ -340,11 +291,6 @@ func (ce *customExecutor) Execute(
 	handler, ok := ce.handlers[name]
 	if !ok {
 		return ce.unknownToolResponse(ctx, id, name), nil
-	}
-
-	if !ce.toolAllowed(name) {
-		ce.recordGatedCall(ctx, id, name, args)
-		return GateClosedMessage, nil
 	}
 
 	var raw any
@@ -500,19 +446,11 @@ func truncateResult(result string) string {
 }
 
 func (ce *customExecutor) IsBarrierFunction(name string) bool {
-	if !ce.toolAllowed(name) {
-		return false
-	}
-
 	_, ok := ce.barriers[name]
 	return ok
 }
 
 func (ce *customExecutor) IsFunctionExists(name string) bool {
-	if !ce.toolAllowed(name) {
-		return false
-	}
-
 	_, ok := ce.handlers[name]
 	return ok
 }
@@ -520,9 +458,7 @@ func (ce *customExecutor) IsFunctionExists(name string) bool {
 func (ce *customExecutor) GetBarrierToolNames() []string {
 	names := make([]string, 0, len(ce.barriers))
 	for name := range ce.barriers {
-		if ce.toolAllowed(name) {
-			names = append(names, name)
-		}
+		names = append(names, name)
 	}
 
 	return names
@@ -531,9 +467,6 @@ func (ce *customExecutor) GetBarrierToolNames() []string {
 func (ce *customExecutor) GetBarrierTools() []FunctionInfo {
 	tools := make([]FunctionInfo, 0, len(ce.barriers))
 	for name := range ce.barriers {
-		if !ce.toolAllowed(name) {
-			continue
-		}
 		schema, err := ce.GetToolSchema(name)
 		if err != nil {
 			continue
