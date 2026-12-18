@@ -335,6 +335,7 @@ var promptHealthRequiredSections = map[templates.PromptType][]promptHealthSectio
 		{"caveats", regexp.MustCompile(`(?i)##\s+caveats\b`)},
 		{"gaps", regexp.MustCompile(`(?i)##\s+gaps\b`)},
 		{"evidence index", regexp.MustCompile(`(?i)##\s+evidence\s+index\b`)},
+		{"records", regexp.MustCompile(`(?i)##\s+records\b`)},
 	},
 	templates.PromptTypeGenerator: {
 		{"subtasks", regexp.MustCompile(`(?im)^#{2,}[^\n]*\bsubtask requirements\b`)},
@@ -359,12 +360,23 @@ var promptHealthRequiredPhrases = map[templates.PromptType][]string{
 	templates.PromptTypeCrawler: {
 		"STRUCTURED DATA",
 		"up to 200 rows per payload",
+		"Operator-supplied ids are binding",
+		"out_of_scope: true",
 	},
 	templates.PromptTypeReporter: {
 		"every distinct term",
 		"GROUND TRUTH",
 		"authoritative",
 		"not recomputed",
+		"record count",
+		"record types",
+		"top source hosts",
+		"no keywords were recorded",
+	},
+	templates.PromptTypeGenerator: {
+		"manifest",
+		"expected id list",
+		"subtask's description",
 	},
 	templates.PromptTypeDatasetCurator: {
 		"One item per entity",

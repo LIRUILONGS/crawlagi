@@ -94,6 +94,8 @@ Every barrier except `collect_result` and `dataset_result` therefore carries *on
 
 `records` carries the structured rows a campaign asked for — one flat JSON object per item, every row with a non-empty `source_url` string and at least one other non-empty field — while the report stays a narrative. `Validate()` caps a payload at 200 rows and 256 KiB of serialized records, rejects a row without `source_url`, an exact duplicate of another row in the same payload, a string field value over 4000 characters, and a row that is only `source_url`; it accepts an empty or absent array.
 
+When the campaign goal names a record id field or supplies a manifest of expected ids, every record uses that exact field and those exact ids; a row that cannot be matched to a listed id stays out of the requested set with `out_of_scope: true`, never with an invented id.
+
 `Validate()` also rejects an empty `records` with an `evidence` entry whose path ends in `.json`, `.jsonl` or `.csv`: the rows belong in `records[]` and a saved file is only a backup, never the delivery. In every record, any key whose lower-case name ends in `url` (`source_url`, `image_url`, `page_url`, `from_url`, `thumbnail_url`, bare `url`) must hold an absolute `http`/`https` URL unless its value is empty or one of `unknown`, `n/a`, `null`, `none`; when an `image_url` path carries a file extension it must be an image extension (`jpg`, `jpeg`, `png`, `webp`, `gif`, `avif`, `bmp`, `svg`), while an extensionless URL is accepted. A payload that carries records does not need `keywords`, `hot_signals` or `evidence`; `url` is still required when `pages_collected` is above zero. A payload with no records keeps the four-field requirement.
 
 ### `done` and `report_result`

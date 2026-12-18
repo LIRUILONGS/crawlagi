@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"sort"
 	"strings"
 
@@ -23,6 +24,8 @@ type CoverageRow struct {
 	Collected int
 	Skipped   int
 	Keywords  int
+	// Rows join crawl skips by host: crawl pages name skipped URLs while these rows name collected ones.
+	SkipReasons map[string]int
 }
 
 // CoverageAggregate is the deterministic count of what the crawl actually
@@ -35,10 +38,35 @@ type CoverageAggregate struct {
 	Keywords    int
 	Rows        []CoverageRow
 	SkipReasons map[string]int
+	Records     RecordsAggregate
 }
+
+// RecordsAggregate counts the task's collect_result.records without relying on
+// the reporter: duplicate detection uses the same canonical JSON as validation.
+type RecordsAggregate struct {
+	TotalRows     int
+	DistinctRows  int
+	RecordTypes   []RecordTypeCount
+	SourceURLs    int
+	DistinctHosts int
+	Hosts         []RecordHostCount
+}
+
+type RecordTypeCount struct {
+	Type  string
+	Count int
+}
+
+type RecordHostCount struct {
+	Host  string
+	Count int
+}
+
+const maxRecordHosts = 10
 
 type crawlResultPayload struct {
 	Pages []struct {
+		URL           string `json:"url"`
 		SkippedReason string `json:"skipped_reason"`
 	} `json:"pages"`
 }
@@ -68,6 +96,7 @@ func AggregateCoverage(calls []database.Toolcall, taskID int64) *CoverageAggrega
 	var rows []*rowAcc
 	index := map[string]*rowAcc{}
 	allKeywords := map[string]struct{}{}
+	hostReasons := map[string]map[string]int{}
 
 	for _, call := range calls {
 		if !call.TaskID.Valid || call.TaskID.Int64 != taskID {
@@ -118,17 +147,123 @@ func AggregateCoverage(calls []database.Toolcall, taskID int64) *CoverageAggrega
 					continue
 				}
 				agg.SkipReasons[reason]++
+				if host := coverageHost(page.URL); host != "" {
+					if hostReasons[host] == nil {
+						hostReasons[host] = map[string]int{}
+					}
+					hostReasons[host][reason]++
+				}
 			}
 		}
 	}
 
 	for _, acc := range rows {
 		acc.row.Keywords = len(acc.kw)
+		if reasons := hostReasons[coverageHost(acc.row.URL)]; len(reasons) > 0 {
+			acc.row.SkipReasons = make(map[string]int, len(reasons))
+			for reason, count := range reasons {
+				acc.row.SkipReasons[reason] = count
+			}
+		}
 		agg.Rows = append(agg.Rows, acc.row)
 	}
 	agg.Keywords = len(allKeywords)
+	agg.Records = AggregateRecords(calls, taskID)
 
 	return agg
+}
+
+// AggregateRecords sums the structured rows of one task into counts the reporter
+// can copy instead of recalling its own numbers.
+func AggregateRecords(calls []database.Toolcall, taskID int64) RecordsAggregate {
+	agg := RecordsAggregate{}
+	typeCounts := map[string]int{}
+	hostCounts := map[string]int{}
+	sourceURLs := map[string]struct{}{}
+	seen := map[string]struct{}{}
+
+	for _, call := range calls {
+		if !call.TaskID.Valid || call.TaskID.Int64 != taskID || call.Name != CollectResultToolName {
+			continue
+		}
+
+		var payload CollectResult
+		if err := json.Unmarshal(call.Args, &payload); err != nil {
+			continue
+		}
+
+		for _, record := range payload.Records {
+			agg.TotalRows++
+			canonical, err := json.Marshal(record)
+			if err != nil {
+				continue
+			}
+			if _, ok := seen[string(canonical)]; !ok {
+				seen[string(canonical)] = struct{}{}
+				agg.DistinctRows++
+			}
+
+			if recordType, ok := record["record_type"].(string); ok {
+				if trimmed := strings.TrimSpace(recordType); trimmed != "" {
+					typeCounts[trimmed]++
+				}
+			}
+			if sourceURL, ok := record["source_url"].(string); ok {
+				if trimmed := strings.TrimSpace(sourceURL); trimmed != "" {
+					sourceURLs[trimmed] = struct{}{}
+					if host := coverageHost(trimmed); host != "" {
+						hostCounts[host]++
+					}
+				}
+			}
+		}
+	}
+
+	agg.SourceURLs = len(sourceURLs)
+	agg.DistinctHosts = len(hostCounts)
+	agg.RecordTypes = sortedRecordTypes(typeCounts)
+	agg.Hosts = topRecordHosts(hostCounts)
+
+	return agg
+}
+
+func sortedRecordTypes(counts map[string]int) []RecordTypeCount {
+	types := make([]RecordTypeCount, 0, len(counts))
+	for recordType, count := range counts {
+		types = append(types, RecordTypeCount{Type: recordType, Count: count})
+	}
+	sort.Slice(types, func(i, j int) bool {
+		if types[i].Count != types[j].Count {
+			return types[i].Count > types[j].Count
+		}
+		return types[i].Type < types[j].Type
+	})
+	return types
+}
+
+func topRecordHosts(counts map[string]int) []RecordHostCount {
+	hosts := make([]RecordHostCount, 0, len(counts))
+	for host, count := range counts {
+		hosts = append(hosts, RecordHostCount{Host: host, Count: count})
+	}
+	sort.Slice(hosts, func(i, j int) bool {
+		if hosts[i].Count != hosts[j].Count {
+			return hosts[i].Count > hosts[j].Count
+		}
+		return hosts[i].Host < hosts[j].Host
+	})
+	if len(hosts) > maxRecordHosts {
+		hosts = hosts[:maxRecordHosts]
+	}
+	return hosts
+}
+
+func coverageHost(rawURL string) string {
+	parsed, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil {
+		return ""
+	}
+	return strings.ToLower(parsed.Hostname())
 }
 
 // GroundTruthBlock renders the compact block prepended to the reporter's input.
@@ -141,12 +276,39 @@ func (a *CoverageAggregate) GroundTruthBlock() string {
 
 	var b strings.Builder
 	fmt.Fprintf(&b, "GROUND TRUTH (computed from collect_result payloads): collected=%d skipped=%d keywords=%d\n", a.Collected, a.Skipped, a.Keywords)
-	b.WriteString("rows: url | collected | skipped\n")
+	if a.Records.TotalRows > 0 {
+		b.WriteString(a.recordsGroundTruthBlock())
+	}
+	b.WriteString("rows: url | collected | skipped | skip reasons\n")
 	for _, row := range a.Rows {
-		fmt.Fprintf(&b, "%s | %d | %d\n", row.URL, row.Collected, row.Skipped)
+		fmt.Fprintf(&b, "%s | %d | %d | %s\n", row.URL, row.Collected, row.Skipped, formatSkipReasons(row.SkipReasons))
 	}
 	b.WriteString("Numbers in the report must be copied from this block; do not estimate, average or invent a figure.")
 
+	return b.String()
+}
+
+func (a *CoverageAggregate) recordsGroundTruthBlock() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "records: total=%d distinct=%d source_urls=%d hosts=%d\n", a.Records.TotalRows, a.Records.DistinctRows, a.Records.SourceURLs, a.Records.DistinctHosts)
+	if len(a.Records.RecordTypes) > 0 {
+		parts := make([]string, 0, len(a.Records.RecordTypes))
+		for _, recordType := range a.Records.RecordTypes {
+			parts = append(parts, fmt.Sprintf("%s=%d", recordType.Type, recordType.Count))
+		}
+		b.WriteString("record types: " + strings.Join(parts, ", ") + "\n")
+	} else {
+		b.WriteString("record types: none recorded\n")
+	}
+	if len(a.Records.Hosts) > 0 {
+		parts := make([]string, 0, len(a.Records.Hosts))
+		for _, host := range a.Records.Hosts {
+			parts = append(parts, fmt.Sprintf("%s=%d", host.Host, host.Count))
+		}
+		fmt.Fprintf(&b, "top source hosts (%d of %d distinct): %s\n", len(a.Records.Hosts), a.Records.DistinctHosts, strings.Join(parts, ", "))
+	} else {
+		b.WriteString("top source hosts: none recorded\n")
+	}
 	return b.String()
 }
 
@@ -163,12 +325,12 @@ func (a *CoverageAggregate) ComputedSection() string {
 	}
 
 	b.WriteString("Authoritative counts computed from this task's `collect_result` payloads; the narrative above does not override them.\n\n")
-	b.WriteString("| URL | Collected | Skipped | Keywords |\n")
-	b.WriteString("| --- | --- | --- | --- |\n")
+	b.WriteString("| URL | Collected | Skipped | Keywords | Skip reasons |\n")
+	b.WriteString("| --- | --- | --- | --- | --- |\n")
 	for _, row := range a.Rows {
-		fmt.Fprintf(&b, "| %s | %d | %d | %d |\n", row.URL, row.Collected, row.Skipped, row.Keywords)
+		fmt.Fprintf(&b, "| %s | %d | %d | %d | %s |\n", row.URL, row.Collected, row.Skipped, row.Keywords, formatSkipReasons(row.SkipReasons))
 	}
-	fmt.Fprintf(&b, "| **Total** | **%d** | **%d** | **%d** |\n", a.Collected, a.Skipped, a.Keywords)
+	fmt.Fprintf(&b, "| **Total** | **%d** | **%d** | **%d** | — |\n", a.Collected, a.Skipped, a.Keywords)
 
 	if len(a.SkipReasons) > 0 {
 		b.WriteString("\nSkip reasons (from crawl results): ")
@@ -180,15 +342,22 @@ func (a *CoverageAggregate) ComputedSection() string {
 }
 
 func (a *CoverageAggregate) skipReasonLine() string {
-	reasons := make([]string, 0, len(a.SkipReasons))
-	for reason := range a.SkipReasons {
-		reasons = append(reasons, reason)
-	}
-	sort.Strings(reasons)
+	return formatSkipReasons(a.SkipReasons)
+}
 
-	parts := make([]string, 0, len(reasons))
-	for _, reason := range reasons {
-		parts = append(parts, fmt.Sprintf("%s=%d", reason, a.SkipReasons[reason]))
+func formatSkipReasons(reasons map[string]int) string {
+	if len(reasons) == 0 {
+		return "none"
+	}
+	keys := make([]string, 0, len(reasons))
+	for reason := range reasons {
+		keys = append(keys, reason)
+	}
+	sort.Strings(keys)
+
+	parts := make([]string, 0, len(keys))
+	for _, reason := range keys {
+		parts = append(parts, fmt.Sprintf("%s=%d", reason, reasons[reason]))
 	}
 	return strings.Join(parts, ", ")
 }

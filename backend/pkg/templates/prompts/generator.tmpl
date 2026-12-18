@@ -129,6 +129,7 @@ Each task MUST:
 - Include detailed instructions in the engagement language (`{{.Lang}}`) — title and description are engagement-log plan entries that appear in the engagement record alongside the running commentary
 - **Directly contribute to answering the campaign goal from `<user_task><input>`**
 - Name its seeds: explicit URLs, or the exact search query or index page that yields them in one step
+- If the campaign goal includes a manifest or an expected id list, name the exact record id field and pass the manifest (its URL, or the list itself when inline) into every subtask's description
 - State the question it answers and the evidence it must return (pages, excerpts, publication dates, keyword and hot signal, `content_hash` values)
 - Cover one coherent unit of coverage and not restate another task
 - Fit and never exceed the page-budget share it is given

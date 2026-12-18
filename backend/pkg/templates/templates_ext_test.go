@@ -143,8 +143,9 @@ func TestTemplates_GetDefaultPrompts_PromptsCarryTheirKeyPhrases(t *testing.T) {
 			template:   defaultPrompts.AgentsPrompts.Reporter.System.Template,
 			phrases: []string{
 				"every distinct term", "GROUND TRUTH", "authoritative", "not recomputed",
-				"## Scope", "## Coverage", "## Keywords", "## Source mix", "## Caveats", "## Gaps", "## Evidence index",
+				"## Scope", "## Coverage", "## Keywords", "## Source mix", "## Caveats", "## Gaps", "## Evidence index", "## Records",
 				"official-only evidence", "image-only benchmark pages", "JS shells", "byte truncation",
+				"no keywords were recorded", "record count", "record types", "top source hosts",
 			},
 		},
 		{

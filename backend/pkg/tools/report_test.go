@@ -110,11 +110,22 @@ func TestReport_ComputeCoverage_SumsTaskPayloads(t *testing.T) {
 	if b.Collected != 2 || b.Skipped != 3 || b.Keywords != 3 {
 		t.Errorf("row %q = %+v, want collected=2 skipped=3 keywords=3", b.URL, b)
 	}
+	if b.SkipReasons["robots"] != 2 || b.SkipReasons["off_host"] != 1 {
+		t.Errorf("row %q SkipReasons = %v, want robots=2 off_host=1 from its host", b.URL, b.SkipReasons)
+	}
+	if len(byURL["https://a.example/x"].SkipReasons) != 0 {
+		t.Errorf("row a.example/x picked up another host's skip reasons: %v", byURL["https://a.example/x"].SkipReasons)
+	}
+	if len(byURL["https://c.example/z"].SkipReasons) != 0 {
+		t.Errorf("row c.example/z picked up another host's skip reasons: %v", byURL["https://c.example/z"].SkipReasons)
+	}
 
 	block := agg.GroundTruthBlock()
 	for _, want := range []string{
 		"collected=4 skipped=3 keywords=5",
-		"https://b.example/y | 2 | 3",
+		"rows: url | collected | skipped | skip reasons",
+		"https://b.example/y | 2 | 3 | off_host=1, robots=2",
+		"https://a.example/x | 1 | 0 | none",
 		"copied from this block",
 	} {
 		if !strings.Contains(block, want) {
@@ -128,13 +139,132 @@ func TestReport_ComputeCoverage_SumsTaskPayloads(t *testing.T) {
 	section := agg.ComputedSection()
 	for _, want := range []string{
 		"## Coverage (computed)",
-		"| https://b.example/y | 2 | 3 | 3 |",
-		"| **Total** | **4** | **3** | **5** |",
+		"| URL | Collected | Skipped | Keywords | Skip reasons |",
+		"| https://b.example/y | 2 | 3 | 3 | off_host=1, robots=2 |",
+		"| https://a.example/x | 1 | 0 | 2 | none |",
+		"| **Total** | **4** | **3** | **5** | — |",
 		"Skip reasons (from crawl results): off_host=1, robots=2",
 	} {
 		if !strings.Contains(section, want) {
 			t.Errorf("computed section missing %q:\n%s", want, section)
 		}
+	}
+}
+
+func reportRecordsCalls(t *testing.T, taskID int64) []database.Toolcall {
+	t.Helper()
+
+	return []database.Toolcall{
+		reportCollectCall(t, taskID, CollectResult{
+			URL:            "https://a.example/p1",
+			PagesCollected: 1,
+			Records: []map[string]any{
+				{"id": "1", "record_type": "product", "source_url": "https://a.example/p1"},
+				{"id": "2", "record_type": "product", "source_url": "https://a.example/p2"},
+			},
+		}),
+		reportCollectCall(t, taskID, CollectResult{
+			URL:            "https://b.example/a",
+			PagesCollected: 1,
+			Records: []map[string]any{
+				{"id": "1", "record_type": "product", "source_url": "https://a.example/p1"},
+				{"id": "3", "record_type": "article", "source_url": "https://b.example/a"},
+				{"id": "4", "source_url": "https://c.example/x"},
+			},
+		}),
+		// Same flow, other task: its rows and hosts must not leak into this report.
+		reportCollectCall(t, 99, CollectResult{
+			URL:            "https://other.example/",
+			PagesCollected: 1,
+			Records: []map[string]any{
+				{"id": "other", "record_type": "noise", "source_url": "https://other.example/"},
+			},
+		}),
+	}
+}
+
+// Records ground truth must count this task's rows and use canonical JSON for
+// duplicates, so the same row repeated across payloads is one distinct row.
+func TestReport_RecordsAggregate_CountsRowsTypesSourcesAndHosts(t *testing.T) {
+	t.Parallel()
+
+	agg, err := ComputeCoverage(t.Context(), fakeReportStore{calls: reportRecordsCalls(t, 7)}, 45, 7)
+	if err != nil {
+		t.Fatalf("ComputeCoverage returned an error: %v", err)
+	}
+
+	if agg.Records.TotalRows != 5 {
+		t.Errorf("TotalRows = %d, want 5", agg.Records.TotalRows)
+	}
+	if agg.Records.DistinctRows != 4 {
+		t.Errorf("DistinctRows = %d, want 4", agg.Records.DistinctRows)
+	}
+	if agg.Records.SourceURLs != 4 {
+		t.Errorf("SourceURLs = %d, want 4 distinct source_url values", agg.Records.SourceURLs)
+	}
+	if agg.Records.DistinctHosts != 3 || len(agg.Records.Hosts) != 3 {
+		t.Errorf("DistinctHosts = %d, Hosts = %+v, want 3 hosts", agg.Records.DistinctHosts, agg.Records.Hosts)
+	}
+	if got := agg.Records.RecordTypes; len(got) != 2 || got[0] != (RecordTypeCount{Type: "product", Count: 3}) || got[1] != (RecordTypeCount{Type: "article", Count: 1}) {
+		t.Errorf("RecordTypes = %+v, want product=3 then article=1 (untyped rows do not count)", got)
+	}
+	if got := agg.Records.Hosts; got[0] != (RecordHostCount{Host: "a.example", Count: 3}) || got[1] != (RecordHostCount{Host: "b.example", Count: 1}) || got[2] != (RecordHostCount{Host: "c.example", Count: 1}) {
+		t.Errorf("Hosts = %+v, want a.example=3, b.example=1, c.example=1", got)
+	}
+
+	block := agg.GroundTruthBlock()
+	for _, want := range []string{
+		"records: total=5 distinct=4 source_urls=4 hosts=3",
+		"record types: product=3, article=1",
+		"top source hosts (3 of 3 distinct): a.example=3, b.example=1, c.example=1",
+	} {
+		if !strings.Contains(block, want) {
+			t.Errorf("ground truth block missing %q:\n%s", want, block)
+		}
+	}
+	if strings.Contains(block, "other.example") || strings.Contains(block, "noise") {
+		t.Error("ground truth picked up another task's records")
+	}
+}
+
+// The reporter needs a bounded list: more hosts than the cap must be cut, and
+// ties must keep a deterministic order so two runs print the same block.
+func TestReport_RecordsAggregate_CapsAndSortsTopHosts(t *testing.T) {
+	t.Parallel()
+
+	records := []map[string]any{
+		{"id": "a1", "source_url": "https://a.example/1"},
+		{"id": "a2", "source_url": "https://a.example/2"},
+	}
+	for i := 0; i < 11; i++ {
+		records = append(records, map[string]any{
+			"id":         i,
+			"source_url": "https://h" + string(rune('a'+i)) + ".example/",
+		})
+	}
+	calls := []database.Toolcall{reportCollectCall(t, 7, CollectResult{
+		URL:            "https://a.example/1",
+		PagesCollected: 1,
+		Records:        records,
+	})}
+
+	agg, err := ComputeCoverage(t.Context(), fakeReportStore{calls: calls}, 45, 7)
+	if err != nil {
+		t.Fatalf("ComputeCoverage returned an error: %v", err)
+	}
+
+	if agg.Records.DistinctHosts != 12 {
+		t.Errorf("DistinctHosts = %d, want 12", agg.Records.DistinctHosts)
+	}
+	hosts := agg.Records.Hosts
+	if len(hosts) != maxRecordHosts {
+		t.Fatalf("Hosts = %d entries, want capped at %d", len(hosts), maxRecordHosts)
+	}
+	if hosts[0] != (RecordHostCount{Host: "a.example", Count: 2}) {
+		t.Errorf("first host = %+v, want the most frequent a.example=2", hosts[0])
+	}
+	if hosts[1] != (RecordHostCount{Host: "ha.example", Count: 1}) || hosts[9] != (RecordHostCount{Host: "hi.example", Count: 1}) {
+		t.Errorf("Hosts = %+v, want ties sorted by host from ha.example through hi.example", hosts)
 	}
 }
 
