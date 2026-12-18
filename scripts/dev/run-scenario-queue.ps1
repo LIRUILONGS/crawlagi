@@ -35,7 +35,10 @@ $best = @{}
 $all = @{}
 
 function Create-Flow($t) {
-    $input = "$($t.goal) 种子站点（每个站点单独采集）：$($t.seeds -join ' 、 ')"
+    # Windows PowerShell 5.1 reads this file as the ANSI code page unless it has
+    # a BOM, so this line stays ASCII; non-ASCII here corrupts the interpolation
+    # and silently drops the seed list from the payload.
+    $input = "$($t.goal) Seeds (collect each site separately): $($t.seeds -join ' , ')"
     $payload = @{ input = $input; provider = 'custom' } | ConvertTo-Json -Compress
     $file = Join-Path $repo ("scripts\dev\.s-" + $t.name + ".json")
     [IO.File]::WriteAllText($file, $payload, $utf8)

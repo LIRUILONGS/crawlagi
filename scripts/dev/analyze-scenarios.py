@@ -25,14 +25,14 @@ select json_build_object(
   'tasks', (select coalesce(json_agg(json_build_object('id', id, 'status', status, 'title', title, 'result_len', length(result))), '[]') from tasks where flow_id=%(id)s),
   'subtasks', (select count(*) from subtasks s join tasks t on s.task_id = t.id where t.flow_id=%(id)s),
   'toolcalls', (select coalesce(json_object_agg(name, n), '{}') from (select name, count(*) n from toolcalls where flow_id=%(id)s group by name) x),
-  'crawl', (select json_build_object('calls', count(*), 'fetched', coalesce(sum((result::jsonb->>'fetched')::int), 0),
-      'skipped', coalesce(sum((result::jsonb->>'skipped')::int), 0),
-      'clamped', coalesce(sum(case when (result::jsonb->>'clamped')::bool then 1 else 0 end), 0),
-      'truncated', coalesce(sum(case when (result::jsonb->>'truncated')::bool then 1 else 0 end), 0),
-      'links_seen', coalesce(sum((result::jsonb->>'links_seen')::int), 0))
+  'crawl', (select json_build_object('calls', count(*), 'fetched', coalesce(sum(case when left(result,1)='{' then (result::jsonb->>'fetched')::int else 0 end), 0),
+      'skipped', coalesce(sum(case when left(result,1)='{' then (result::jsonb->>'skipped')::int else 0 end), 0),
+      'clamped', coalesce(sum(case when left(result,1)='{' and (result::jsonb->>'clamped')::bool then 1 else 0 end), 0),
+      'truncated', coalesce(sum(case when left(result,1)='{' and (result::jsonb->>'truncated')::bool then 1 else 0 end), 0),
+      'links_seen', coalesce(sum(case when left(result,1)='{' then (result::jsonb->>'links_seen')::int else 0 end), 0))
       from toolcalls where flow_id=%(id)s and name='crawl'),
   'crawl_reasons', (select coalesce(json_agg(r), '[]') from
-      (select p->>'skipped_reason' r from toolcalls t, jsonb_array_elements(t.result::jsonb->'pages') p
+      (select p->>'skipped_reason' r from toolcalls t, jsonb_array_elements(case when left(t.result,1)='{' then coalesce((t.result::jsonb)->'pages','[]'::jsonb) else '[]'::jsonb end) p
        where t.flow_id=%(id)s and t.name='crawl' and coalesce(p->>'skipped_reason','') <> '') z),
   'collect', (select json_build_object('calls', count(*),
       'records', coalesce(sum(jsonb_array_length(coalesce((args::jsonb)->'records','[]'::jsonb))), 0),
@@ -65,7 +65,7 @@ def analyze(entry):
     try:
         data = json.loads(row)
     except json.JSONDecodeError:
-        return {"name": entry["name"], "flow": fid, "status": "unreadable", "raw": row[:500]}
+        return {"name": entry["name"], "flow": fid, "flow_id": fid, "status": "unreadable", "raw": row[:500], "toolcalls": {}}
     data["name"] = entry["name"]
     data["flow_id"] = fid
     data["expect"] = entry.get("expect", "")
@@ -82,10 +82,11 @@ def main():
     ap.add_argument("--summary", default=str(ROOT / "scenario-queue-summary.json"))
     ap.add_argument("--out", default=str(ROOT / "scenario-analysis"))
     args = ap.parse_args()
-    entries = json.loads(Path(args.summary).read_text(encoding="utf-8"))
+    entries = json.loads(Path(args.summary).read_text(encoding="utf-8-sig"))
     results = [analyze(e) for e in entries]
     out = Path(args.out)
-    out.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+    json_path = out if out.suffix.lower() == ".json" else out.with_suffix(".json")
+    json_path.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
     lines = [
         "# Scenario test analysis",
         "",

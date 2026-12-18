@@ -57,3 +57,8 @@ scripts/dev/.flow*.json
 scripts/dev/.q-*.json
 scripts/dev/.login.json
 scripts/dev/.stop.json
+
+scenario-queue.log
+scenario-queue-summary.json
+scenario-artifacts/
+scripts/dev/.s-*.json
