@@ -327,8 +327,8 @@ const toolCall = (
         updatedAt: T,
     });
 
-// The Collection tab decodes the crawl tool's args/result; the Keywords tab decodes each
-// collect_result payload. Every page was fetched, so the timeline renders without a skip chip.
+// The Collection tab decodes the crawl tool's args/result; the Keywords and Data tabs decode
+// each collect_result payload. Every page was fetched, so the timeline renders without a skip chip.
 const TABS_CRAWL_ARGS = { max_pages: 25, seed_urls: ['https://e2e.invalid/docs', 'https://e2e.invalid/blog'] };
 
 const TABS_CRAWL_RESULT = {
@@ -353,6 +353,10 @@ const TABS_COLLECT_DOCS = {
     keywords: ['crawler', 'budget'],
     pages_collected: 2,
     pages_skipped: 1,
+    records: [
+        { brand: 'CrawlAGI', source_url: 'https://e2e.invalid/docs', title: 'Docs home' },
+        { source_url: 'https://e2e.invalid/docs/guide', title: 'Budget guide' },
+    ],
     summary: 'Two pages collected from the docs.',
     title: 'Docs home',
     url: 'https://e2e.invalid/docs',
@@ -364,6 +368,7 @@ const TABS_COLLECT_BLOG = {
     keywords: ['crawler', 'evidence'],
     pages_collected: 1,
     pages_skipped: 0,
+    records: [{ brand: 'CrawlAGI', source_url: 'https://e2e.invalid/blog', title: 'Blog' }],
     summary: 'One page collected from the blog.',
     title: 'Blog',
     url: 'https://e2e.invalid/blog',

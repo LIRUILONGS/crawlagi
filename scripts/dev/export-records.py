@@ -33,6 +33,22 @@ def parse_args():
     return flow_ids, Path(args.out)
 
 
+DATA_FILE_SUFFIXES = (".json", ".jsonl", ".csv")
+
+
+def cited_data_files(payload):
+    evidence = payload.get("evidence")
+    if not isinstance(evidence, list):
+        return []
+    paths = []
+    for entry in evidence:
+        if not isinstance(entry, str):
+            continue
+        if Path(entry.replace("\\", "/")).suffix.lower() in DATA_FILE_SUFFIXES:
+            paths.append(entry)
+    return paths
+
+
 def fetch_rows(flow_ids):
     sql = (
         "select flow_id||'|'||args::text from toolcalls "
@@ -64,12 +80,16 @@ def main():
         return 1
 
     records_by_flow = {flow_id: [] for flow_id in flow_ids}
+    warnings = []
     for flow_id, payload in rows:
         if flow_id not in records_by_flow:
             continue
         records = payload.get("records")
         if isinstance(records, list):
             records_by_flow[flow_id].extend(r for r in records if isinstance(r, dict))
+        if not isinstance(records, list) or not any(isinstance(r, dict) for r in records):
+            for evidence_path in cited_data_files(payload):
+                warnings.append((flow_id, evidence_path))
 
     unique = []
     seen = set()
@@ -83,6 +103,12 @@ def main():
 
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(unique, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    for flow_id, evidence_path in dict.fromkeys(warnings):
+        print(
+            f"warning: flow {flow_id} cites data file {evidence_path} in evidence but carries no records; the rows were lost",
+            file=sys.stderr,
+        )
 
     for flow_id in flow_ids:
         flow_records = records_by_flow[flow_id]

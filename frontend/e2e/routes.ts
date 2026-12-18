@@ -51,6 +51,7 @@ export const FLOW_DETAIL_TABS: RouteTab[] = [
     { name: 'Files', ready: (page) => page.getByText(TABS_FILE_NAME) },
     { name: 'Screenshots', ready: (page) => page.getByText(TABS_SCREENSHOT_URL) },
     { name: 'Keywords', ready: (page) => page.getByRole('table', { name: 'Collected keywords' }) },
+    { name: 'Data', ready: (page) => page.getByRole('table', { name: 'Structured records' }) },
 ];
 
 /**

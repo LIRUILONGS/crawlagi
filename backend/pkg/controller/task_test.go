@@ -299,6 +299,32 @@ func TestTask_NewTaskWorker_ClosesATaskThatCannotStart(t *testing.T) {
 	})
 }
 
+func TestTask_SetStatus_RecordsTheTaskOutcomeOnTheFlow(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		status     database.TaskStatus
+		wantStatus database.FlowStatus
+	}{
+		{name: "a finished task leaves the flow waiting", status: database.TaskStatusFinished, wantStatus: database.FlowStatusWaiting},
+		{name: "a failed task leaves the flow failed", status: database.TaskStatusFailed, wantStatus: database.FlowStatusFailed},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fw, q := startScriptedFlowWorker(t, &scriptedTasks{})
+			tw := &taskWorker{
+				mx:      &sync.RWMutex{},
+				updater: fw,
+				taskCtx: &TaskContext{
+					TaskID:      11,
+					FlowContext: FlowContext{DB: q, FlowID: reservedFlowID, Publisher: &cascadeFakePublisher{}},
+				},
+			}
+
+			require.NoError(t, tw.SetStatus(t.Context(), tc.status))
+			assert.Equal(t, []database.FlowStatus{tc.wantStatus}, q.recordedStatuses())
+		})
+	}
+}
+
 func TestTask_Report_RefusesACompletedTaskWithASentinel(t *testing.T) {
 	t.Parallel()
 

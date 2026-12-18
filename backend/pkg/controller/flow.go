@@ -76,6 +76,10 @@ type flowWorker struct {
 	flowCtx   *FlowContext
 	docker    docker.DockerClient
 	logger    *logrus.Entry
+
+	sandboxMX    sync.Mutex
+	sandboxReady bool
+	sandboxLazy  bool
 }
 
 type newFlowWorkerCtx struct {
@@ -98,6 +102,14 @@ type flowWorkerCtx struct {
 	subs   subscriptions.SubscriptionsController
 
 	flowProviderControllers
+}
+
+func (fwc flowWorkerCtx) toolsDocker() docker.DockerClient {
+	if fwc.docker == nil {
+		return nil
+	}
+
+	return newSandboxDocker(fwc.docker, fwc.cfg, fwc.db, nil)
 }
 
 type flowProviderControllers struct {
@@ -214,7 +226,7 @@ func buildFlowWorker(
 	if err != nil {
 		return nil, wrapErrorEndSpan(ctx, flowSpan, "failed to build user prompter", err)
 	}
-	executor, err := tools.NewFlowToolsExecutor(fwc.db, fwc.cfg, fwc.docker, fwc.functions, fwc.userID, flow.ID)
+	executor, err := tools.NewFlowToolsExecutor(fwc.db, fwc.cfg, fwc.toolsDocker(), fwc.functions, fwc.userID, flow.ID)
 	if err != nil {
 		return nil, wrapErrorEndSpan(ctx, flowSpan, "failed to create flow tools executor", err)
 	}
@@ -301,7 +313,7 @@ func buildFlowWorker(
 		}),
 	}
 
-	if err := executor.Prepare(ctx); err != nil {
+	if err := fw.prepareSandbox(ctx); err != nil {
 		return nil, wrapErrorEndSpan(ctx, flowSpan, "failed to prepare flow resources", err)
 	}
 
@@ -398,7 +410,7 @@ func LoadFlowWorker(ctx context.Context, flow database.Flow, fwc flowWorkerCtx) 
 	if err != nil {
 		return nil, wrapErrorEndSpan(ctx, flowSpan, "failed to build user prompter", err)
 	}
-	executor, err := tools.NewFlowToolsExecutor(fwc.db, fwc.cfg, fwc.docker, functions, flow.UserID, flow.ID)
+	executor, err := tools.NewFlowToolsExecutor(fwc.db, fwc.cfg, fwc.toolsDocker(), functions, flow.UserID, flow.ID)
 	if err != nil {
 		return nil, wrapErrorEndSpan(ctx, flowSpan, "failed to create flow tools executor", err)
 	}
@@ -469,15 +481,6 @@ func LoadFlowWorker(ctx context.Context, flow database.Flow, fwc flowWorkerCtx) 
 		}),
 	}
 
-	if err := executor.Prepare(ctx); err != nil {
-		return nil, wrapErrorEndSpan(ctx, flowSpan, "failed to prepare flow resources", err)
-	}
-
-	containers, err := fwc.db.GetFlowContainers(ctx, flow.ID)
-	if err != nil {
-		return nil, wrapErrorEndSpan(ctx, flowSpan, "failed to get flow containers", err)
-	}
-
 	if err := fw.tc.LoadTasks(ctx, flow.ID, fw); err != nil && !errors.Is(err, ErrNothingToLoad) {
 		return nil, wrapErrorEndSpan(ctx, flowSpan, "failed to load tasks", err)
 	}
@@ -515,6 +518,22 @@ func LoadFlowWorker(ctx context.Context, flow database.Flow, fwc flowWorkerCtx) 
 		}
 	}
 
+	needsSandbox := flow.Status == database.FlowStatusRunning || hasTaskToContinue(fw.tc.ListTasks(ctx))
+	if needsSandbox {
+		if err := fw.prepareSandbox(ctx); err != nil {
+			return nil, wrapErrorEndSpan(ctx, flowSpan, "failed to prepare flow resources", err)
+		}
+	}
+
+	containers, err := fwc.db.GetFlowContainers(ctx, flow.ID)
+	if err != nil {
+		return nil, wrapErrorEndSpan(ctx, flowSpan, "failed to get flow containers", err)
+	}
+	if !needsSandbox {
+		fw.sandboxLazy = true
+		containers = fw.markSandboxIdle(ctx, containers)
+	}
+
 	fw.flowCtx.Publisher.FlowUpdated(ctx, flow, containers)
 
 	fw.wg.Add(1)
@@ -523,6 +542,103 @@ func LoadFlowWorker(ctx context.Context, flow database.Flow, fwc flowWorkerCtx) 
 	flowSpan.End(langfuse.WithSpanStatus("flow worker restored"))
 
 	return fw, nil
+}
+
+// prepareSandbox creates the flow's primary container. Loading can leave it
+// uncreated, so callers that start work use ensureSandbox instead.
+func (fw *flowWorker) prepareSandbox(ctx context.Context) error {
+	fw.sandboxMX.Lock()
+	defer fw.sandboxMX.Unlock()
+
+	if fw.sandboxReady || fw.flowCtx.Executor == nil {
+		fw.sandboxReady = true
+		return nil
+	}
+	if err := fw.flowCtx.Executor.Prepare(ctx); err != nil {
+		return err
+	}
+	fw.sandboxReady = true
+
+	return nil
+}
+
+// ensureSandbox serialises the lazy preparation and publishes the containers
+// once they are up, so an idle flow that started work stops looking disconnected.
+func (fw *flowWorker) ensureSandbox(ctx context.Context) error {
+	fw.sandboxMX.Lock()
+	alreadyReady := fw.sandboxReady || fw.flowCtx.Executor == nil
+	if !alreadyReady {
+		if err := fw.flowCtx.Executor.Prepare(ctx); err != nil {
+			fw.sandboxMX.Unlock()
+			return err
+		}
+	}
+	fw.sandboxReady = true
+	fw.sandboxMX.Unlock()
+
+	if !alreadyReady {
+		fw.publishSandboxState(ctx)
+	}
+
+	return nil
+}
+
+func (fw *flowWorker) PrepareSandbox(ctx context.Context) error {
+	return fw.ensureSandbox(ctx)
+}
+
+func (fw *flowWorker) publishSandboxState(ctx context.Context) {
+	containers, err := fw.flowCtx.DB.GetFlowContainers(ctx, fw.flowCtx.FlowID)
+	if err != nil {
+		fw.logger.WithError(err).Warn("failed to read the flow containers after preparing the sandbox")
+		return
+	}
+	flow, err := fw.flowCtx.DB.GetFlow(ctx, fw.flowCtx.FlowID)
+	if err != nil {
+		fw.logger.WithError(err).Warn("failed to read the flow after preparing the sandbox")
+		return
+	}
+
+	fw.flowCtx.Publisher.FlowUpdated(ctx, flow, containers)
+}
+
+// markSandboxIdle records that the flow's previously running containers have
+// not been prepared for this process. The row keeps its local id so Prepare can
+// still probe and keep a live container instead of replacing it.
+func (fw *flowWorker) markSandboxIdle(ctx context.Context, containers []database.Container) []database.Container {
+	for i := range containers {
+		container := &containers[i]
+		if container.Status != database.ContainerStatusStarting && container.Status != database.ContainerStatusRunning {
+			continue
+		}
+
+		updated, err := fw.flowCtx.DB.UpdateContainerStatus(ctx, database.UpdateContainerStatusParams{
+			Status: database.ContainerStatusFailed,
+			ID:     container.ID,
+		})
+		if err != nil {
+			fw.logger.WithError(err).WithField("container_id", container.ID).
+				Warn("failed to mark an idle flow container as not prepared")
+			continue
+		}
+		if updated.Status != "" {
+			*container = updated
+		} else {
+			container.Status = database.ContainerStatusFailed
+		}
+	}
+
+	return containers
+}
+
+func hasTaskToContinue(tasks []TaskWorker) bool {
+	for _, task := range tasks {
+		if !task.IsCompleted() && !task.IsWaiting() {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (fw *flowWorker) GetFlowID() int64 {
@@ -588,6 +704,21 @@ func (fw *flowWorker) SetStatus(ctx context.Context, status database.FlowStatus)
 	fw.flowCtx.Publisher.FlowUpdated(ctx, flow, containers)
 
 	return nil
+}
+
+// SetStatusAfterTaskFailure records a task failure as the flow's outcome once
+// no other task is still running.
+func (fw *flowWorker) SetStatusAfterTaskFailure(ctx context.Context, taskID int64) error {
+	for _, task := range fw.tc.ListTasks(ctx) {
+		if task.GetTaskID() == taskID {
+			continue
+		}
+		if !task.IsCompleted() && !task.IsWaiting() {
+			return nil
+		}
+	}
+
+	return fw.SetStatus(ctx, database.FlowStatusFailed)
 }
 
 // InvalidateTaskSubtasks drops stale workers after direct DB deletion,
@@ -867,11 +998,44 @@ func (fw *flowWorker) Finish(ctx context.Context) error {
 		}
 	}
 
-	if err := fw.flowCtx.Executor.Release(ctx); err != nil {
+	if err := fw.releaseSandbox(ctx); err != nil {
 		return fmt.Errorf("failed to release flow %d resources: %w", fw.flowCtx.FlowID, err)
 	}
 
 	return nil
+}
+
+// releaseSandbox removes the prepared container through its executor. A lazy
+// flow never gave the executor a container to release, so its rows are removed
+// directly instead.
+func (fw *flowWorker) releaseSandbox(ctx context.Context) error {
+	fw.sandboxMX.Lock()
+	ready := fw.sandboxReady
+	fw.sandboxMX.Unlock()
+
+	if ready || !fw.sandboxLazy {
+		return fw.flowCtx.Executor.Release(ctx)
+	}
+	if fw.docker == nil {
+		return nil
+	}
+
+	containers, err := fw.flowCtx.DB.GetFlowContainers(ctx, fw.flowCtx.FlowID)
+	if err != nil {
+		return err
+	}
+
+	var firstErr error
+	for _, container := range containers {
+		if container.Status == database.ContainerStatusDeleted || !container.LocalID.Valid {
+			continue
+		}
+		if err := fw.docker.RemoveContainer(ctx, container.LocalID.String, container.ID); err != nil && firstErr == nil {
+			firstErr = err
+		}
+	}
+
+	return firstErr
 }
 
 func (fw *flowWorker) Stop(ctx context.Context) error {
@@ -1019,6 +1183,11 @@ func (fw *flowWorker) runReport(task TaskWorker, budget time.Duration) {
 	fw.taskWG.Add(1)
 	defer fw.taskWG.Done()
 	defer fw.signalTaskComplete()
+
+	if err := fw.ensureSandbox(runCtx); err != nil {
+		fw.reportWriteUpFailure(task, fmt.Errorf("failed to prepare the sandbox: %w", err))
+		return
+	}
 
 	_, observation := obs.Observer.NewObservation(fw.ctx)
 	obsSpan := observation.Span(
@@ -1307,6 +1476,15 @@ func (fw *flowWorker) worker() {
 	// continue incomplete tasks after loading
 	for _, task := range fw.tc.ListTasks(fw.ctx) {
 		if !task.IsCompleted() && !task.IsWaiting() {
+			if err := fw.ensureSandbox(fw.ctx); err != nil {
+				if errors.Is(err, context.Canceled) {
+					return
+				}
+				getLogger("continue after loading", task).WithError(err).Error("failed to prepare the sandbox")
+				_ = fw.SetStatus(fw.ctx, database.FlowStatusFailed)
+				return
+			}
+
 			input := "continue after loading"
 			spanName := fmt.Sprintf("continue task %d: %s", task.GetTaskID(), task.GetTitle())
 			if err := fw.reportFailure(task, input, fw.runTask(spanName, input, task)); err != nil {
@@ -1315,9 +1493,7 @@ func (fw *flowWorker) worker() {
 					return
 				} else {
 					getLogger(input, task).WithError(err).Error("failed to continue task")
-
-					// anyway there need to set flow status to Waiting new user input even an error happened
-					_ = fw.SetStatus(fw.ctx, database.FlowStatusWaiting)
+					_ = fw.SetStatusAfterTaskFailure(fw.ctx, task.GetTaskID())
 				}
 			} else {
 				getLogger(input, task).Info("task continued successfully")
@@ -1341,8 +1517,11 @@ func (fw *flowWorker) worker() {
 			} else {
 				getLogger(flin.input, task).WithError(err).Error("failed to process input")
 
-				// anyway there need to set flow status to Waiting new user input even an error happened
-				_ = fw.SetStatus(fw.ctx, database.FlowStatusWaiting)
+				var taskID int64
+				if task != nil {
+					taskID = task.GetTaskID()
+				}
+				_ = fw.SetStatusAfterTaskFailure(fw.ctx, taskID)
 			}
 		} else {
 			getLogger(flin.input, task).Info("user input processed")
@@ -1351,6 +1530,14 @@ func (fw *flowWorker) worker() {
 }
 
 func (fw *flowWorker) processInput(flin flowInput) (TaskWorker, error) {
+	if err := fw.ensureSandbox(fw.ctx); err != nil {
+		err = fmt.Errorf("failed to prepare flow %d sandbox: %w", fw.flowCtx.FlowID, err)
+		if flin.reply != nil {
+			flin.reply.deliver(err)
+		}
+		return nil, err
+	}
+
 	for _, task := range fw.tc.ListTasks(fw.ctx) {
 		if !task.IsCompleted() && task.IsWaiting() {
 			if err := task.PutInput(fw.ctx, flin.input); err != nil {

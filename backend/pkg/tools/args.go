@@ -3,9 +3,13 @@ package tools
 import (
 	"encoding/json"
 	"fmt"
+	"net/url"
+	"path"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"crawlagi/pkg/crawl"
 	"crawlagi/pkg/database/knowledge/limits"
@@ -429,9 +433,10 @@ type PatchFlowSubtasksAction struct {
 
 // Validate refuses a collect_result that cannot be handed back to the caller.
 // The schema marks the prose fields required, but a model that emits nulls still
-// produces an empty crawler result, and with pages collected the report reads
-// url, keywords, hot_signals and evidence too; a signal whose source_url names
-// another page is that page's signal, not this one's.
+// produces an empty crawler result. With pages collected the report reads url,
+// and keywords, hot_signals and evidence unless the payload carries records:
+// a campaign that asked for rows delivers them in records, not in keywords.
+// A signal whose source_url names another page is that page's signal, not this one's.
 func (cr CollectResult) Validate() error {
 	if strings.TrimSpace(cr.Result) == "" {
 		return fmt.Errorf("result is required: state what was collected in English")
@@ -451,14 +456,16 @@ func (cr CollectResult) Validate() error {
 		if strings.TrimSpace(cr.URL) == "" {
 			return fmt.Errorf("url is required when pages_collected > 0: name the one page this payload reports")
 		}
-		if len(cr.Keywords) == 0 {
-			return fmt.Errorf("keywords is required when pages_collected > 0: list the phrases this page contains")
-		}
-		if len(cr.HotSignals) == 0 {
-			return fmt.Errorf("hot_signals is required when pages_collected > 0: judge the keywords of this page")
-		}
-		if len(cr.Evidence) == 0 {
-			return fmt.Errorf("evidence is required when pages_collected > 0: list the paths this flow produced for this page")
+		if len(cr.Records) == 0 {
+			if len(cr.Keywords) == 0 {
+				return fmt.Errorf("keywords is required when pages_collected > 0: list the phrases this page contains")
+			}
+			if len(cr.HotSignals) == 0 {
+				return fmt.Errorf("hot_signals is required when pages_collected > 0: judge the keywords of this page")
+			}
+			if len(cr.Evidence) == 0 {
+				return fmt.Errorf("evidence is required when pages_collected > 0: list the paths this flow produced for this page")
+			}
 		}
 	}
 
@@ -466,28 +473,23 @@ func (cr CollectResult) Validate() error {
 }
 
 const (
-	maxCollectRecords      = 200
-	maxCollectRecordsBytes = 256 << 10
+	maxCollectRecords          = 200
+	maxCollectRecordsBytes     = 256 << 10
+	maxCollectRecordFieldChars = 4000
 )
 
-// validateRecords keeps the structured payload bounded and source-bearing: rows
-// are handed to other agents, so a record without a page reference cannot be
-// checked, and one oversized payload must be split before it reaches the model
-// context or the database.
+// validateRecords keeps the structured payload bounded, source-bearing and
+// unambiguous: rows are handed to other agents, so a record without a page
+// reference cannot be checked, an image URL that points at data is not an image,
+// and a payload whose rows were only saved to a file lost the data the caller cares about.
 func (cr CollectResult) validateRecords() error {
 	if len(cr.Records) > maxCollectRecords {
 		return fmt.Errorf("records has %d entries; at most %d records per payload: split the rows into several collect_result payloads", len(cr.Records), maxCollectRecords)
 	}
-	for i, record := range cr.Records {
-		if record == nil {
-			return fmt.Errorf("records[%d] is not a JSON object: each record must be a flat JSON object with a non-empty source_url", i)
-		}
-		source, ok := record["source_url"].(string)
-		if !ok || strings.TrimSpace(source) == "" {
-			return fmt.Errorf("records[%d] is missing source_url: add the non-empty source_url string of the page the record was read on", i)
-		}
-	}
 	if len(cr.Records) == 0 {
+		if saved := savedDataEvidence(cr.Evidence); saved != "" {
+			return fmt.Errorf("records is empty but evidence cites the saved data file %q: rows belong in records, a file path is a backup only; put the rows in records[] now", saved)
+		}
 		return nil
 	}
 	encoded, err := json.Marshal(cr.Records)
@@ -497,7 +499,133 @@ func (cr CollectResult) validateRecords() error {
 	if len(encoded) > maxCollectRecordsBytes {
 		return fmt.Errorf("serialized records are %d bytes; at most %d KiB per payload: split the rows into several collect_result payloads", len(encoded), maxCollectRecordsBytes>>10)
 	}
+
+	seen := make(map[string]int, len(cr.Records))
+	for i, record := range cr.Records {
+		if err := validateRecord(i, record); err != nil {
+			return err
+		}
+		canonical, err := json.Marshal(record)
+		if err != nil {
+			return fmt.Errorf("records[%d] cannot be serialised: %w", i, err)
+		}
+		if previous, ok := seen[string(canonical)]; ok {
+			return fmt.Errorf("records[%d] is an exact duplicate of records[%d]: each record must be unique", i, previous)
+		}
+		seen[string(canonical)] = i
+	}
 	return nil
+}
+
+func savedDataEvidence(evidence []string) string {
+	for _, entry := range evidence {
+		clean := strings.ReplaceAll(strings.TrimSpace(entry), "\\", "/")
+		switch strings.ToLower(path.Ext(clean)) {
+		case ".json", ".jsonl", ".csv":
+			return entry
+		}
+	}
+	return ""
+}
+
+func validateRecord(index int, record map[string]any) error {
+	if record == nil {
+		return fmt.Errorf("records[%d] is not a JSON object: each record must be a flat JSON object with a non-empty source_url", index)
+	}
+	source, ok := record["source_url"].(string)
+	if !ok || strings.TrimSpace(source) == "" {
+		return fmt.Errorf("records[%d] is missing source_url: add the non-empty source_url string of the page the record was read on", index)
+	}
+
+	keys := make([]string, 0, len(record))
+	for key := range record {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+
+	hasContent := false
+	for _, key := range keys {
+		value := record[key]
+		if key != "source_url" && !emptyRecordValue(value) {
+			hasContent = true
+		}
+		if text, ok := value.(string); ok {
+			if strings.HasSuffix(strings.ToLower(key), "url") {
+				if err := validateRecordURL(index, key, text); err != nil {
+					return err
+				}
+				if strings.EqualFold(key, "image_url") {
+					if err := validateImageURL(index, key, text); err != nil {
+						return err
+					}
+				}
+			}
+			if count := utf8.RuneCountInString(text); count > maxCollectRecordFieldChars {
+				return fmt.Errorf("records[%d] field %q is %d characters; at most %d characters per field: shorten the value", index, key, count, maxCollectRecordFieldChars)
+			}
+		}
+	}
+	if !hasContent {
+		return fmt.Errorf("records[%d] carries only source_url: add at least one non-empty field besides source_url so the row has content", index)
+	}
+	return nil
+}
+
+func emptyRecordValue(value any) bool {
+	switch typed := value.(type) {
+	case nil:
+		return true
+	case string:
+		return strings.TrimSpace(typed) == ""
+	case []any:
+		return len(typed) == 0
+	case map[string]any:
+		return len(typed) == 0
+	default:
+		return false
+	}
+}
+
+func placeholderURL(value string) bool {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "", "unknown", "n/a", "null", "none":
+		return true
+	}
+	return false
+}
+
+func validateRecordURL(index int, key, raw string) error {
+	if placeholderURL(raw) {
+		return nil
+	}
+	parsed, err := url.Parse(raw)
+	scheme := ""
+	if parsed != nil {
+		scheme = strings.ToLower(parsed.Scheme)
+	}
+	if err != nil || (scheme != "http" && scheme != "https") || parsed.Host == "" {
+		return fmt.Errorf("records[%d] field %q is %q: a URL field must be an absolute http or https URL", index, key, raw)
+	}
+	return nil
+}
+
+func validateImageURL(index int, key, raw string) error {
+	if placeholderURL(raw) {
+		return nil
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return nil
+	}
+	extension := strings.ToLower(path.Ext(parsed.Path))
+	if extension == "" {
+		return nil
+	}
+	switch extension {
+	case ".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".bmp", ".svg":
+		return nil
+	}
+	return fmt.Errorf("records[%d] field %q is %q: image_url must end in an image extension (jpg, jpeg, png, webp, gif, avif, bmp, svg) or have none", index, key, raw)
 }
 
 // validateSignalSources keeps every hot signal on the page its payload reports:

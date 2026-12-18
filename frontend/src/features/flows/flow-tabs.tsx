@@ -4,6 +4,7 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import FlowAgents from '@/features/flows/agents/flow-agents';
 import FlowCollection from '@/features/flows/collection/flow-collection';
+import FlowData from '@/features/flows/collection/flow-data';
 import FlowKeywords from '@/features/flows/collection/flow-keywords';
 import FlowDashboard from '@/features/flows/dashboard/flow-dashboard';
 import FlowFiles from '@/features/flows/files/flow-files';
@@ -47,6 +48,7 @@ function FlowTabs({ activeTab, onTabChange }: FlowTabsProps) {
                         {!isDesktop && <TabsTrigger value="dashboard">Dashboard</TabsTrigger>}
                         <TabsTrigger value="collection">Collection</TabsTrigger>
                         <TabsTrigger value="keywords">Keywords</TabsTrigger>
+                        <TabsTrigger value="data">Data</TabsTrigger>
                         <TabsTrigger value="tasks">Tasks</TabsTrigger>
                         <TabsTrigger value="agents">Agents</TabsTrigger>
                         <TabsTrigger value="tools">Searches</TabsTrigger>
@@ -95,6 +97,13 @@ function FlowTabs({ activeTab, onTabChange }: FlowTabsProps) {
                 value="keywords"
             >
                 <FlowKeywords />
+            </TabsContent>
+
+            <TabsContent
+                className="mt-1 flex-1 overflow-auto pr-4"
+                value="data"
+            >
+                <FlowData />
             </TabsContent>
 
             <TabsContent

@@ -16,21 +16,18 @@ const openReportMenu = async (page: Page) => {
 test.describe('flow report', { tag: '@flows' }, () => {
     test.use({ cassette: flowReportCassette() });
 
-    test('the standalone route renders the structured report and its raw markdown', async ({ page, pageErrorLog }) => {
+    test('the standalone route renders the structured report and its written narrative', async ({ page, pageErrorLog }) => {
         await page.goto('/flows/5/report');
 
         await expect(page.getByRole('heading', { name: 'Campaign report' })).toBeVisible();
         await expect(page.getByText('E2E Alpha')).toBeVisible();
         await expect(page.getByRole('heading', { name: 'Summary' })).toBeVisible();
-        await expect(page.getByRole('heading', { name: 'Coverage' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Coverage (computed)' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Keywords (computed)' })).toBeVisible();
 
-        // The raw markdown is folded away by default; the toggle reveals the reporter's document.
-        await page.getByRole('button', { name: 'Raw report' }).click();
-
-        await expect(page.getByRole('heading', { level: 3, name: /E2E Task Alpha/ })).toBeVisible();
-        await expect(page.getByText('Ports 22, 80 open')).toBeVisible();
-        // The contents links are slugs of the rendered headings; a mismatch scrolls nowhere.
-        await expect(page.getByRole('link', { name: /E2E Subtask Scan/ })).toHaveAttribute('href', /#.+/);
+        // The reporter's narrative is shown directly; there is no toggle to open it.
+        await expect(page.getByRole('heading', { exact: true, name: 'Report' })).toBeVisible();
+        await expect(page.getByText('Enumeration complete')).toBeVisible();
 
         expectCleanPage(pageErrorLog);
     });

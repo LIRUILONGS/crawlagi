@@ -212,7 +212,7 @@ func buildAssistantWorker(
 	if err != nil {
 		return nil, wrapErrorEndSpan(ctx, assistantSpan, "failed to build user prompter", err)
 	}
-	executor, err := tools.NewFlowToolsExecutor(awc.db, awc.cfg, awc.docker, awc.functions, awc.userID, awc.flowID)
+	executor, err := tools.NewFlowToolsExecutor(awc.db, awc.cfg, awc.toolsDocker(), awc.functions, awc.userID, awc.flowID)
 	if err != nil {
 		return nil, wrapErrorEndSpan(ctx, assistantSpan, "failed to create flow tools executor", err)
 	}
@@ -404,7 +404,7 @@ func LoadAssistantWorker(
 			return nil, wrapErrorEndSpan(ctx, assistantSpan, "failed to build user prompter", err)
 		}
 	}
-	executor, err := tools.NewFlowToolsExecutor(awc.db, awc.cfg, awc.docker, functions, awc.userID, awc.flowID)
+	executor, err := tools.NewFlowToolsExecutor(awc.db, awc.cfg, awc.toolsDocker(), functions, awc.userID, awc.flowID)
 	if err != nil {
 		return nil, wrapErrorEndSpan(ctx, assistantSpan, "failed to create flow tools executor", err)
 	}
@@ -549,6 +549,12 @@ func (aw *assistantWorker) worker() {
 		aw.runMX.Lock()
 		ctx, aw.runST = context.WithCancel(aw.ctx)
 		aw.runMX.Unlock()
+
+		if preparer, ok := aw.fw.(interface{ PrepareSandbox(context.Context) error }); ok {
+			if err := preparer.PrepareSandbox(ctx); err != nil {
+				return fmt.Errorf("failed to prepare the flow sandbox: %w", err)
+			}
+		}
 
 		if err := aw.ap.PutInputToAgentChain(ctx, input); err != nil {
 			return fmt.Errorf("failed to put input to agent chain: %w", err)

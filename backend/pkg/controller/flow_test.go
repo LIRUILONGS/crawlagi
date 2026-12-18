@@ -13,10 +13,16 @@ import (
 	"crawlagi/pkg/config"
 	"crawlagi/pkg/database"
 	"crawlagi/pkg/docker"
+	"crawlagi/pkg/graph/subscriptions"
+	"crawlagi/pkg/graphiti"
 	obs "crawlagi/pkg/observability"
 	"crawlagi/pkg/providers"
+	"crawlagi/pkg/providers/embeddings"
 	"crawlagi/pkg/providers/provider"
+	"crawlagi/pkg/templates"
+	"crawlagi/pkg/tools"
 
+	mobycontainer "github.com/moby/moby/api/types/container"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -26,6 +32,7 @@ type scriptedTasks struct {
 	TaskController
 
 	tasks       []TaskWorker
+	createTask  TaskWorker
 	createErr   error
 	createDelay time.Duration
 	createGate  chan struct{}
@@ -38,6 +45,9 @@ func (c *scriptedTasks) CreateTask(context.Context, string, FlowUpdater) (TaskWo
 		<-c.createGate
 	}
 	time.Sleep(c.createDelay)
+	if c.createTask != nil {
+		return c.createTask, nil
+	}
 
 	return nil, c.createErr
 }
@@ -107,12 +117,23 @@ func (t *scriptedTask) reportErr() error {
 func startScriptedFlowWorker(t *testing.T, tc TaskController) (*flowWorker, *createFakeQuerier) {
 	t.Helper()
 
+	return startScriptedFlowWorkerWithExecutor(t, tc, nil)
+}
+
+func startScriptedFlowWorkerWithExecutor(
+	t *testing.T,
+	tc TaskController,
+	executor tools.FlowToolsExecutor,
+) (*flowWorker, *createFakeQuerier) {
+	t.Helper()
+
 	q := &createFakeQuerier{flow: database.Flow{ID: reservedFlowID, Status: database.FlowStatusWaiting}}
 	pub := &cascadeFakePublisher{}
 	ctx, cancel := context.WithCancel(context.Background())
 	flowCtx := &FlowContext{
 		DB:        q,
 		FlowID:    reservedFlowID,
+		Executor:  executor,
 		Publisher: pub,
 		MsgLog:    NewFlowMsgLogWorker(q, reservedFlowID, pub),
 	}
@@ -298,6 +319,7 @@ func TestFlow_ReportFailure_TellsExactlyOneOfCallerAndMessageLog(t *testing.T) {
 		wantReport string
 		wantTaskID sql.NullInt64
 		wantResult string
+		wantStatus database.FlowStatus
 	}{
 		{
 			name:       "a task that cannot start after the input was taken",
@@ -305,6 +327,7 @@ func TestFlow_ReportFailure_TellsExactlyOneOfCallerAndMessageLog(t *testing.T) {
 			input:      "scan 10.0.0.5",
 			wantReport: "does not exist",
 			wantResult: "scan 10.0.0.5",
+			wantStatus: database.FlowStatusFailed,
 		},
 		{
 			name:       "a task that fails while running",
@@ -312,31 +335,36 @@ func TestFlow_ReportFailure_TellsExactlyOneOfCallerAndMessageLog(t *testing.T) {
 			input:      "go on",
 			wantReport: "404",
 			wantTaskID: onTask,
+			wantStatus: database.FlowStatusFailed,
 		},
 		{
 			name:       "a task that cannot resume after loading",
 			tasks:      &scriptedTasks{tasks: []TaskWorker{&scriptedTask{runErr: errors.New("provider is gone")}}},
 			wantReport: "provider is gone",
 			wantTaskID: onTask,
+			wantStatus: database.FlowStatusFailed,
 		},
 		{
-			name:  "a task creation the user stopped",
-			tasks: &scriptedTasks{createErr: context.Canceled},
-			input: "scan 10.0.0.5",
+			name:       "a task creation the user stopped",
+			tasks:      &scriptedTasks{createErr: context.Canceled},
+			input:      "scan 10.0.0.5",
+			wantStatus: database.FlowStatusWaiting,
 		},
 		{
 			name: "an input the waiting task refuses",
 			tasks: &scriptedTasks{tasks: []TaskWorker{
 				&scriptedTask{isWaiting: true, inputErr: errors.New("subtask input rejected")},
 			}},
-			input:   "go on",
-			wantErr: "subtask input rejected",
+			input:      "go on",
+			wantErr:    "subtask input rejected",
+			wantStatus: database.FlowStatusFailed,
 		},
 		{
-			name:    "a task that cannot start at once",
-			tasks:   &scriptedTasks{createErr: notFound, createDelay: 50 * time.Millisecond},
-			input:   "scan 10.0.0.5",
-			wantErr: "does not exist",
+			name:       "a task that cannot start at once",
+			tasks:      &scriptedTasks{createErr: notFound, createDelay: 50 * time.Millisecond},
+			input:      "scan 10.0.0.5",
+			wantErr:    "does not exist",
+			wantStatus: database.FlowStatusFailed,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -356,8 +384,8 @@ func TestFlow_ReportFailure_TellsExactlyOneOfCallerAndMessageLog(t *testing.T) {
 
 			require.Eventually(t, func() bool {
 				statuses := q.recordedStatuses()
-				return len(statuses) > 0 && statuses[len(statuses)-1] == database.FlowStatusWaiting
-			}, 5*time.Second, 10*time.Millisecond, "the flow goes back to waiting for input")
+				return len(statuses) > 0 && statuses[len(statuses)-1] == tc.wantStatus
+			}, 5*time.Second, 10*time.Millisecond, "the flow records the outcome of the input")
 
 			if tc.wantReport == "" {
 				assert.Never(t, func() bool { return len(reports(q)) > 0 }, 200*time.Millisecond, 10*time.Millisecond)
@@ -369,6 +397,445 @@ func TestFlow_ReportFailure_TellsExactlyOneOfCallerAndMessageLog(t *testing.T) {
 			assert.Contains(t, found.message, tc.wantReport)
 			assert.Equal(t, tc.wantTaskID, found.taskID, "the report hangs on the task row when there is one")
 			assert.Equal(t, tc.wantResult, found.result, "without a task row the input is kept for the user")
+		})
+	}
+}
+
+type preparedFlowExecutor struct {
+	tools.FlowToolsExecutor
+
+	prepared atomic.Bool
+	calls    atomic.Int32
+}
+
+func (e *preparedFlowExecutor) Prepare(context.Context) error {
+	e.calls.Add(1)
+	e.prepared.Store(true)
+
+	return nil
+}
+
+type sandboxOrderTask struct {
+	TaskWorker
+
+	executor         *preparedFlowExecutor
+	done             chan struct{}
+	ranBeforePrepare atomic.Bool
+}
+
+func (t *sandboxOrderTask) GetTaskID() int64  { return 5 }
+func (t *sandboxOrderTask) GetTitle() string  { return "collect" }
+func (t *sandboxOrderTask) IsCompleted() bool { return false }
+func (t *sandboxOrderTask) IsWaiting() bool   { return false }
+func (t *sandboxOrderTask) GetResult(context.Context) (string, error) {
+	return "", nil
+}
+func (t *sandboxOrderTask) GetStatus(context.Context) (database.TaskStatus, error) {
+	return database.TaskStatusFinished, nil
+}
+func (t *sandboxOrderTask) Run(context.Context) error {
+	if !t.executor.prepared.Load() {
+		t.ranBeforePrepare.Store(true)
+	}
+	close(t.done)
+
+	return nil
+}
+
+func TestFlow_StartingWork_PreparesTheSandboxBeforeTheTaskRuns(t *testing.T) {
+	executor := &preparedFlowExecutor{}
+	task := &sandboxOrderTask{executor: executor, done: make(chan struct{})}
+	fw, _ := startScriptedFlowWorkerWithExecutor(t, &scriptedTasks{createTask: task}, executor)
+
+	require.NoError(t, fw.PutInput(t.Context(), "collect", nil, nil))
+	controllerReceive(t, task.done, "the task to run")
+
+	assert.False(t, task.ranBeforePrepare.Load(), "the task ran without its sandbox")
+	assert.Positive(t, executor.calls.Load())
+}
+
+type loadFlowQuerier struct {
+	database.Querier
+
+	mx         sync.Mutex
+	containers []database.Container
+	tasks      []database.Task
+	statuses   []database.UpdateContainerStatusParams
+}
+
+func (q *loadFlowQuerier) GetUser(context.Context, int64) (database.GetUserRow, error) {
+	return database.GetUserRow{ID: 7, Mail: "user@example.com", Name: "user"}, nil
+}
+
+func (q *loadFlowQuerier) GetUserPrompts(context.Context, int64) ([]database.Prompt, error) {
+	return nil, nil
+}
+
+func (q *loadFlowQuerier) GetFlowPrimaryContainer(ctx context.Context, _ int64) (database.Container, error) {
+	q.mx.Lock()
+	defer q.mx.Unlock()
+	if err := ctx.Err(); err != nil {
+		return database.Container{}, err
+	}
+	if len(q.containers) == 0 {
+		return database.Container{}, errors.New("the flow has no primary container")
+	}
+
+	return q.containers[0], nil
+}
+
+func (q *loadFlowQuerier) GetFlowTasks(ctx context.Context, _ int64) ([]database.Task, error) {
+	q.mx.Lock()
+	defer q.mx.Unlock()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	return append([]database.Task(nil), q.tasks...), nil
+}
+
+func (q *loadFlowQuerier) GetTaskSubtasks(ctx context.Context, taskID int64) ([]database.Subtask, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	return []database.Subtask{{ID: taskID + 1000, TaskID: taskID, Status: database.SubtaskStatusFinished}}, nil
+}
+
+func (q *loadFlowQuerier) GetSubtaskPrimaryMsgChains(
+	context.Context, sql.NullInt64,
+) ([]database.Msgchain, error) {
+	return []database.Msgchain{{ID: 1}}, nil
+}
+
+func (q *loadFlowQuerier) GetTaskPlannedSubtasks(context.Context, int64) ([]database.Subtask, error) {
+	return nil, nil
+}
+
+func (q *loadFlowQuerier) GetFlowAssistants(context.Context, int64) ([]database.Assistant, error) {
+	return nil, nil
+}
+
+func (q *loadFlowQuerier) GetFlowContainers(ctx context.Context, _ int64) ([]database.Container, error) {
+	q.mx.Lock()
+	defer q.mx.Unlock()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	return append([]database.Container(nil), q.containers...), nil
+}
+
+func (q *loadFlowQuerier) UpdateContainerStatus(
+	ctx context.Context, arg database.UpdateContainerStatusParams,
+) (database.Container, error) {
+	q.mx.Lock()
+	defer q.mx.Unlock()
+	if err := ctx.Err(); err != nil {
+		return database.Container{}, err
+	}
+	q.statuses = append(q.statuses, arg)
+	for i := range q.containers {
+		if q.containers[i].ID == arg.ID {
+			q.containers[i].Status = arg.Status
+
+			return q.containers[i], nil
+		}
+	}
+
+	return database.Container{}, errors.New("no such container")
+}
+
+func (q *loadFlowQuerier) UpdateFlowStatus(
+	ctx context.Context, arg database.UpdateFlowStatusParams,
+) (database.Flow, error) {
+	q.mx.Lock()
+	defer q.mx.Unlock()
+	if err := ctx.Err(); err != nil {
+		return database.Flow{}, err
+	}
+
+	return database.Flow{ID: arg.ID, Status: arg.Status}, nil
+}
+
+func (q *loadFlowQuerier) UpdateTaskStatus(
+	ctx context.Context, arg database.UpdateTaskStatusParams,
+) (database.Task, error) {
+	q.mx.Lock()
+	defer q.mx.Unlock()
+	if err := ctx.Err(); err != nil {
+		return database.Task{}, err
+	}
+
+	return database.Task{ID: arg.ID, Status: arg.Status}, nil
+}
+
+func (q *loadFlowQuerier) UpdateTaskResult(
+	ctx context.Context, arg database.UpdateTaskResultParams,
+) (database.Task, error) {
+	q.mx.Lock()
+	defer q.mx.Unlock()
+	if err := ctx.Err(); err != nil {
+		return database.Task{}, err
+	}
+
+	return database.Task{ID: arg.ID, Result: arg.Result}, nil
+}
+
+type loadFakeDocker struct {
+	docker.DockerClient
+
+	mx      sync.Mutex
+	calls   int
+	removed []string
+}
+
+func (d *loadFakeDocker) RunContainer(
+	ctx context.Context,
+	name string,
+	containerType database.ContainerType,
+	flowID int64,
+	cfg *mobycontainer.Config,
+	_ *mobycontainer.HostConfig,
+) (database.Container, error) {
+	if err := ctx.Err(); err != nil {
+		return database.Container{}, err
+	}
+	d.mx.Lock()
+	d.calls++
+	d.mx.Unlock()
+
+	return database.Container{
+		ID:      8,
+		FlowID:  flowID,
+		Type:    containerType,
+		Name:    name,
+		Image:   cfg.Image,
+		Status:  database.ContainerStatusRunning,
+		LocalID: sql.NullString{String: "fresh", Valid: true},
+	}, nil
+}
+
+func (d *loadFakeDocker) RemoveContainer(ctx context.Context, containerID string, _ int64) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	d.mx.Lock()
+	d.removed = append(d.removed, containerID)
+	d.mx.Unlock()
+
+	return nil
+}
+
+func (d *loadFakeDocker) IsContainerRunning(context.Context, string) (bool, error) {
+	return true, nil
+}
+
+func (d *loadFakeDocker) callsMade() int {
+	d.mx.Lock()
+	defer d.mx.Unlock()
+
+	return d.calls
+}
+
+type loadWorkerControllers struct {
+	AgentLogController
+	MsgLogController
+	SearchLogController
+	TermLogController
+	VectorStoreLogController
+	ToolCallLogController
+	ScreenshotController
+}
+
+func (loadWorkerControllers) NewFlowAgentLog(
+	context.Context, int64, subscriptions.FlowPublisher,
+) (FlowAgentLogWorker, error) {
+	return nil, nil
+}
+
+type loadFakeMsgLog struct {
+	FlowMsgLogWorker
+}
+
+func (loadFakeMsgLog) PutTaskMsgResult(
+	context.Context,
+	database.MsglogType,
+	int64,
+	string, string, string,
+	database.MsglogResultFormat,
+) (int64, error) {
+	return 1, nil
+}
+
+func (loadWorkerControllers) NewFlowMsgLog(
+	context.Context, int64, subscriptions.FlowPublisher,
+) (FlowMsgLogWorker, error) {
+	return loadFakeMsgLog{}, nil
+}
+func (loadWorkerControllers) NewFlowSearchLog(
+	context.Context, int64, subscriptions.FlowPublisher,
+) (FlowSearchLogWorker, error) {
+	return nil, nil
+}
+func (loadWorkerControllers) NewFlowTermLog(
+	context.Context, int64, subscriptions.FlowPublisher,
+) (FlowTermLogWorker, error) {
+	return nil, nil
+}
+func (loadWorkerControllers) NewFlowVectorStoreLog(
+	context.Context, int64, subscriptions.FlowPublisher,
+) (FlowVectorStoreLogWorker, error) {
+	return nil, nil
+}
+func (loadWorkerControllers) NewFlowToolCallLog(
+	context.Context, int64, subscriptions.FlowPublisher,
+) (FlowToolCallLogWorker, error) {
+	return nil, nil
+}
+func (loadWorkerControllers) NewFlowScreenshot(
+	context.Context, int64, subscriptions.FlowPublisher,
+) (FlowScreenshotWorker, error) {
+	return nil, nil
+}
+
+type loadFakeProviders struct {
+	providers.ProviderController
+}
+
+func (p *loadFakeProviders) LoadFlowProvider(
+	context.Context,
+	provider.ProviderName,
+	templates.Prompter,
+	tools.FlowToolsExecutor,
+	int64, int64,
+	bool,
+	string, string, string, string,
+) (providers.FlowProvider, error) {
+	return &loadFakeFlowProvider{}, nil
+}
+
+func (p *loadFakeProviders) GraphitiClient() *graphiti.Client { return nil }
+
+type loadFakeFlowProvider struct {
+	providers.FlowProvider
+}
+
+func (*loadFakeFlowProvider) Image() string                 { return "debian:latest" }
+func (*loadFakeFlowProvider) Title() string                 { return "campaign" }
+func (*loadFakeFlowProvider) Language() string              { return "English" }
+func (*loadFakeFlowProvider) ToolCallIDTemplate() string    { return "" }
+func (*loadFakeFlowProvider) Embedder() embeddings.Embedder { return unavailableEmbedder{} }
+func (*loadFakeFlowProvider) SetAgentLogProvider(tools.AgentLogProvider) {
+}
+func (*loadFakeFlowProvider) SetMsgLogProvider(tools.MsgLogProvider) {}
+func (*loadFakeFlowProvider) GetTaskResult(context.Context, int64) (*tools.TaskResult, error) {
+	success := tools.Bool(true)
+
+	return &tools.TaskResult{Success: &success, Result: "done"}, nil
+}
+
+func loadFlowWorkerForTest(
+	t *testing.T,
+	flow database.Flow,
+	containers []database.Container,
+	tasks []database.Task,
+) (*flowWorker, *loadFlowQuerier, *loadFakeDocker, *cascadeFakePublisher) {
+	t.Helper()
+
+	q := &loadFlowQuerier{containers: containers, tasks: tasks}
+	dkr := &loadFakeDocker{}
+	pub := &cascadeFakePublisher{}
+	fwc := flowWorkerCtx{
+		db:     q,
+		cfg:    &config.Config{DataDir: t.TempDir()},
+		docker: dkr,
+		provs:  &loadFakeProviders{},
+		subs:   &cascadeFakeSubscriptions{pub: pub},
+		flowProviderControllers: flowProviderControllers{
+			alc:  loadWorkerControllers{},
+			mlc:  loadWorkerControllers{},
+			slc:  loadWorkerControllers{},
+			tlc:  loadWorkerControllers{},
+			vslc: loadWorkerControllers{},
+			tclc: loadWorkerControllers{},
+			sc:   loadWorkerControllers{},
+		},
+	}
+
+	loaded, err := LoadFlowWorker(t.Context(), flow, fwc)
+	require.NoError(t, err)
+	fw := loaded.(*flowWorker)
+	t.Cleanup(func() {
+		fw.cancel()
+		fw.wg.Wait()
+	})
+
+	return fw, q, dkr, pub
+}
+
+func TestFlow_LoadFlowWorker_CreatesSandboxOnlyForWorkThatContinues(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		status    database.FlowStatus
+		tasks     []database.Task
+		container database.ContainerStatus
+		wantCalls int
+	}{
+		{
+			name:      "a waiting flow with every task finished",
+			status:    database.FlowStatusWaiting,
+			tasks:     []database.Task{{ID: 11, FlowID: 42, Status: database.TaskStatusFinished}},
+			container: database.ContainerStatusRunning,
+		},
+		{
+			name:      "a waiting flow with a task to continue",
+			status:    database.FlowStatusWaiting,
+			tasks:     []database.Task{{ID: 12, FlowID: 42, Status: database.TaskStatusRunning}},
+			container: database.ContainerStatusStopped,
+			wantCalls: 1,
+		},
+		{
+			name:      "a running flow",
+			status:    database.FlowStatusRunning,
+			container: database.ContainerStatusStopped,
+			wantCalls: 1,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			flow := database.Flow{
+				ID:                42,
+				UserID:            7,
+				Status:            tc.status,
+				Title:             "campaign",
+				Language:          "English",
+				ModelProviderName: "custom",
+				ModelProviderType: database.ProviderType("custom"),
+				Functions:         []byte("{}"),
+			}
+			container := database.Container{
+				ID:      1,
+				FlowID:  42,
+				Type:    database.ContainerTypePrimary,
+				Name:    "crawlagi-terminal-42",
+				Image:   "debian:latest",
+				Status:  tc.container,
+				LocalID: sql.NullString{String: "primary", Valid: true},
+			}
+
+			_, q, dkr, pub := loadFlowWorkerForTest(t, flow, []database.Container{container}, tc.tasks)
+
+			assert.Equal(t, tc.wantCalls, dkr.callsMade(), "container creation at load")
+			if tc.wantCalls == 0 {
+				assert.Equal(t, []database.UpdateContainerStatusParams{{
+					Status: database.ContainerStatusFailed,
+					ID:     container.ID,
+				}}, q.statuses, "an idle sandbox is not shown as connected")
+				require.NotEmpty(t, pub.flowTerms)
+				terms := pub.flowTerms[len(pub.flowTerms)-1]
+				require.Len(t, terms, 1)
+				assert.Equal(t, database.ContainerStatusFailed, terms[0].Status)
+			}
 		})
 	}
 }

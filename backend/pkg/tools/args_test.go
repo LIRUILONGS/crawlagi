@@ -1686,3 +1686,277 @@ func TestArgs_CollectResult_RefusesOversizedRecords(t *testing.T) {
 		}
 	}
 }
+
+func TestArgs_CollectResult_RefusesSavedDataEvidenceWithoutRecords(t *testing.T) {
+	t.Parallel()
+
+	complete := CollectResult{
+		Result:         "The product listing was collected.",
+		Message:        "Products read.",
+		Summary:        "One listing page was read.",
+		URL:            "https://a.example/products",
+		Keywords:       []string{"widget"},
+		HotSignals:     []HotSignal{{Term: "widget", Weight: 0.6, Source: "heading", SourceURL: "https://a.example/products"}},
+		PagesCollected: 1,
+	}
+
+	for _, tc := range []struct {
+		name     string
+		evidence string
+		wantErr  bool
+	}{
+		{"a json backup is refused", "saved/part2_records.json", true},
+		{"a jsonl backup is refused", "saved/part2_records.jsonl", true},
+		{"a csv export is refused", "saved/rows.csv", true},
+		{"a markdown note is accepted", "notes/collection.md", false},
+		{"a screenshot is accepted", "screenshots/flow-1/products.png", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cr := complete
+			cr.Evidence = []string{tc.evidence}
+			err := cr.Validate()
+			if !tc.wantErr {
+				if err != nil {
+					t.Fatalf("evidence %q was refused: %v", tc.evidence, err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatalf("an empty records with evidence %q was accepted", tc.evidence)
+			}
+			for _, want := range []string{tc.evidence, "records", "backup"} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("refusal %q does not name %q", err, want)
+				}
+			}
+		})
+	}
+
+	backedUp := complete
+	backedUp.Evidence = []string{"saved/part2_records.json"}
+	backedUp.Records = []map[string]any{{"name": "Widget", "source_url": "https://a.example/products"}}
+	if err := backedUp.Validate(); err != nil {
+		t.Fatalf("a data file cited alongside records was refused: %v", err)
+	}
+}
+
+func TestArgs_CollectResult_RefusesBadRecordURLs(t *testing.T) {
+	t.Parallel()
+
+	base := CollectResult{
+		Result:         "The product listing was collected.",
+		Message:        "Products read.",
+		Summary:        "One listing page was read.",
+		URL:            "https://a.example/products",
+		PagesCollected: 1,
+	}
+
+	for _, tc := range []struct {
+		name    string
+		record  map[string]any
+		key     string
+		wantErr bool
+	}{
+		{"a relative source_url is refused", map[string]any{"name": "Widget", "source_url": "a.example/products"}, "source_url", true},
+		{"a non-http source_url is refused", map[string]any{"name": "Widget", "source_url": "ftp://a.example/products"}, "source_url", true},
+		{"a page_url that is not a URL is refused", map[string]any{"name": "Widget", "source_url": "https://a.example/products", "page_url": "not a url"}, "page_url", true},
+		{"an absolute page_url is accepted", map[string]any{"name": "Widget", "source_url": "https://a.example/products", "page_url": "https://a.example/products?page=2"}, "", false},
+		{"a sentinel URL value is accepted", map[string]any{"name": "Widget", "source_url": "https://a.example/products", "thumbnail_url": "N/A"}, "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cr := base
+			cr.Records = []map[string]any{tc.record}
+			err := cr.Validate()
+			if !tc.wantErr {
+				if err != nil {
+					t.Fatalf("record %v was refused: %v", tc.record, err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatalf("record %v was accepted", tc.record)
+			}
+			for _, want := range []string{"records[0]", tc.key} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("refusal %q does not name %q", err, want)
+				}
+			}
+		})
+	}
+}
+
+func TestArgs_CollectResult_ValidatesImageURLs(t *testing.T) {
+	t.Parallel()
+
+	base := CollectResult{
+		Result:         "The product listing was collected.",
+		Message:        "Products read.",
+		Summary:        "One listing page was read.",
+		URL:            "https://a.example/products",
+		PagesCollected: 1,
+	}
+
+	for _, tc := range []struct {
+		name     string
+		imageURL string
+		wantErr  bool
+	}{
+		{"a json image_url is refused", "https://pyrodrone.com/cdn/shop/products/see-records.json", true},
+		{"an extensionless image_url is accepted", "https://cdn.example/products/1234", false},
+		{"a webp image_url is accepted", "https://cdn.example/products/head.webp", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cr := base
+			cr.Records = []map[string]any{{"name": "Widget", "image_url": tc.imageURL, "source_url": "https://a.example/products"}}
+			err := cr.Validate()
+			if !tc.wantErr {
+				if err != nil {
+					t.Fatalf("image_url %q was refused: %v", tc.imageURL, err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatalf("image_url %q was accepted", tc.imageURL)
+			}
+			for _, want := range []string{"records[0]", "image_url", "image extension", tc.imageURL} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("refusal %q does not name %q", err, want)
+				}
+			}
+		})
+	}
+}
+
+func TestArgs_CollectResult_RefusesOverlongRecordFields(t *testing.T) {
+	t.Parallel()
+
+	base := CollectResult{
+		Result:         "The product listing was collected.",
+		Message:        "Products read.",
+		Summary:        "One listing page was read.",
+		URL:            "https://a.example/products",
+		PagesCollected: 1,
+	}
+
+	for _, tc := range []struct {
+		name    string
+		length  int
+		wantErr bool
+	}{
+		{"a 4000-character field is accepted", 4000, false},
+		{"a 4001-character field is refused", 4001, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cr := base
+			cr.Records = []map[string]any{{
+				"name":        "Widget",
+				"description": strings.Repeat("x", tc.length),
+				"source_url":  "https://a.example/products",
+			}}
+			err := cr.Validate()
+			if !tc.wantErr {
+				if err != nil {
+					t.Fatalf("a %d-character field was refused: %v", tc.length, err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatalf("a %d-character field was accepted", tc.length)
+			}
+			for _, want := range []string{"records[0]", "description", "4000"} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("refusal %q does not name %q", err, want)
+				}
+			}
+		})
+	}
+}
+
+func TestArgs_CollectResult_RefusesDuplicateAndSourceOnlyRecords(t *testing.T) {
+	t.Parallel()
+
+	base := CollectResult{
+		Result:         "The product listing was collected.",
+		Message:        "Products read.",
+		Summary:        "One listing page was read.",
+		URL:            "https://a.example/products",
+		PagesCollected: 1,
+	}
+
+	for _, tc := range []struct {
+		name    string
+		records []map[string]any
+		want    []string
+	}{
+		{
+			"an exact duplicate row",
+			[]map[string]any{
+				{"name": "Widget", "price": "9.99", "source_url": "https://a.example/products"},
+				{"price": "9.99", "source_url": "https://a.example/products", "name": "Widget"},
+			},
+			[]string{"records[1]", "duplicate"},
+		},
+		{
+			"a source_url-only row",
+			[]map[string]any{{"source_url": "https://a.example/products"}},
+			[]string{"records[0]", "source_url"},
+		},
+		{
+			"a source_url row with a blank extra field",
+			[]map[string]any{{"name": "   ", "source_url": "https://a.example/products"}},
+			[]string{"records[0]", "source_url"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cr := base
+			cr.Records = tc.records
+			err := cr.Validate()
+			if err == nil {
+				t.Fatalf("records %v were accepted", tc.records)
+			}
+			for _, want := range tc.want {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("refusal %q does not name %q", err, want)
+				}
+			}
+		})
+	}
+}
+
+func TestArgs_CollectResult_RecordsWaiveTheKeywordFields(t *testing.T) {
+	t.Parallel()
+
+	withRecords := CollectResult{
+		Result:         "The product listing was collected.",
+		Message:        "Products read.",
+		Summary:        "One listing page was read.",
+		URL:            "https://a.example/products",
+		PagesCollected: 1,
+		Records:        []map[string]any{{"name": "Widget", "source_url": "https://a.example/products"}},
+	}
+	if err := withRecords.Validate(); err != nil {
+		t.Fatalf("a records payload without keywords, hot_signals or evidence was refused: %v", err)
+	}
+
+	withoutURL := withRecords
+	withoutURL.URL = ""
+	if err := withoutURL.Validate(); err == nil || !strings.Contains(err.Error(), "url is required") {
+		t.Errorf("Validate() = %v, want a refusal naming the missing url", err)
+	}
+
+	withoutRecords := withRecords
+	withoutRecords.Records = nil
+	if err := withoutRecords.Validate(); err == nil || !strings.Contains(err.Error(), "keywords is required") {
+		t.Errorf("Validate() = %v, want the old keywords refusal when no records are sent", err)
+	}
+}

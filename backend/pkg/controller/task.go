@@ -20,6 +20,10 @@ type FlowUpdater interface {
 	SetStatus(ctx context.Context, status database.FlowStatus) error
 }
 
+type taskFailureUpdater interface {
+	SetStatusAfterTaskFailure(ctx context.Context, taskID int64) error
+}
+
 type TaskWorker interface {
 	GetTaskID() int64
 	GetFlowID() int64
@@ -283,11 +287,19 @@ func (tw *taskWorker) SetStatus(ctx context.Context, status database.TaskStatus)
 		tw.completed = false
 		tw.waiting = true
 		err = tw.updater.SetStatus(ctx, database.FlowStatusWaiting)
-	case database.TaskStatusFinished, database.TaskStatusFailed:
+	case database.TaskStatusFinished:
 		tw.completed = true
 		tw.waiting = false
 		// the last task was done, set flow status to Waiting new user input
 		err = tw.updater.SetStatus(ctx, database.FlowStatusWaiting)
+	case database.TaskStatusFailed:
+		tw.completed = true
+		tw.waiting = false
+		if failureAware, ok := tw.updater.(taskFailureUpdater); ok {
+			err = failureAware.SetStatusAfterTaskFailure(ctx, tw.taskCtx.TaskID)
+		} else {
+			err = tw.updater.SetStatus(ctx, database.FlowStatusFailed)
+		}
 	default:
 		// status Created is not possible to set by this call
 		return fmt.Errorf("unsupported task status: %s", status)

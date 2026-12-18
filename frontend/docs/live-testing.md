@@ -811,9 +811,9 @@ This is where most of the surface lives, and where a shallow pass is worst.
 previous/next navigation between flows.
 
 **Both tab strips** — `Automation`, `Assistant`, `Dashboard` on the left at wide
-viewports; `Collection`, `Keywords`, `Tasks`, `Agents`, `Searches`, `Vector Store`,
+viewports; `Collection`, `Keywords`, `Data`, `Tasks`, `Agents`, `Searches`, `Vector Store`,
 `Files`, `Screenshots` on the right. Below 1280 px they collapse into one strip of
-eleven;
+twelve;
 check both layouts. The two strips are two panes side by side, both mounted at
 once, so `[role=tabpanel]:visible` resolves to the left one whatever you clicked
 on the right: take the tab's `aria-controls` and read that element by id. An
@@ -823,11 +823,11 @@ confirm the zero with the API.
 Two tabs answer to an address that does not match their label: **Searches** is
 `tools` and **Vector Store** is `vectorStores`. The rest follow their
 label in lower case — `automation`, `assistant`, `dashboard`, `collection`,
-`keywords`, `tasks`, `agents`, `files`, `screenshots`.
+`keywords`, `data`, `tasks`, `agents`, `files`, `screenshots`.
 
 **Which parameter carries them depends on the width.** At 1280 px and above the
-right-hand strip has its own: `?side=collection`, `?side=keywords`, `?side=tasks`,
-`?side=agents`, `?side=tools`, `?side=vectorStores`, `?side=files`,
+right-hand strip has its own: `?side=collection`, `?side=keywords`, `?side=data`,
+`?side=tasks`, `?side=agents`, `?side=tools`, `?side=vectorStores`, `?side=files`,
 `?side=screenshots`, while
 `?tab=` keeps the three central ones. Below 1280 the strips merge and everything
 goes back to `?tab=`. A deep link copied from a wide window therefore opens a
@@ -863,6 +863,8 @@ under a live flow for the other.
 **Collection** — the crawl-process view (the default side tab). Summary tiles count crawl calls, pages fetched, pages skipped and truncated/clamped runs; below them a timeline gives one row per `crawl` call with its seeds, budget, fetched-vs-skipped split, skip reasons as chips, duration and status. The raw sandbox output is a collapsed **Sandbox output** section at the bottom. It is a WebGL canvas: screenshots and DOM text tell you nothing, so expand the section and read the xterm buffer through its handle.
 
 **Keywords** — the aggregated term table extracted from every `collect_result` batch: rank, term, weight, distinct source count, strongest placement and supporting URL, with a client-side filter and **Copy as CSV**. Check it against the API's `toolCallLogs` when a term looks missing.
+
+**Data** — every `records` array returned by `collect_result` calls, merged into one table whose columns are the union of the records' keys (`source_url` and `id` first, then first appearance, capped at the first 20). The substring filter narrows the rows; **Copy JSON**, **Download JSON** (`<flowId>-records.json`) and **Download CSV** act on the visible rows. The count line reports the total records beside the filtered count, so a filter that hides everything does not look like an empty campaign; check it against the API's `toolCallLogs` when a record looks missing.
 
 **Files** — the flow's own file manager, driven over REST rather than GraphQL:
 upload, pull from the container, promote to resources, download, delete, plus
@@ -1018,7 +1020,7 @@ conditional; these are the categories, with the ones most often missed:
 - **Breakpoint-gated** — the flow header's favorite toggle and the
   previous/next navigation exist only at ≥768 px; on mobile the same writes move
   into the **Flow actions** menu. Below 1280 px the two tab strips merge into
-  one strip of eleven.
+  one strip of twelve.
 - **Account-type-gated** — only the password card on the account page is local-
   account-only; the email card renders for an OAuth account too, saying which
   provider it is linked from and dropping just its **Change** button. Asserting

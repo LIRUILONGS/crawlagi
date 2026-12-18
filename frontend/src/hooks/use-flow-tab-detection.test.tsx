@@ -104,6 +104,13 @@ describe('useFlowTabDetection', () => {
         expect([...onScreen].sort()).toEqual([...FLOW_TAB_VALUES].sort());
     });
 
+    it('puts Data directly after Keywords on the strip', () => {
+        const onScreen = [...flowTabsSource.matchAll(/<TabsTrigger value="([^"]+)"/g)].map(([, value]) => value);
+        const keywordsAt = onScreen.indexOf('keywords');
+
+        expect(onScreen.slice(keywordsAt, keywordsAt + 2)).toEqual(['keywords', 'data']);
+    });
+
     it('does not carry a tab picked on one flow over to the next', () => {
         currentFlow.id = '1';
 
@@ -146,6 +153,10 @@ describe('useFlowTabDetection', () => {
 describe('useFlowSideTab', () => {
     it('opens the side tab a link names, whatever strip the layout put it in', () => {
         expect(renderFlowPage('/flows/1?tab=screenshots').result.current.side.resolvedTab).toBe('screenshots');
+    });
+
+    it('opens the Data tab a link names', () => {
+        expect(renderFlowPage('/flows/1?tab=data').result.current.side.resolvedTab).toBe('data');
     });
 
     it('holds its own tab while the central one moves', () => {
