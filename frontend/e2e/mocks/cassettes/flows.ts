@@ -328,7 +328,7 @@ const toolCall = (
     });
 
 // The Collection tab decodes the crawl tool's args/result; the Keywords and Data tabs decode
-// each collect_result payload. Every page was fetched, so the timeline renders without a skip chip.
+// each collect_result payload, and Data also renders the curated dataset_result.
 const TABS_CRAWL_ARGS = { max_pages: 25, seed_urls: ['https://e2e.invalid/docs', 'https://e2e.invalid/blog'] };
 
 const TABS_CRAWL_RESULT = {
@@ -341,6 +341,19 @@ const TABS_CRAWL_RESULT = {
         { url: 'https://e2e.invalid/docs/guide' },
     ],
     skipped: 0,
+    truncated: false,
+};
+
+const TABS_CRAWL_RESULT_WITH_SKIPS = {
+    clamped: true,
+    fetched: 1,
+    links_seen: 9,
+    pages: [
+        { url: 'https://e2e.invalid/blog/archive' },
+        { skipped_reason: 'robots', url: 'https://e2e.invalid/private' },
+        { skipped_reason: 'duplicate', url: 'https://e2e.invalid/docs' },
+    ],
+    skipped: 2,
     truncated: false,
 };
 
@@ -374,10 +387,47 @@ const TABS_COLLECT_BLOG = {
     url: 'https://e2e.invalid/blog',
 };
 
+const TABS_DATASET = {
+    fields: [
+        { description: 'Human-readable title', name: 'title', type: 'string' },
+        { description: 'Canonical source URL', name: 'source_url', type: 'string' },
+        { description: 'Whether the item is out of scope', name: 'out_of_scope', type: 'boolean' },
+        { description: 'Brand named by the item', name: 'brand', type: 'string' },
+    ],
+    groups: [
+        { count: 2, field: 'out_of_scope', value: false },
+        { count: 1, field: 'out_of_scope', value: true },
+    ],
+    items: [
+        {
+            brand: 'CrawlAGI',
+            out_of_scope: false,
+            source_url: 'https://e2e.invalid/docs',
+            title: 'Docs home',
+        },
+        {
+            out_of_scope: false,
+            source_url: 'https://e2e.invalid/docs/guide',
+            title: 'Budget guide',
+        },
+        {
+            out_of_scope: true,
+            source_url: 'https://e2e.invalid/private',
+            title: 'Private index',
+        },
+    ],
+    message: 'The dataset curator grouped the collected items.',
+    notes: ['The private index is out of scope.'],
+    stats: { records: 3 },
+    summary: 'Three items curated from the docs and blog crawls.',
+};
+
 const TABS_TOOL_CALLS = [
     toolCall('81', 'crawl', TABS_CRAWL_ARGS, TABS_CRAWL_RESULT),
+    toolCall('84', 'crawl', TABS_CRAWL_ARGS, TABS_CRAWL_RESULT_WITH_SKIPS),
     toolCall('82', 'collect_result', TABS_COLLECT_DOCS, {}),
     toolCall('83', 'collect_result', TABS_COLLECT_BLOG, {}),
+    toolCall('85', 'dataset_result', TABS_DATASET, {}),
 ];
 
 export const TABS_SCREENSHOT_ID = '71';

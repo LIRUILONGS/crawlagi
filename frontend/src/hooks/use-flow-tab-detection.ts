@@ -10,11 +10,10 @@ export const CENTRAL_TAB_VALUES = ['automation', 'assistant', 'dashboard'];
 export const SIDE_TAB_VALUES = [
     'collection',
     'keywords',
-    'data',
     'tasks',
     'agents',
     'tools',
-    'vectorStores',
+    'dataset',
     'files',
     'screenshots',
 ];

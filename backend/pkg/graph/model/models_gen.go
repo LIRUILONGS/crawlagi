@@ -735,21 +735,22 @@ func (e AgentConfigType) MarshalGQL(w io.Writer) {
 type AgentType string
 
 const (
-	AgentTypePrimaryAgent  AgentType = "primary_agent"
-	AgentTypeReporter      AgentType = "reporter"
-	AgentTypeGenerator     AgentType = "generator"
-	AgentTypeRefiner       AgentType = "refiner"
-	AgentTypeReflector     AgentType = "reflector"
-	AgentTypeEnricher      AgentType = "enricher"
-	AgentTypeAdviser       AgentType = "adviser"
-	AgentTypeCoder         AgentType = "coder"
-	AgentTypeMemorist      AgentType = "memorist"
-	AgentTypeSearcher      AgentType = "searcher"
-	AgentTypeInstaller     AgentType = "installer"
-	AgentTypeCrawler       AgentType = "crawler"
-	AgentTypeSummarizer    AgentType = "summarizer"
-	AgentTypeToolCallFixer AgentType = "tool_call_fixer"
-	AgentTypeAssistant     AgentType = "assistant"
+	AgentTypePrimaryAgent   AgentType = "primary_agent"
+	AgentTypeReporter       AgentType = "reporter"
+	AgentTypeGenerator      AgentType = "generator"
+	AgentTypeRefiner        AgentType = "refiner"
+	AgentTypeReflector      AgentType = "reflector"
+	AgentTypeEnricher       AgentType = "enricher"
+	AgentTypeAdviser        AgentType = "adviser"
+	AgentTypeCoder          AgentType = "coder"
+	AgentTypeMemorist       AgentType = "memorist"
+	AgentTypeSearcher       AgentType = "searcher"
+	AgentTypeInstaller      AgentType = "installer"
+	AgentTypeCrawler        AgentType = "crawler"
+	AgentTypeSummarizer     AgentType = "summarizer"
+	AgentTypeToolCallFixer  AgentType = "tool_call_fixer"
+	AgentTypeAssistant      AgentType = "assistant"
+	AgentTypeDatasetCurator AgentType = "dataset_curator"
 )
 
 var AllAgentType = []AgentType{
@@ -768,11 +769,12 @@ var AllAgentType = []AgentType{
 	AgentTypeSummarizer,
 	AgentTypeToolCallFixer,
 	AgentTypeAssistant,
+	AgentTypeDatasetCurator,
 }
 
 func (e AgentType) IsValid() bool {
 	switch e {
-	case AgentTypePrimaryAgent, AgentTypeReporter, AgentTypeGenerator, AgentTypeRefiner, AgentTypeReflector, AgentTypeEnricher, AgentTypeAdviser, AgentTypeCoder, AgentTypeMemorist, AgentTypeSearcher, AgentTypeInstaller, AgentTypeCrawler, AgentTypeSummarizer, AgentTypeToolCallFixer, AgentTypeAssistant:
+	case AgentTypePrimaryAgent, AgentTypeReporter, AgentTypeGenerator, AgentTypeRefiner, AgentTypeReflector, AgentTypeEnricher, AgentTypeAdviser, AgentTypeCoder, AgentTypeMemorist, AgentTypeSearcher, AgentTypeInstaller, AgentTypeCrawler, AgentTypeSummarizer, AgentTypeToolCallFixer, AgentTypeAssistant, AgentTypeDatasetCurator:
 		return true
 	}
 	return false

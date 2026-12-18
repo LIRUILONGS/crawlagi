@@ -20,6 +20,7 @@ Each specialist terminates by calling a **barrier tool**. The barrier payload *i
 | `memorist` | Recalls what earlier subtasks already learned. | `memorist_result` |
 | `adviser` | Senior reviewer for a stuck subtask. Advice only, no tools; returns text through the `advice` agent tool. | — |
 | `reporter` | Writes the campaign report. | `report_result` |
+| `dataset_curator` | Normalizes the task's collected structured records into one dataset. | `dataset_result` |
 | `summarizer` | Compresses a long chain on demand. | — (internal) |
 | `tool_call_fixer` | Repairs malformed tool calls. | — (internal) |
 | `assistant` | Interactive chat attached to a campaign. | — (chat) |
@@ -43,18 +44,22 @@ primary_agent
 
 `crawler` is the only role with the `crawl` tool, and `crawl` is the tool that advances a frontier; `browser` reads a single known URL. Every other role reads what the crawler already brought back.
 
+`dataset_curator` is not delegated by `primary_agent`: the runtime runs it once at the end of a task, after the reporter has written the report, over that task's `collect_result.records`. It is best-effort enrichment — a failure logs a warning and never changes the task result — and it creates no chain when the task collected no records.
+
 ## Exit schemas
 
 The structs live in `backend/pkg/tools/args.go` and the JSON tags there are the schema a model must satisfy. What follows is the shape, not a second source of truth.
 
 ### The common envelope
 
-Every barrier carries two fields, and they are the two-channel policy made concrete:
+Most barriers carry two fields, and they are the two-channel policy made concrete:
 
 - `result` — English. The technical payload returned to the calling agent.
 - `message` — the campaign language (`{{.Lang}}`). A one- or two-sentence running commentary for the operator's log.
 
-Every barrier except `collect_result` therefore carries *only* these two, and a role that needs structure inside `result` writes it there (a table, labelled sections, one finding per line). This is deliberate: the schema stays small, and the prompt decides the layout the report reader will see.
+Every barrier except `collect_result` and `dataset_result` therefore carries *only* these two, and a role that needs structure inside `result` writes it there (a table, labelled sections, one finding per line). This is deliberate: the schema stays small, and the prompt decides the layout the report reader will see.
+
+`collect_result` adds typed `records` beside `result`; `dataset_result` replaces `result` with a typed dataset and keeps only `message` as the campaign-language envelope. Both typed payloads are declared in `backend/pkg/tools/args.go` and validated there.
 
 ### `collect_result` — the crawler
 
@@ -95,6 +100,33 @@ Every barrier except `collect_result` therefore carries *only* these two, and a 
 
 Both are `TaskResult`: `success` (bool, nullable so an omitted value is distinguishable from `false`), `result`, `message`. `success` decides whether the task is recorded as `finished` or `failed`; a model that omits it is asked again rather than having a failure assumed.
 
+### `dataset_result` — the dataset curator
+
+```json
+{
+  "message": "……（campaign language, one or two sentences recapping the dataset）",
+  "summary": "…what the normalized dataset covers and what it does not…",
+  "fields": [
+    { "name": "item_id", "type": "string", "description": "Stable id from the source record." },
+    { "name": "name", "type": "string", "description": "Entity name." },
+    { "name": "source_url", "type": "string", "description": "Page the row was read on." },
+    { "name": "license", "type": "string", "description": "License as stated on the page; 未知 when absent." }
+  ],
+  "items": [
+    { "item_id": "sku-1", "name": "Widget", "source_url": "https://target.example/products", "license": "未知" }
+  ],
+  "groups": [
+    { "field": "source_url", "value": "https://target.example/products", "count": 1 }
+  ],
+  "stats": { "total": 1, "by_source": { "https://target.example/products": 1 }, "out_of_scope": 0 },
+  "notes": ["Two duplicate rows were merged."]
+}
+```
+
+`fields` declares the normalized schema, `items` holds one object per entity (deduplicated by the record identity), `groups` and `stats` count what the delivered `items` contain, and `notes` records merges, conflicts, removed junk rows and anything withheld. Keys are ascii snake_case; every item keeps `source_url`; `license` falls back to `未知`; a missing value stays `null`/`未知` rather than being invented; `out_of_scope` is preserved and counted.
+
+`DatasetResult.Validate()` requires `message`, rejects a non-object item and any URL-shaped item field that is not an absolute http(s) URL, and caps the dataset at 200 items and 256 KiB of serialized items. An empty `items` array is accepted. The identity merge, key normalization, junk-row removal and arithmetic consistency are prompt rules, not code checks.
+
 ### The rest
 
 | Barrier | Payload |
@@ -125,6 +157,7 @@ Each role owns a prompt pair in `backend/pkg/templates/prompts/`:
 | reflector | `reflector.tmpl` | `question_reflector.tmpl` |
 | enricher | `enricher.tmpl` | `question_enricher.tmpl` |
 | reporter | `reporter.tmpl` | `task_reporter.tmpl` |
+| dataset_curator | `dataset_curator.tmpl` | — |
 | assistant | `assistant.tmpl` | — |
 | summarizer | `summarizer.tmpl` | — |
 

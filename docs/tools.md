@@ -103,6 +103,16 @@ The `crawler` has the full `terminal` too, including `curl` and `wget`: `crawl` 
 | `search_in_memory`, `store_guide`, `store_answer`, `store_code` | pgvector-backed campaign memory |
 | `graphiti_search` | Optional knowledge-graph lookup, disabled unless Graphiti is configured |
 
+## Reporting tools
+
+### `report_result` — the task report
+
+The reporter's exit tool. It carries `TaskResult` (`success`, `result`, `message`); `success` decides whether the task is recorded as finished or failed, and the report itself is `result`.
+
+### `dataset_result` — the curated dataset
+
+The dataset curator's exit tool. It is offered only by `GetDatasetCuratorExecutor`, whose barrier it is. It receives the task's `collect_result.records` plus the task report and returns one normalized dataset: `message`, `summary`, `fields` (the schema), `items` (one object per entity), `groups` (counts by field value), `stats` and `notes`. `DatasetResult.Validate()` requires `message`, rejects a non-object item and any URL-shaped item field that is not an absolute http(s) URL, and caps the dataset at 200 items and 256 KiB of serialized items; an empty `items` array is valid. The payload example and the curation rules are in `docs/agents.md`.
+
 ## Adding a tool
 
 1. Name and kind in `registry.go`; argument struct in `args.go` with `jsonschema` tags.

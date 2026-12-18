@@ -90,12 +90,13 @@ func TestAgentForChain_AgentByChain_NamesAConfiguredAgentForEveryChainType(t *te
 }
 
 // Every other chain runs under the agent of its own name.
-func TestAgentForChain_AgentByChain_RunsFourChainsUnderAnotherAgentsName(t *testing.T) {
+func TestAgentForChain_AgentByChain_RunsFiveChainsUnderAnotherAgentsName(t *testing.T) {
 	borrowed := map[database.MsgchainType]pconfig.ProviderOptionsType{
-		database.MsgchainTypeReporter:      pconfig.OptionsTypeSimple,
-		database.MsgchainTypeSummarizer:    pconfig.OptionsTypeSimple,
-		database.MsgchainTypeToolCallFixer: pconfig.OptionsTypeSimpleJSON,
-		database.MsgchainTypeMemorist:      pconfig.OptionsTypeSearcher,
+		database.MsgchainTypeReporter:       pconfig.OptionsTypeSimple,
+		database.MsgchainTypeDatasetCurator: pconfig.OptionsTypeSimple,
+		database.MsgchainTypeSummarizer:     pconfig.OptionsTypeSimple,
+		database.MsgchainTypeToolCallFixer:  pconfig.OptionsTypeSimpleJSON,
+		database.MsgchainTypeMemorist:       pconfig.OptionsTypeSearcher,
 	}
 
 	for chain, got := range agentByChain {

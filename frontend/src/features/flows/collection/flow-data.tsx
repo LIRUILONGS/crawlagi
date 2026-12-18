@@ -2,95 +2,24 @@ import { Copy, Database, Download, ListFilter, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
-import type { ToolCallLogFragmentFragment } from '@/graphql/types';
-
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+    collectRecords,
+    formatRecordsCsv,
+    formatRecordsJson,
+    formatRecordValue,
+    MAX_RECORD_COLUMNS,
+    recordsColumns,
+} from '@/features/flows/dataset/dataset-model';
 import { copyToClipboard } from '@/lib/clipboard';
 import { downloadTextFile } from '@/lib/report';
 import { useFlow } from '@/providers/flow-provider';
 
-export const MAX_RECORD_COLUMNS = 20;
-
-export type FlowRecord = Record<string, unknown>;
-
-type CollectToolCall = Pick<ToolCallLogFragmentFragment, 'args' | 'name'>;
-
-const PRIORITY_COLUMNS = ['source_url', 'id'];
-const CSV_CELL_NEEDS_QUOTES = /[",\n\r]/;
-
-const isRecord = (value: unknown): value is FlowRecord =>
-    typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const parseRecords = (args: string): Array<FlowRecord> => {
-    try {
-        const parsed: unknown = JSON.parse(args);
-
-        if (!isRecord(parsed) || !Array.isArray(parsed.records)) {
-            return [];
-        }
-
-        return parsed.records.filter(isRecord);
-    } catch {
-        return [];
-    }
-};
-
-export const collectRecords = (toolCalls: Array<CollectToolCall>): Array<FlowRecord> =>
-    toolCalls.filter((call) => call.name === 'collect_result').flatMap((call) => parseRecords(call.args));
-
-const formatRecordValue = (value: unknown): string => {
-    if (value === null || value === undefined) {
-        return '';
-    }
-
-    if (typeof value === 'string') {
-        return value;
-    }
-
-    if (typeof value === 'number' || typeof value === 'boolean') {
-        return String(value);
-    }
-
-    try {
-        return JSON.stringify(value) ?? '';
-    } catch {
-        return '';
-    }
-};
-
-const orderedColumnNames = (records: Array<FlowRecord>): Array<string> => {
-    const keys = new Set<string>();
-
-    for (const record of records) {
-        for (const key of Object.keys(record)) {
-            keys.add(key);
-        }
-    }
-
-    const priority = PRIORITY_COLUMNS.filter((column) => keys.has(column));
-
-    return [...priority, ...[...keys].filter((key) => !priority.includes(key))];
-};
-
-export const recordsColumns = (records: Array<FlowRecord>, limit: number = MAX_RECORD_COLUMNS): Array<string> =>
-    orderedColumnNames(records).slice(0, limit);
-
-const csvCell = (value: string): string =>
-    CSV_CELL_NEEDS_QUOTES.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
-
-export const formatRecordsCsv = (columns: Array<string>, records: Array<FlowRecord>): string => {
-    const header = columns.map(csvCell).join(',');
-    const lines = records.map((record) =>
-        columns.map((column) => csvCell(formatRecordValue(record[column]))).join(','),
-    );
-
-    return [header, ...lines].join('\n');
-};
-
-export const formatRecordsJson = (records: Array<FlowRecord>): string => JSON.stringify(records, null, 2);
+export { collectRecords, formatRecordsCsv, formatRecordsJson, MAX_RECORD_COLUMNS, recordsColumns };
+export type { FlowRecord } from '@/features/flows/dataset/dataset-model';
 
 const recordsFileName = (flowId: null | string, extension: 'csv' | 'json'): string =>
     `${flowId || 'flow'}-records.${extension}`;

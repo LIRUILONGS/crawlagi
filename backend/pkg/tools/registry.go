@@ -43,6 +43,7 @@ const (
 	StoreCodeToolName          = "store_code"
 	GraphitiSearchToolName     = "graphiti_search"
 	ReportResultToolName       = "report_result"
+	DatasetResultToolName      = "dataset_result"
 	SubtaskListToolName        = "subtask_list"
 	SubtaskPatchToolName       = "subtask_patch"
 	TerminalToolName           = "terminal"
@@ -131,6 +132,7 @@ var toolsTypeMapping = map[string]ToolType{
 	StoreCodeToolName:          StoreVectorDbToolType,
 	GraphitiSearchToolName:     SearchVectorDbToolType,
 	ReportResultToolName:       StoreAgentResultToolType,
+	DatasetResultToolName:      StoreAgentResultToolType,
 	SubtaskListToolName:        StoreAgentResultToolType,
 	SubtaskPatchToolName:       StoreAgentResultToolType,
 	TerminalToolName:           EnvironmentToolType,
@@ -193,6 +195,11 @@ var registryDefinitions = map[string]llms.FunctionDefinition{
 		Name:        ReportResultToolName,
 		Description: "Send the report result to the user with execution status and description",
 		Parameters:  reflector.Reflect(&TaskResult{}),
+	},
+	DatasetResultToolName: {
+		Name:        DatasetResultToolName,
+		Description: "Finish the dataset curation run with one normalized dataset: schema, rows, groups, stats and notes",
+		Parameters:  reflector.Reflect(&DatasetResult{}),
 	},
 	SubtaskListToolName: {
 		Name:        SubtaskListToolName,

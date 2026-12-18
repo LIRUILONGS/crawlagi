@@ -44,6 +44,7 @@ export enum AgentType {
     Assistant = 'assistant',
     Coder = 'coder',
     Crawler = 'crawler',
+    DatasetCurator = 'dataset_curator',
     Enricher = 'enricher',
     Generator = 'generator',
     Installer = 'installer',

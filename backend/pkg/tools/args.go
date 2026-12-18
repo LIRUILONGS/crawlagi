@@ -386,6 +386,28 @@ type CollectResult struct {
 	Summary        string           `json:"summary" jsonschema:"required,title=summary" jsonschema_description:"One paragraph in English stating what this batch establishes about the target and what remains unknown."`
 }
 
+type DatasetField struct {
+	Name        string `json:"name" jsonschema:"required,title=field name" jsonschema_description:"Normalized key in ascii snake_case, e.g. 'source_url'."`
+	Type        string `json:"type" jsonschema:"required,title=field type" jsonschema_description:"JSON type of the value: string, number, integer, boolean, array, object or null."`
+	Description string `json:"description,omitempty" jsonschema:"title=field description" jsonschema_description:"What the field holds, taken from the record field it was normalized from."`
+}
+
+type DatasetGroup struct {
+	Field string `json:"field" jsonschema:"required,title=grouped field" jsonschema_description:"Item key the group counts, in ascii snake_case."`
+	Value any    `json:"value" jsonschema:"required,title=group value" jsonschema_description:"The value of that field shared by the group."`
+	Count int    `json:"count" jsonschema:"required,type=integer,title=group count" jsonschema_description:"How many items carry that value."`
+}
+
+type DatasetResult struct {
+	Message string           `json:"message" jsonschema:"required,title=dataset message" jsonschema_description:"A 1-2 sentence recap of the curated dataset. Written in the engagement language declared by your system prompt."`
+	Summary string           `json:"summary,omitempty" jsonschema_description:"Short description of the normalized dataset and what it does not cover. Written in the engagement language declared by your system prompt."`
+	Fields  []DatasetField   `json:"fields,omitempty" jsonschema:"title=normalized schema" jsonschema_description:"One entry for every item key: the normalized schema of the dataset."`
+	Items   []map[string]any `json:"items,omitempty" jsonschema:"title=normalized rows" jsonschema_description:"The normalized rows, one object per entity. An empty array is valid when the task produced no entity rows."`
+	Groups  []DatasetGroup   `json:"groups,omitempty" jsonschema:"title=group counts" jsonschema_description:"Counts by field value, computed from the items array."`
+	Stats   map[string]any   `json:"stats,omitempty" jsonschema:"title=dataset statistics" jsonschema_description:"Arithmetic summary that must agree with the items and groups arrays: total, per-type and per-source counts."`
+	Notes   []string         `json:"notes,omitempty" jsonschema:"title=curation notes" jsonschema_description:"Short statements about merged duplicates, conflicts, removed junk rows and omitted fields. Written in the engagement language declared by your system prompt."`
+}
+
 // FlowStatusDetail controls the level of detail returned by get_flow_status.
 // It is a type alias for String - see the FileOp comment above.
 type FlowStatusDetail = String
@@ -595,6 +617,14 @@ func placeholderURL(value string) bool {
 }
 
 func validateRecordURL(index int, key, raw string) error {
+	return validateURLField(fmt.Sprintf("records[%d]", index), key, raw)
+}
+
+func validateItemURL(index int, key, raw string) error {
+	return validateURLField(fmt.Sprintf("items[%d]", index), key, raw)
+}
+
+func validateURLField(where, key, raw string) error {
 	if placeholderURL(raw) {
 		return nil
 	}
@@ -604,7 +634,7 @@ func validateRecordURL(index int, key, raw string) error {
 		scheme = strings.ToLower(parsed.Scheme)
 	}
 	if err != nil || (scheme != "http" && scheme != "https") || parsed.Host == "" {
-		return fmt.Errorf("records[%d] field %q is %q: a URL field must be an absolute http or https URL", index, key, raw)
+		return fmt.Errorf("%s field %q is %q: a URL field must be an absolute http or https URL", where, key, raw)
 	}
 	return nil
 }
@@ -626,6 +656,55 @@ func validateImageURL(index int, key, raw string) error {
 		return nil
 	}
 	return fmt.Errorf("records[%d] field %q is %q: image_url must end in an image extension (jpg, jpeg, png, webp, gif, avif, bmp, svg) or have none", index, key, raw)
+}
+
+const (
+	maxDatasetItems = 200
+	maxDatasetBytes = 256 << 10
+)
+
+// Validate keeps the normalized dataset bounded and checkable: URL-shaped values
+// must be absolute http(s) URLs, and a dataset over the item or size limit is
+// refused rather than truncated silently.
+func (dr DatasetResult) Validate() error {
+	if strings.TrimSpace(dr.Message) == "" {
+		return fmt.Errorf("message is required: give a 1-2 sentence recap of the curated dataset")
+	}
+	if len(dr.Items) > maxDatasetItems {
+		return fmt.Errorf("items has %d entries; at most %d items per dataset: split across tasks or summarise the rows", len(dr.Items), maxDatasetItems)
+	}
+	if len(dr.Items) == 0 {
+		return nil
+	}
+	encoded, err := json.Marshal(dr.Items)
+	if err != nil {
+		return fmt.Errorf("items cannot be serialised: %w", err)
+	}
+	if len(encoded) > maxDatasetBytes {
+		return fmt.Errorf("serialized items are %d bytes; at most %d KiB per dataset: split across tasks or summarise the rows", len(encoded), maxDatasetBytes>>10)
+	}
+
+	for i, item := range dr.Items {
+		if item == nil {
+			return fmt.Errorf("items[%d] is not a JSON object: each item must be a flat JSON object", i)
+		}
+		keys := make([]string, 0, len(item))
+		for key := range item {
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
+
+		for _, key := range keys {
+			text, ok := item[key].(string)
+			if !ok || !strings.HasSuffix(strings.ToLower(key), "url") {
+				continue
+			}
+			if err := validateItemURL(i, key, text); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // validateSignalSources keeps every hot signal on the page its payload reports:

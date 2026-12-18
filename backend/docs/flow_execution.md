@@ -65,7 +65,7 @@ This document describes the internal architecture and execution workflow of Flow
   
 - **Result Storage Tools** - Agent result delivery
   - `maintenance_result`, `code_result`, `hack_result`, `memorist_result`
-  - `search_result`, `enricher_result`, `report_result`
+  - `search_result`, `enricher_result`, `report_result`, `dataset_result`
   - `subtask_list` (Generator), `subtask_patch` (Refiner)
   - Future signed evidence receipt design is outlined in [evidence_chain.md](../../examples/proposals/evidence_chain.md)
 

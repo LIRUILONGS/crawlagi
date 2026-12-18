@@ -47,11 +47,10 @@ export const FLOW_DETAIL_TABS: RouteTab[] = [
     { name: 'Tasks', ready: (page) => page.getByText('E2E Task Alpha') },
     { name: 'Agents', ready: (page) => page.getByText('E2E agent reconnaissance') },
     { name: 'Searches', ready: (page) => page.getByText('E2E search for the CVE') },
-    { name: 'Vector Store', ready: (page) => page.getByText('E2E recall prior findings') },
+    { name: 'Data', ready: (page) => page.getByRole('table', { name: 'Dataset items' }) },
     { name: 'Files', ready: (page) => page.getByText(TABS_FILE_NAME) },
     { name: 'Screenshots', ready: (page) => page.getByText(TABS_SCREENSHOT_URL) },
     { name: 'Keywords', ready: (page) => page.getByRole('table', { name: 'Collected keywords' }) },
-    { name: 'Data', ready: (page) => page.getByRole('table', { name: 'Structured records' }) },
 ];
 
 /**

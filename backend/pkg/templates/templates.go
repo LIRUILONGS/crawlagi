@@ -47,6 +47,7 @@ const (
 	PromptTypeRefiner                  PromptType = "refiner"                    // optimizes and adjusts planned subtasks
 	PromptTypeSubtasksRefiner          PromptType = "subtasks_refiner"           // human input for task refinement
 	PromptTypeReporter                 PromptType = "reporter"                   // generates comprehensive security reports
+	PromptTypeDatasetCurator           PromptType = "dataset_curator"            // normalizes a task's collected records into one dataset
 	PromptTypeTaskReporter             PromptType = "task_reporter"              // human input for result documentation
 	PromptTypeReflector                PromptType = "reflector"                  // analyzes outcomes and suggests improvements
 	PromptTypeQuestionReflector        PromptType = "question_reflector"         // human input for self-assessment
@@ -322,6 +323,13 @@ var PromptVariables = map[PromptType][]string{
 		"ToolPlaceholder",
 		"UserFiles",
 	},
+	PromptTypeDatasetCurator: {
+		"DatasetResultToolName",
+		"SummarizationToolName",
+		"SummarizedContentPrefix",
+		"Lang",
+		"ToolPlaceholder",
+	},
 	PromptTypeTaskReporter: {
 		"Task",
 		"Tasks",
@@ -457,21 +465,22 @@ type AgentPrompts struct {
 }
 
 type AgentsPrompts struct {
-	PrimaryAgent  AgentPrompt
-	Assistant     AgentPrompt
-	Crawler       AgentPrompts
-	Coder         AgentPrompts
-	Installer     AgentPrompts
-	Searcher      AgentPrompts
-	Memorist      AgentPrompts
-	Adviser       AgentPrompts
-	Generator     AgentPrompts
-	Refiner       AgentPrompts
-	Reporter      AgentPrompts
-	Reflector     AgentPrompts
-	Enricher      AgentPrompts
-	ToolCallFixer AgentPrompts
-	Summarizer    AgentPrompt
+	PrimaryAgent   AgentPrompt
+	Assistant      AgentPrompt
+	Crawler        AgentPrompts
+	Coder          AgentPrompts
+	Installer      AgentPrompts
+	Searcher       AgentPrompts
+	Memorist       AgentPrompts
+	Adviser        AgentPrompts
+	Generator      AgentPrompts
+	Refiner        AgentPrompts
+	Reporter       AgentPrompts
+	DatasetCurator AgentPrompt
+	Reflector      AgentPrompts
+	Enricher       AgentPrompts
+	ToolCallFixer  AgentPrompts
+	Summarizer     AgentPrompt
 }
 
 type ToolsPrompts struct {
@@ -562,6 +571,9 @@ func GetDefaultPrompts() (*DefaultPrompts, error) {
 			Reporter: AgentPrompts{
 				System: getPrompt(PromptTypeReporter),
 				Human:  getPrompt(PromptTypeTaskReporter),
+			},
+			DatasetCurator: AgentPrompt{
+				System: getPrompt(PromptTypeDatasetCurator),
 			},
 			Reflector: AgentPrompts{
 				System: getPrompt(PromptTypeReflector),

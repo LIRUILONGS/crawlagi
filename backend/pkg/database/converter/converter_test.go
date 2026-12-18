@@ -53,7 +53,7 @@ func TestConverter_IsAgentTool_RecognisesAgentAndAgentResultTools(t *testing.T) 
 			"a tool an agent stores its result through",
 			[]string{
 				"code_result", "collect_result", "maintenance_result", "memorist_result", "search_result",
-				"enricher_result", "report_result", "subtask_list", "subtask_patch",
+				"enricher_result", "report_result", "dataset_result", "subtask_list", "subtask_patch",
 			},
 			true,
 		},

@@ -38,9 +38,6 @@ test.describe('live panels', { tag: '@flows' }, () => {
         await page.getByRole('tab', { name: 'Searches' }).click();
         await expect(page.getByText(STREAMED.search)).toBeVisible();
 
-        await page.getByRole('tab', { name: 'Vector Store' }).click();
-        await expect(page.getByText(STREAMED.vector)).toBeVisible();
-
         await page.getByRole('tab', { name: 'Screenshots' }).click();
         await expect(page.getByRole('img', { name: STREAMED_SCREENSHOT_NAME })).toBeVisible();
         await expect(page.getByRole('tabpanel', { name: 'Screenshots' }).getByRole('link')).toHaveText([

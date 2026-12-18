@@ -793,6 +793,18 @@ func toolsAgentExecutorCases() ([]toolsAgentExecutorCase, func(ExecutorHandler) 
 			required: []string{"ReportResult"},
 			task:     task, subtask: subtask,
 		},
+		{
+			factory: "GetDatasetCuratorExecutor",
+			build: func(fte *flowToolsExecutor, _ bool, without string) (ContextToolsExecutor, error) {
+				return fte.GetDatasetCuratorExecutor(toolsWithout(DatasetCuratorExecutorConfig{
+					TaskID: &task, SubtaskID: &subtask, DatasetResult: h("DatasetResult"),
+				}, without))
+			},
+			tools:    map[string]string{"dataset_result": "DatasetResult"},
+			barriers: []string{"dataset_result"},
+			required: []string{"DatasetResult"},
+			task:     task, subtask: subtask,
+		},
 	}, isConfigHandler
 }
 
@@ -961,6 +973,7 @@ func TestTools_GetExecutors_RequireWhatTheyUse(t *testing.T) {
 		"SubtaskPatch":      "subtask patch handler is required",
 		"EnricherResult":    "enricher result handler is required",
 		"ReportResult":      "report result handler is required",
+		"DatasetResult":     "dataset result handler is required",
 	}
 	errLookup := errors.New("sql: connection is already closed")
 

@@ -62,6 +62,7 @@ func TestRegistry_GetToolType_ClassifiesEachTool(t *testing.T) {
 		{name: "finishing is a barrier", toolName: FinalyToolName, want: BarrierToolType},
 		{name: "asking the user is a barrier", toolName: AskUserToolName, want: BarrierToolType},
 		{name: "reporting the code result stores an agent result", toolName: CodeResultToolName, want: StoreAgentResultToolType},
+		{name: "the dataset curator's result stores an agent result", toolName: DatasetResultToolName, want: StoreAgentResultToolType},
 		{name: "storing a guide writes the vector store", toolName: StoreGuideToolName, want: StoreVectorDbToolType},
 		{name: "an unknown tool has no type", toolName: "nonexistent_tool", want: NoneToolType},
 		{name: "an empty name has no type", toolName: "", want: NoneToolType},

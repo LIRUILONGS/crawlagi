@@ -104,11 +104,12 @@ describe('useFlowTabDetection', () => {
         expect([...onScreen].sort()).toEqual([...FLOW_TAB_VALUES].sort());
     });
 
-    it('puts Data directly after Keywords on the strip', () => {
+    it('puts Data after Searches and before Files on the strip', () => {
         const onScreen = [...flowTabsSource.matchAll(/<TabsTrigger value="([^"]+)"/g)].map(([, value]) => value);
-        const keywordsAt = onScreen.indexOf('keywords');
+        const searchesAt = onScreen.indexOf('tools');
 
-        expect(onScreen.slice(keywordsAt, keywordsAt + 2)).toEqual(['keywords', 'data']);
+        expect(onScreen.slice(searchesAt, searchesAt + 2)).toEqual(['tools', 'dataset']);
+        expect(onScreen.indexOf('dataset')).toBe(onScreen.indexOf('files') - 1);
     });
 
     it('does not carry a tab picked on one flow over to the next', () => {
@@ -156,7 +157,7 @@ describe('useFlowSideTab', () => {
     });
 
     it('opens the Data tab a link names', () => {
-        expect(renderFlowPage('/flows/1?tab=data').result.current.side.resolvedTab).toBe('data');
+        expect(renderFlowPage('/flows/1?tab=dataset').result.current.side.resolvedTab).toBe('dataset');
     });
 
     it('holds its own tab while the central one moves', () => {

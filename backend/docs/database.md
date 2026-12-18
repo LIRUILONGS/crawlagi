@@ -193,7 +193,7 @@ PostgreSQL enums are migrated explicitly and generated as Go string types in `mo
 | `TOKEN_STATUS` | `active`, `revoked` |
 | `USER_STATUS` | `created`, `active`, `blocked` |
 | `USER_TYPE` | `local`, `oauth` |
-| `MSGCHAIN_TYPE` | `primary_agent`, `reporter`, `generator`, `refiner`, `reflector`, `enricher`, `adviser`, `coder`, `memorist`, `searcher`, `installer`, `crawler`, `summarizer`, `tool_call_fixer`, `assistant` |
+| `MSGCHAIN_TYPE` | `primary_agent`, `reporter`, `dataset_curator`, `generator`, `refiner`, `reflector`, `enricher`, `adviser`, `coder`, `memorist`, `searcher`, `installer`, `crawler`, `summarizer`, `tool_call_fixer`, `assistant` |
 | `MSGLOG_TYPE` | `answer`, `report`, `thoughts`, `browser`, `terminal`, `file`, `search`, `advice`, `ask`, `input`, `done` |
 | `MSGLOG_RESULT_FORMAT` | `plain`, `markdown`, `terminal` |
 | `TERMLOG_TYPE` | `stdin`, `stdout`, `stderr` |

@@ -54,6 +54,7 @@ func CreateDummyTemplateData() map[string]any {
 		"CollectResultToolName":      tools.CollectResultToolName,
 		"EnricherResultToolName":     tools.EnricherResultToolName,
 		"ReportResultToolName":       tools.ReportResultToolName,
+		"DatasetResultToolName":      tools.DatasetResultToolName,
 		"SubtaskListToolName":        tools.SubtaskListToolName,
 		"SubtaskPatchToolName":       tools.SubtaskPatchToolName,
 		"AskUserToolName":            tools.AskUserToolName,

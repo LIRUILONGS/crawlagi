@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"crawlagi/pkg/cast"
+	"crawlagi/pkg/csum"
 	"crawlagi/pkg/database"
 	obs "crawlagi/pkg/observability"
 	"crawlagi/pkg/providers/pconfig"
@@ -110,6 +111,182 @@ func (fp *flowProvider) performTaskResultReporter(
 	}
 
 	return &taskResult, nil
+}
+
+const datasetCuratorRecordsLimit = 256 << 10
+
+// performTaskDatasetCurator turns the task's collected records into one dataset.
+// It is enrichment: the caller logs a failure and still publishes the report.
+func (fp *flowProvider) performTaskDatasetCurator(ctx context.Context, taskID int64) error {
+	calls, err := fp.db.GetFlowToolcalls(ctx, fp.flowID)
+	if err != nil {
+		return fmt.Errorf("failed to load flow tool calls: %w", err)
+	}
+
+	var (
+		records    []map[string]any
+		taskReport string
+	)
+	for _, call := range calls {
+		if !call.TaskID.Valid || call.TaskID.Int64 != taskID {
+			continue
+		}
+		switch call.Name {
+		case tools.CollectResultToolName:
+			var payload tools.CollectResult
+			if err := json.Unmarshal(call.Args, &payload); err != nil {
+				logrus.WithContext(ctx).WithError(err).WithField("toolcall_id", call.ID).Warn("skipping an unreadable collect_result while curating the task dataset")
+				continue
+			}
+			records = append(records, payload.Records...)
+		case tools.ReportResultToolName:
+			var result tools.TaskResult
+			if err := json.Unmarshal(call.Args, &result); err == nil {
+				taskReport = result.Result
+			}
+		}
+	}
+	if len(records) == 0 {
+		return nil
+	}
+
+	tasks, err := fp.db.GetFlowTasks(ctx, fp.flowID)
+	if err != nil {
+		return fmt.Errorf("failed to load flow tasks: %w", err)
+	}
+	var task database.Task
+	found := false
+	for _, candidate := range tasks {
+		if candidate.ID == taskID {
+			task = candidate
+			found = true
+			break
+		}
+	}
+	if !found {
+		return fmt.Errorf("task %d was not found in flow %d", taskID, fp.flowID)
+	}
+
+	msgChainType := database.MsgchainTypeDatasetCurator
+	optAgentType := agentByChain[msgChainType]
+
+	systemTmpl, err := fp.prompter.RenderTemplate(templates.PromptTypeDatasetCurator, map[string]any{
+		"DatasetResultToolName":   tools.DatasetResultToolName,
+		"SummarizationToolName":   cast.SummarizationToolName,
+		"SummarizedContentPrefix": strings.ReplaceAll(csum.SummarizedContentPrefix, "\n", "\\n"),
+		"Lang":                    fp.language,
+		"ToolPlaceholder":         ToolPlaceholder,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to render dataset curator prompt: %w", err)
+	}
+
+	recordsJSON, included, err := jsonRecordsForPrompt(records, datasetCuratorRecordsLimit)
+	if err != nil {
+		return fmt.Errorf("failed to serialize collected records: %w", err)
+	}
+	userTmpl := buildDatasetCuratorUserMessage(task, taskReport, recordsJSON, included, len(records))
+
+	ctx = tools.PutAgentContext(ctx, msgChainType)
+	cfg := tools.DatasetCuratorExecutorConfig{
+		TaskID: &taskID,
+		DatasetResult: func(ctx context.Context, name string, args json.RawMessage) (string, error) {
+			var result tools.DatasetResult
+			if err := json.Unmarshal(args, &result); err != nil {
+				return "", fmt.Errorf("failed to unmarshal dataset result: %w", err)
+			}
+			if err := result.Validate(); err != nil {
+				return "", fmt.Errorf("invalid dataset result: %w", err)
+			}
+			return "dataset result successfully processed", nil
+		},
+	}
+	executor, err := fp.executor.GetDatasetCuratorExecutor(cfg)
+	if err != nil {
+		return fmt.Errorf("failed to get dataset curator executor: %w", err)
+	}
+
+	chain := []llms.MessageContent{
+		llms.TextParts(llms.ChatMessageTypeSystem, systemTmpl),
+		llms.TextParts(llms.ChatMessageTypeHuman, userTmpl),
+	}
+	chainBlob, err := json.Marshal(chain)
+	if err != nil {
+		return fmt.Errorf("failed to marshal dataset curator chain: %w", err)
+	}
+
+	msgChain, err := fp.db.CreateMsgChain(ctx, database.CreateMsgChainParams{
+		Type:          msgChainType,
+		Model:         fp.Model(optAgentType),
+		ModelProvider: string(fp.Type()),
+		Chain:         chainBlob,
+		FlowID:        fp.flowID,
+		TaskID:        database.Int64ToNullInt64(&taskID),
+	})
+	if err != nil {
+		return fmt.Errorf("failed to create dataset curator msg chain: %w", err)
+	}
+
+	if err := fp.performAgentChain(ctx, optAgentType, msgChain.ID, &taskID, nil, chain, executor, fp.summarizer); err != nil {
+		return fmt.Errorf("failed to get dataset curator result: %w", err)
+	}
+
+	return nil
+}
+
+func jsonRecordsForPrompt(records []map[string]any, limit int) (string, int, error) {
+	encoded, err := json.Marshal(records)
+	if err != nil {
+		return "", 0, err
+	}
+	if len(encoded) <= limit {
+		return string(encoded), len(records), nil
+	}
+
+	included, size := 0, 2
+	for _, record := range records {
+		part, err := json.Marshal(record)
+		if err != nil {
+			return "", 0, err
+		}
+		next := size + len(part)
+		if included > 0 {
+			next++
+		}
+		if next > limit {
+			break
+		}
+		size = next
+		included++
+	}
+
+	trimmed, err := json.Marshal(records[:included])
+	if err != nil {
+		return "", 0, err
+	}
+	return string(trimmed), included, nil
+}
+
+func buildDatasetCuratorUserMessage(task database.Task, report, recordsJSON string, included, total int) string {
+	var b strings.Builder
+
+	fmt.Fprintf(&b, "Task title: %s\n\n", strings.TrimSpace(task.Title))
+	b.WriteString("Task input:\n")
+	b.WriteString(strings.TrimSpace(task.Input))
+	b.WriteString("\n\nTask report:\n")
+	if strings.TrimSpace(report) == "" {
+		b.WriteString("(no task report was recorded)")
+	} else {
+		b.WriteString(report)
+	}
+	b.WriteString("\n\nCollected records (JSON array):\n")
+	b.WriteString(recordsJSON)
+	b.WriteString("\n")
+	if included < total {
+		fmt.Fprintf(&b, "\nPrompt budget note: the records payload was trimmed to fit %d KiB; %d of %d records are included and %d are omitted.\n", datasetCuratorRecordsLimit>>10, included, total, total-included)
+	}
+
+	return b.String()
 }
 
 func (fp *flowProvider) performSubtasksGenerator(

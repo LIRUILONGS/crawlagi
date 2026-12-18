@@ -646,6 +646,10 @@ func (fp *flowProvider) GetTaskResult(ctx context.Context, taskID int64) (*tools
 		langfuse.WithEvaluatorOutput(result),
 	)
 
+	if err := fp.performTaskDatasetCurator(ctx, taskID); err != nil {
+		logger.WithError(err).Warn("failed to curate the task dataset; the report is still published")
+	}
+
 	return result, nil
 }
 

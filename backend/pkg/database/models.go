@@ -194,21 +194,22 @@ func (ns NullFlowStatus) Value() (driver.Value, error) {
 type MsgchainType string
 
 const (
-	MsgchainTypePrimaryAgent  MsgchainType = "primary_agent"
-	MsgchainTypeReporter      MsgchainType = "reporter"
-	MsgchainTypeGenerator     MsgchainType = "generator"
-	MsgchainTypeRefiner       MsgchainType = "refiner"
-	MsgchainTypeReflector     MsgchainType = "reflector"
-	MsgchainTypeEnricher      MsgchainType = "enricher"
-	MsgchainTypeAdviser       MsgchainType = "adviser"
-	MsgchainTypeCoder         MsgchainType = "coder"
-	MsgchainTypeMemorist      MsgchainType = "memorist"
-	MsgchainTypeSearcher      MsgchainType = "searcher"
-	MsgchainTypeInstaller     MsgchainType = "installer"
-	MsgchainTypeCrawler       MsgchainType = "crawler"
-	MsgchainTypeSummarizer    MsgchainType = "summarizer"
-	MsgchainTypeToolCallFixer MsgchainType = "tool_call_fixer"
-	MsgchainTypeAssistant     MsgchainType = "assistant"
+	MsgchainTypePrimaryAgent   MsgchainType = "primary_agent"
+	MsgchainTypeReporter       MsgchainType = "reporter"
+	MsgchainTypeDatasetCurator MsgchainType = "dataset_curator"
+	MsgchainTypeGenerator      MsgchainType = "generator"
+	MsgchainTypeRefiner        MsgchainType = "refiner"
+	MsgchainTypeReflector      MsgchainType = "reflector"
+	MsgchainTypeEnricher       MsgchainType = "enricher"
+	MsgchainTypeAdviser        MsgchainType = "adviser"
+	MsgchainTypeCoder          MsgchainType = "coder"
+	MsgchainTypeMemorist       MsgchainType = "memorist"
+	MsgchainTypeSearcher       MsgchainType = "searcher"
+	MsgchainTypeInstaller      MsgchainType = "installer"
+	MsgchainTypeCrawler        MsgchainType = "crawler"
+	MsgchainTypeSummarizer     MsgchainType = "summarizer"
+	MsgchainTypeToolCallFixer  MsgchainType = "tool_call_fixer"
+	MsgchainTypeAssistant      MsgchainType = "assistant"
 )
 
 func (e *MsgchainType) Scan(src interface{}) error {

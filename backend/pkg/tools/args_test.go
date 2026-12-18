@@ -1933,6 +1933,126 @@ func TestArgs_CollectResult_RefusesDuplicateAndSourceOnlyRecords(t *testing.T) {
 	}
 }
 
+func TestArgs_DatasetResult_ValidatesTheCuratedDataset(t *testing.T) {
+	t.Parallel()
+
+	valid := DatasetResult{
+		Message: "One product was curated.",
+		Summary: "One row, read on one page.",
+		Fields: []DatasetField{
+			{Name: "name", Type: "string", Description: "Product name."},
+			{Name: "source_url", Type: "string", Description: "Page the row was read on."},
+		},
+		Items: []map[string]any{
+			{"name": "Widget", "source_url": "https://a.example/products", "license": "未知"},
+		},
+		Groups: []DatasetGroup{{Field: "source_url", Value: "https://a.example/products", Count: 1}},
+		Stats:  map[string]any{"total": 1},
+		Notes:  []string{"No duplicates."},
+	}
+
+	for _, tc := range []struct {
+		name    string
+		mutate  func(*DatasetResult)
+		wantErr bool
+		want    []string
+	}{
+		{
+			name:   "a valid dataset is accepted",
+			mutate: func(*DatasetResult) {},
+		},
+		{
+			name:   "empty items are accepted",
+			mutate: func(d *DatasetResult) { d.Items = nil },
+		},
+		{
+			name:    "a missing message is refused",
+			mutate:  func(d *DatasetResult) { d.Message = "   " },
+			wantErr: true,
+			want:    []string{"message"},
+		},
+		{
+			name:    "a non-object item is refused",
+			mutate:  func(d *DatasetResult) { d.Items = []map[string]any{nil} },
+			wantErr: true,
+			want:    []string{"items[0]", "object"},
+		},
+		{
+			name: "more than 200 items are refused",
+			mutate: func(d *DatasetResult) {
+				items := make([]map[string]any, maxDatasetItems+1)
+				for i := range items {
+					items[i] = map[string]any{
+						"name":       fmt.Sprintf("item %d", i),
+						"source_url": "https://a.example/products",
+					}
+				}
+				d.Items = items
+			},
+			wantErr: true,
+			want:    []string{"201", "200", "split across tasks", "summarise"},
+		},
+		{
+			name: "an item with a non-http URL is refused",
+			mutate: func(d *DatasetResult) {
+				d.Items = []map[string]any{{"name": "Widget", "source_url": "ftp://a.example/products"}}
+			},
+			wantErr: true,
+			want:    []string{"items[0]", "source_url", "absolute http or https URL"},
+		},
+		{
+			name: "a placeholder URL is accepted",
+			mutate: func(d *DatasetResult) {
+				d.Items = []map[string]any{{"name": "Widget", "source_url": "https://a.example/products", "image_url": "N/A"}}
+			},
+		},
+		{
+			name: "an oversized dataset is refused",
+			mutate: func(d *DatasetResult) {
+				d.Items = []map[string]any{{
+					"name":       "Widget",
+					"body":       strings.Repeat("x", maxDatasetBytes),
+					"source_url": "https://a.example/products",
+				}}
+			},
+			wantErr: true,
+			want:    []string{"256 KiB", "split across tasks", "summarise"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			dataset := valid
+			tc.mutate(&dataset)
+			err := dataset.Validate()
+			if !tc.wantErr {
+				if err != nil {
+					t.Fatalf("a valid dataset was refused: %v", err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatal("an invalid dataset was accepted")
+			}
+			for _, want := range tc.want {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("refusal %q does not name %q", err, want)
+				}
+			}
+		})
+	}
+}
+
+func TestArgs_DatasetResult_RefusesANonObjectJSONItem(t *testing.T) {
+	t.Parallel()
+
+	var dataset DatasetResult
+	err := json.Unmarshal([]byte(`{"message":"curated","items":["not an object"]}`), &dataset)
+	if err == nil {
+		t.Fatal("a JSON array of strings was accepted as items")
+	}
+}
+
 func TestArgs_CollectResult_RecordsWaiveTheKeywordFields(t *testing.T) {
 	t.Parallel()
 

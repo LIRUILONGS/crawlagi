@@ -15,6 +15,7 @@ import {
     Search,
     Settings,
     Sigma,
+    Table2,
     Wrench,
 } from 'lucide-react';
 
@@ -34,6 +35,7 @@ const icons: Record<AgentType, LucideIcon> = {
     [AgentType.Assistant]: Bot,
     [AgentType.Coder]: Code2,
     [AgentType.Crawler]: Globe,
+    [AgentType.DatasetCurator]: Table2,
     [AgentType.Enricher]: HardDriveDownload,
     [AgentType.Generator]: LayoutList,
     [AgentType.Installer]: Settings,

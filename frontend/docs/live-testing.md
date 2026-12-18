@@ -811,9 +811,9 @@ This is where most of the surface lives, and where a shallow pass is worst.
 previous/next navigation between flows.
 
 **Both tab strips** — `Automation`, `Assistant`, `Dashboard` on the left at wide
-viewports; `Collection`, `Keywords`, `Data`, `Tasks`, `Agents`, `Searches`, `Vector Store`,
+viewports; `Collection`, `Keywords`, `Tasks`, `Agents`, `Searches`, `Data`,
 `Files`, `Screenshots` on the right. Below 1280 px they collapse into one strip of
-twelve;
+eleven;
 check both layouts. The two strips are two panes side by side, both mounted at
 once, so `[role=tabpanel]:visible` resolves to the left one whatever you clicked
 on the right: take the tab's `aria-controls` and read that element by id. An
@@ -821,13 +821,13 @@ empty state is a pass only when the database agrees the collection is empty, so
 confirm the zero with the API.
 
 Two tabs answer to an address that does not match their label: **Searches** is
-`tools` and **Vector Store** is `vectorStores`. The rest follow their
+`tools` and **Data** is `dataset`. The rest follow their
 label in lower case — `automation`, `assistant`, `dashboard`, `collection`,
-`keywords`, `data`, `tasks`, `agents`, `files`, `screenshots`.
+`keywords`, `tasks`, `agents`, `files`, `screenshots`.
 
 **Which parameter carries them depends on the width.** At 1280 px and above the
-right-hand strip has its own: `?side=collection`, `?side=keywords`, `?side=data`,
-`?side=tasks`, `?side=agents`, `?side=tools`, `?side=vectorStores`, `?side=files`,
+right-hand strip has its own: `?side=collection`, `?side=keywords`, `?side=dataset`,
+`?side=tasks`, `?side=agents`, `?side=tools`, `?side=files`,
 `?side=screenshots`, while
 `?tab=` keeps the three central ones. Below 1280 the strips merge and everything
 goes back to `?tab=`. A deep link copied from a wide window therefore opens a
@@ -864,7 +864,7 @@ under a live flow for the other.
 
 **Keywords** — the aggregated term table extracted from every `collect_result` batch: rank, term, weight, distinct source count, strongest placement and supporting URL, with a client-side filter and **Copy as CSV**. Check it against the API's `toolCallLogs` when a term looks missing.
 
-**Data** — every `records` array returned by `collect_result` calls, merged into one table whose columns are the union of the records' keys (`source_url` and `id` first, then first appearance, capped at the first 20). The substring filter narrows the rows; **Copy JSON**, **Download JSON** (`<flowId>-records.json`) and **Download CSV** act on the visible rows. The count line reports the total records beside the filtered count, so a filter that hides everything does not look like an empty campaign; check it against the API's `toolCallLogs` when a record looks missing.
+**Data** — the run's crawl statistics and its curated dataset. Seven summary tiles count crawls, pages fetched, pages skipped, keywords, raw records, dataset items and sources. Four ECharts views follow: stacked fetched-vs-skipped bars per crawl (in call order), skipped pages by reason across crawls, the top 12 keyword weights and the item group distribution (the curator's `groups`, or a fallback by `out_of_scope` and source host). A chart with no series says **No data yet** instead of drawing an empty axis. The **Dataset** section renders the latest `dataset_result` tool call: its summary and notes, the declared fields, and an items table with a substring filter; **Download dataset JSON** (`<flowId>-dataset.json`) and **Download dataset CSV** (`<flowId>-dataset.csv`) act on the visible items, and **Download raw records JSON** (`<flowId>-records.json`) is always available when `collect_result` returned records. Until a curator produces a `dataset_result`, the section shows the notice `数据集尚未规约 — 任务结束后由数据集规约员生成` and the raw `records` table from the old Data tab — union of keys with `source_url` and `id` first, capped at the first 20, with its own substring filter and **Copy JSON** / **Download JSON** / **Download CSV**. The count lines report totals beside the filtered count, so a filter that hides everything does not look like an empty campaign; check both the raw records and the curated items against the API's `toolCallLogs` when something looks missing.
 
 **Files** — the flow's own file manager, driven over REST rather than GraphQL:
 upload, pull from the container, promote to resources, download, delete, plus
@@ -1020,7 +1020,7 @@ conditional; these are the categories, with the ones most often missed:
 - **Breakpoint-gated** — the flow header's favorite toggle and the
   previous/next navigation exist only at ≥768 px; on mobile the same writes move
   into the **Flow actions** menu. Below 1280 px the two tab strips merge into
-  one strip of twelve.
+  one strip of eleven.
 - **Account-type-gated** — only the password card on the account page is local-
   account-only; the email card renders for an OAuth account too, saying which
   provider it is linked from and dropping just its **Change** button. Asserting

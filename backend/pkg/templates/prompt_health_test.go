@@ -44,10 +44,10 @@ func promptHealthFiles(t *testing.T) []promptHealthFile {
 	}
 	sort.Slice(files, func(i, j int) bool { return files[i].name < files[j].name })
 
-	// The suite was specified over the 39 shipped files; a smaller read means the
+	// The suite was specified over the 40 shipped files; a smaller read means the
 	// embed fell out of sync, not that the product shrank.
-	if len(files) < 39 {
-		t.Fatalf("read %d prompt templates, expected the 39 shipped files", len(files))
+	if len(files) < 40 {
+		t.Fatalf("read %d prompt templates, expected the 40 shipped files", len(files))
 	}
 
 	return files
@@ -81,6 +81,7 @@ var promptHealthRoleFor = map[templates.PromptType]string{
 	templates.PromptTypeSubtasksRefiner:   "refiner",
 	templates.PromptTypeReporter:          "reporter",
 	templates.PromptTypeTaskReporter:      "reporter",
+	templates.PromptTypeDatasetCurator:    "dataset_curator",
 	templates.PromptTypeEnricher:          "enricher",
 	templates.PromptTypeQuestionEnricher:  "enricher",
 }
@@ -131,6 +132,9 @@ var promptHealthAllowedTools = map[string]map[string]struct{}{
 	"reporter": promptHealthSet( // GetReporterExecutor
 		"report_result",
 	),
+	"dataset_curator": promptHealthSet( // GetDatasetCuratorExecutor
+		"dataset_result",
+	),
 }
 
 func promptHealthSet(names ...string) map[string]struct{} {
@@ -170,6 +174,7 @@ var promptHealthToolVariable = map[string]string{
 	"StoreCodeToolName":          "store_code",
 	"GraphitiSearchToolName":     "graphiti_search",
 	"ReportResultToolName":       "report_result",
+	"DatasetResultToolName":      "dataset_result",
 	"SubtaskListToolName":        "subtask_list",
 	"SubtaskPatchToolName":       "subtask_patch",
 	"TerminalToolName":           "terminal",
@@ -361,6 +366,13 @@ var promptHealthRequiredPhrases = map[templates.PromptType][]string{
 		"authoritative",
 		"not recomputed",
 	},
+	templates.PromptTypeDatasetCurator: {
+		"One item per entity",
+		"source_url",
+		"out_of_scope",
+		"未知",
+		"split across tasks",
+	},
 }
 
 func promptHealthPhraseViolations(name, content string) []string {
@@ -515,8 +527,8 @@ func TestPromptHealth_RoleMapCoversEveryExecutorBackedPrompt(t *testing.T) {
 			t.Errorf("allowed tool set for role %q is unreachable from any prompt", role)
 		}
 	}
-	if len(promptHealthAllowedTools) != 11 {
-		t.Errorf("expected 11 executor-backed roles, have %d", len(promptHealthAllowedTools))
+	if len(promptHealthAllowedTools) != 12 {
+		t.Errorf("expected 12 executor-backed roles, have %d", len(promptHealthAllowedTools))
 	}
 }
 

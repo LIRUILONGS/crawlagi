@@ -39,7 +39,7 @@ A campaign then runs the same path every time:
 5. Every result and tool output is persisted; `reporter` assembles the campaign report from what the team recorded.
 6. Progress reaches the browser over GraphQL subscriptions from `backend/pkg/graph/subscriptions`.
 
-Fifteen roles carry this: the `primary_agent`, the `generator`/`refiner` planning pair, the specialists (`crawler`, `searcher`, `coder`, `installer`, `memorist`, `enricher`, `adviser`, `reflector`, `reporter`), and the internal `summarizer`, `tool_call_fixer` and `assistant`. Each specialist ends by calling its barrier tool, and the validated payload of that call *is* its contract with the caller.
+Sixteen roles carry this: the `primary_agent`, the `generator`/`refiner` planning pair, the specialists (`crawler`, `searcher`, `coder`, `installer`, `memorist`, `enricher`, `adviser`, `reflector`, `reporter`), the post-task `dataset_curator`, and the internal `summarizer`, `tool_call_fixer` and `assistant`. Each specialist ends by calling its barrier tool, and the validated payload of that call *is* its contract with the caller.
 
 ## Quick start
 

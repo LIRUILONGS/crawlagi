@@ -67,7 +67,7 @@ func TestTemplates_GetDefaultPrompts_DeclaresExactlyTheVariablesEachPromptUses(t
 		})
 	}
 
-	assert.Equal(t, 27, agents, "agent prompts")
+	assert.Equal(t, 28, agents, "agent prompts")
 	assert.Equal(t, 12, tools, "tool prompts")
 	for promptType := range templates.PromptVariables {
 		assert.True(t, shipped[promptType], "PromptVariables holds %s, which no shipped prompt has", promptType)
@@ -145,6 +145,16 @@ func TestTemplates_GetDefaultPrompts_PromptsCarryTheirKeyPhrases(t *testing.T) {
 				"every distinct term", "GROUND TRUTH", "authoritative", "not recomputed",
 				"## Scope", "## Coverage", "## Keywords", "## Source mix", "## Caveats", "## Gaps", "## Evidence index",
 				"official-only evidence", "image-only benchmark pages", "JS shells", "byte truncation",
+			},
+		},
+		{
+			name:       "the dataset curator's normalization contract",
+			promptType: templates.PromptTypeDatasetCurator,
+			template:   defaultPrompts.AgentsPrompts.DatasetCurator.System.Template,
+			phrases: []string{
+				"One item per entity", "source_url", "license", "未知", "out_of_scope",
+				"stats", "groups", "split across tasks", "Never invent a value",
+				"ALL 48 ROWS", "NOT FOUND", "see-records.json", "SUMMARIZATION AWARENESS PROTOCOL",
 			},
 		},
 		{

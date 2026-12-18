@@ -123,6 +123,7 @@ enum AgentType {
   summarizer
   tool_call_fixer
   assistant
+  dataset_curator
 }
 
 # AI agent type for provider configuration
