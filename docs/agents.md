@@ -71,6 +71,9 @@ Every barrier except `collect_result` therefore carries *only* these two, and a 
   "hot_signals": [
     { "term": "ai chip", "weight": 0.82, "source": "title+lead" }
   ],
+  "records": [
+    { "name": "AI accelerator X1", "price": "…", "source_url": "https://target.example/news/2026/12/ai-chips" }
+  ],
   "excerpt": "……两句决定性的内容……",
   "content_hash": "sha256:…",
   "pages_collected": 14,
@@ -82,7 +85,9 @@ Every barrier except `collect_result` therefore carries *only* these two, and a 
 
 `keywords` is free-form and lowercase. `hot_signals[].weight` is 0..1 and must be justified by placement (title, lead, heading, body count) and freshness — the schema says so in `args.go` and the prompt repeats it. `content_hash` is how a later subtask detects the same article served under another URL. `pages_collected` and `pages_skipped` are honest counts, including zero. `evidence` prefers the `screenshot` path of the page that carries the claim, then a quoted excerpt or a saved artefact path — list the paths that back this batch's claims, not a generic file.
 
-`CollectResult.Validate()` requires only the three prose fields: `result`, `message` and `summary` must be non-empty. `url`, `keywords` and `hot_signals` are strongly expected when pages were collected — the report reads them — but the barrier accepts a batch that omits them.
+`CollectResult.Validate()` requires the three prose fields: `result`, `message` and `summary` must be non-empty. When `pages_collected` is above zero it also requires `url`, `keywords`, `hot_signals` and `evidence`; a batch that collected nothing may omit them.
+
+`records` carries the structured rows a campaign asked for — one flat JSON object per item, every row with a non-empty `source_url` string — while the report stays a narrative. `Validate()` caps a payload at 200 rows and 256 KiB of serialized records, rejects a row without `source_url`, and accepts an empty or absent array.
 
 ### `done` and `report_result`
 

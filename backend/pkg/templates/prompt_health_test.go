@@ -315,6 +315,7 @@ var promptHealthRequiredSections = map[templates.PromptType][]promptHealthSectio
 		{"fetch channel", regexp.MustCompile(`(?im)^#{2,}\s*fetch\s+channel\b`)},
 		{"keyword and heat", regexp.MustCompile(`(?im)^#{2,}\s*keywords?\s+and\s+heat\b`)},
 		{"honesty and accounting", regexp.MustCompile(`(?im)^#{2,}\s*evidence\s+and\s+accounting\b`)},
+		{"structured data", regexp.MustCompile(`(?im)^#{2,}\s*structured\s+data\b`)},
 		{"exit", regexp.MustCompile(`(?im)^#{2,}\s*exit\b`)},
 	},
 	templates.PromptTypePrimaryAgent: {
@@ -350,6 +351,10 @@ func promptHealthSectionViolations(name, content string) []string {
 // useful beyond its section headings. A phrase is deliberately literal here so
 // deleting the requirement is a test failure, not a silent quality regression.
 var promptHealthRequiredPhrases = map[templates.PromptType][]string{
+	templates.PromptTypeCrawler: {
+		"STRUCTURED DATA",
+		"up to 200 rows per payload",
+	},
 	templates.PromptTypeReporter: {
 		"every distinct term",
 		"GROUND TRUTH",

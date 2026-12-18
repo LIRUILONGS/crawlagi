@@ -1537,3 +1537,152 @@ func TestArgs_CollectResult_ZeroPagesAcceptsARobotsOnlyBatch(t *testing.T) {
 		})
 	}
 }
+
+func TestArgs_CollectResult_AcceptsLegitimateRecords(t *testing.T) {
+	t.Parallel()
+
+	cr := CollectResult{
+		Result:         "The product listing was collected.",
+		Message:        "Two products read.",
+		Summary:        "Two products on the listing page; the second page was not checked.",
+		URL:            "https://a.example/products",
+		Keywords:       []string{"widget"},
+		HotSignals:     []HotSignal{{Term: "widget", Weight: 0.6, Source: "heading", SourceURL: "https://a.example/products"}},
+		Evidence:       []string{"screenshots/flow-1/products.png"},
+		PagesCollected: 1,
+		Records: []map[string]any{
+			{"name": "Widget", "price": "9.99", "source_url": "https://a.example/products"},
+			{"name": "Gadget", "price": "19.99", "source_url": "https://a.example/products?page=2"},
+		},
+	}
+
+	if err := cr.Validate(); err != nil {
+		t.Fatalf("two records with source_url were refused: %v", err)
+	}
+}
+
+func TestArgs_CollectResult_RefusesARecordWithoutASourceURL(t *testing.T) {
+	t.Parallel()
+
+	base := CollectResult{
+		Result:         "The product listing was collected.",
+		Message:        "Two products read.",
+		Summary:        "Two products on the listing page.",
+		URL:            "https://a.example/products",
+		Keywords:       []string{"widget"},
+		HotSignals:     []HotSignal{{Term: "widget", Weight: 0.6, Source: "heading", SourceURL: "https://a.example/products"}},
+		Evidence:       []string{"screenshots/flow-1/products.png"},
+		PagesCollected: 1,
+		Records: []map[string]any{
+			{"name": "Widget", "source_url": "https://a.example/products"},
+			{"name": "Gadget", "source_url": "https://a.example/products"},
+		},
+	}
+
+	for _, tc := range []struct {
+		name    string
+		records []map[string]any
+		index   string
+	}{
+		{
+			"a missing source_url",
+			[]map[string]any{
+				{"name": "Widget", "source_url": "https://a.example/products"},
+				{"name": "Gadget"},
+			},
+			"records[1]",
+		},
+		{
+			"a blank source_url",
+			[]map[string]any{{"name": "Widget", "source_url": "   "}},
+			"records[0]",
+		},
+		{
+			"a non-string source_url",
+			[]map[string]any{{"name": "Widget", "source_url": 42}},
+			"records[0]",
+		},
+		{
+			"a null record",
+			[]map[string]any{nil},
+			"records[0]",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cr := base
+			cr.Records = tc.records
+			err := cr.Validate()
+			if err == nil {
+				t.Fatal("a record without a non-empty string source_url was accepted")
+			}
+			for _, want := range []string{tc.index, "source_url"} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("refusal %q does not name %q", err, want)
+				}
+			}
+		})
+	}
+}
+
+func TestArgs_CollectResult_RefusesTooManyRecords(t *testing.T) {
+	t.Parallel()
+
+	records := make([]map[string]any, maxCollectRecords+1)
+	for i := range records {
+		records[i] = map[string]any{"name": fmt.Sprintf("item %d", i), "source_url": "https://a.example/products"}
+	}
+	cr := CollectResult{
+		Result:         "The product listing was collected.",
+		Message:        "Products read.",
+		Summary:        "A long listing.",
+		URL:            "https://a.example/products",
+		Keywords:       []string{"widget"},
+		HotSignals:     []HotSignal{{Term: "widget", Weight: 0.6, Source: "heading", SourceURL: "https://a.example/products"}},
+		Evidence:       []string{"screenshots/flow-1/products.png"},
+		PagesCollected: 1,
+		Records:        records,
+	}
+
+	err := cr.Validate()
+	if err == nil {
+		t.Fatal("201 records were accepted in one payload")
+	}
+	for _, want := range []string{"201", "200", "split", "payloads"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("refusal %q does not name %q", err, want)
+		}
+	}
+}
+
+func TestArgs_CollectResult_RefusesOversizedRecords(t *testing.T) {
+	t.Parallel()
+
+	records := []map[string]any{{
+		"name":       "Widget",
+		"body":       strings.Repeat("x", 256*1024),
+		"source_url": "https://a.example/products",
+	}}
+	cr := CollectResult{
+		Result:         "The product listing was collected.",
+		Message:        "One product read.",
+		Summary:        "One overlong record.",
+		URL:            "https://a.example/products",
+		Keywords:       []string{"widget"},
+		HotSignals:     []HotSignal{{Term: "widget", Weight: 0.6, Source: "heading", SourceURL: "https://a.example/products"}},
+		Evidence:       []string{"screenshots/flow-1/products.png"},
+		PagesCollected: 1,
+		Records:        records,
+	}
+
+	err := cr.Validate()
+	if err == nil {
+		t.Fatal("records over 256 KiB were accepted in one payload")
+	}
+	for _, want := range []string{"256 KiB", "split", "payloads"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("refusal %q does not name %q", err, want)
+		}
+	}
+}

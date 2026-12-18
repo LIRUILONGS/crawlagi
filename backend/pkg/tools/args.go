@@ -364,21 +364,22 @@ type HotSignal struct {
 }
 
 type CollectResult struct {
-	Result         string      `json:"result" jsonschema:"required,title=collection report" jsonschema_description:"Technical-channel payload: what was collected and what it establishes, with artefact paths. Always written in English; never translated."`
-	Message        string      `json:"message" jsonschema:"required,title=collection message" jsonschema_description:"Engagement-log entry: a 1-2 sentence running commentary on what this batch found. Written in the engagement language declared by your system prompt."`
-	URL            string      `json:"url,omitempty" jsonschema:"title=page url" jsonschema_description:"Canonical URL the collected content came from."`
-	Title          string      `json:"title,omitempty" jsonschema:"title=page title" jsonschema_description:"Page title as published, in the page language."`
-	StatusCode     int         `json:"status_code,omitempty" jsonschema:"title=http status" jsonschema_description:"Final HTTP status code."`
-	PublishedAt    string      `json:"published_at,omitempty" jsonschema:"title=published at" jsonschema_description:"Publication timestamp in RFC3339 when the page states one, otherwise empty."`
-	Language       string      `json:"language,omitempty" jsonschema:"title=page language" jsonschema_description:"BCP-47 language tag of the page content."`
-	Keywords       []string    `json:"keywords,omitempty" jsonschema:"title=keywords" jsonschema_description:"Keywords and phrases the collected pages actually contain, lowercase, deduplicated, most specific first."`
-	HotSignals     []HotSignal `json:"hot_signals,omitempty" jsonschema:"title=hot signals" jsonschema_description:"Per-keyword heat judgements for the one page this payload reports. Each signal's source_url is that page."`
-	Excerpt        string      `json:"excerpt,omitempty" jsonschema:"title=excerpt" jsonschema_description:"Two or three sentences of the decisive content, quoted or closely paraphrased, in the page language."`
-	ContentHash    string      `json:"content_hash,omitempty" jsonschema:"title=content hash" jsonschema_description:"sha256:<hex> of the primary page markdown, so a later subtask can detect a repeated page."`
-	PagesCollected int         `json:"pages_collected" jsonschema:"title=pages collected" jsonschema_description:"How many pages this subtask actually fetched and kept."`
-	PagesSkipped   int         `json:"pages_skipped" jsonschema:"title=pages skipped" jsonschema_description:"How many candidate URLs were skipped and why (robots, off-host, binary, duplicate, budget)."`
-	Evidence       []string    `json:"evidence,omitempty" jsonschema:"title=evidence" jsonschema_description:"Paths of screenshots or saved artefacts that back the claims, relative to the workspace."`
-	Summary        string      `json:"summary" jsonschema:"required,title=summary" jsonschema_description:"One paragraph in English stating what this batch establishes about the target and what remains unknown."`
+	Result         string           `json:"result" jsonschema:"required,title=collection report" jsonschema_description:"Technical-channel payload: what was collected and what it establishes, with artefact paths. Always written in English; never translated."`
+	Message        string           `json:"message" jsonschema:"required,title=collection message" jsonschema_description:"Engagement-log entry: a 1-2 sentence running commentary on what this batch found. Written in the engagement language declared by your system prompt."`
+	URL            string           `json:"url,omitempty" jsonschema:"title=page url" jsonschema_description:"Canonical URL the collected content came from."`
+	Title          string           `json:"title,omitempty" jsonschema:"title=page title" jsonschema_description:"Page title as published, in the page language."`
+	StatusCode     int              `json:"status_code,omitempty" jsonschema:"title=http status" jsonschema_description:"Final HTTP status code."`
+	PublishedAt    string           `json:"published_at,omitempty" jsonschema:"title=published at" jsonschema_description:"Publication timestamp in RFC3339 when the page states one, otherwise empty."`
+	Language       string           `json:"language,omitempty" jsonschema:"title=page language" jsonschema_description:"BCP-47 language tag of the page content."`
+	Keywords       []string         `json:"keywords,omitempty" jsonschema:"title=keywords" jsonschema_description:"Keywords and phrases the collected pages actually contain, lowercase, deduplicated, most specific first."`
+	HotSignals     []HotSignal      `json:"hot_signals,omitempty" jsonschema:"title=hot signals" jsonschema_description:"Per-keyword heat judgements for the one page this payload reports. Each signal's source_url is that page."`
+	Records        []map[string]any `json:"records,omitempty" jsonschema:"title=structured records" jsonschema_description:"Structured rows the campaign asked for (e.g. one object per product/article/term). Each record must carry a non-empty source_url string — the page it was read on. Put rows here instead of only in prose; the report stays a narrative."`
+	Excerpt        string           `json:"excerpt,omitempty" jsonschema:"title=excerpt" jsonschema_description:"Two or three sentences of the decisive content, quoted or closely paraphrased, in the page language."`
+	ContentHash    string           `json:"content_hash,omitempty" jsonschema:"title=content hash" jsonschema_description:"sha256:<hex> of the primary page markdown, so a later subtask can detect a repeated page."`
+	PagesCollected int              `json:"pages_collected" jsonschema:"title=pages collected" jsonschema_description:"How many pages this subtask actually fetched and kept."`
+	PagesSkipped   int              `json:"pages_skipped" jsonschema:"title=pages skipped" jsonschema_description:"How many candidate URLs were skipped and why (robots, off-host, binary, duplicate, budget)."`
+	Evidence       []string         `json:"evidence,omitempty" jsonschema:"title=evidence" jsonschema_description:"Paths of screenshots or saved artefacts that back the claims, relative to the workspace."`
+	Summary        string           `json:"summary" jsonschema:"required,title=summary" jsonschema_description:"One paragraph in English stating what this batch establishes about the target and what remains unknown."`
 }
 
 // FlowStatusDetail controls the level of detail returned by get_flow_status.
@@ -442,6 +443,10 @@ func (cr CollectResult) Validate() error {
 		return fmt.Errorf("summary is required: state what the batch establishes and what remains unknown")
 	}
 
+	if err := cr.validateRecords(); err != nil {
+		return err
+	}
+
 	if cr.PagesCollected > 0 {
 		if strings.TrimSpace(cr.URL) == "" {
 			return fmt.Errorf("url is required when pages_collected > 0: name the one page this payload reports")
@@ -458,6 +463,41 @@ func (cr CollectResult) Validate() error {
 	}
 
 	return cr.validateSignalSources()
+}
+
+const (
+	maxCollectRecords      = 200
+	maxCollectRecordsBytes = 256 << 10
+)
+
+// validateRecords keeps the structured payload bounded and source-bearing: rows
+// are handed to other agents, so a record without a page reference cannot be
+// checked, and one oversized payload must be split before it reaches the model
+// context or the database.
+func (cr CollectResult) validateRecords() error {
+	if len(cr.Records) > maxCollectRecords {
+		return fmt.Errorf("records has %d entries; at most %d records per payload: split the rows into several collect_result payloads", len(cr.Records), maxCollectRecords)
+	}
+	for i, record := range cr.Records {
+		if record == nil {
+			return fmt.Errorf("records[%d] is not a JSON object: each record must be a flat JSON object with a non-empty source_url", i)
+		}
+		source, ok := record["source_url"].(string)
+		if !ok || strings.TrimSpace(source) == "" {
+			return fmt.Errorf("records[%d] is missing source_url: add the non-empty source_url string of the page the record was read on", i)
+		}
+	}
+	if len(cr.Records) == 0 {
+		return nil
+	}
+	encoded, err := json.Marshal(cr.Records)
+	if err != nil {
+		return fmt.Errorf("records cannot be serialised: %w", err)
+	}
+	if len(encoded) > maxCollectRecordsBytes {
+		return fmt.Errorf("serialized records are %d bytes; at most %d KiB per payload: split the rows into several collect_result payloads", len(encoded), maxCollectRecordsBytes>>10)
+	}
+	return nil
 }
 
 // validateSignalSources keeps every hot signal on the page its payload reports:

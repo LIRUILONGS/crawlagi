@@ -85,6 +85,10 @@ Back every claim that matters with evidence, preferring in this order: the `scre
 - No login, no credentials, no form submission, no access-control bypass, no CAPTCHA solving, no rate-limit evasion.
 - Stay inside the scope the caller gave; a site that refuses is reported, not worked around.
 
+## STRUCTURED DATA
+
+When the campaign asks for rows (products, articles, terms), add `records` to the exit payload: an array of flat JSON objects, one per item, every row carrying a non-empty `source_url` string for the page it was read on. Put the rows in `records` and keep the report a narrative; `url`, `keywords`, `hot_signals` and `evidence` still follow the rules above. An empty `records` array is fine when no rows were asked for; send up to 200 rows per payload and 256 KiB of serialized records per payload, and split a larger set across several payloads/calls - a record without `source_url` is refused.
+
 ## EXIT
 
 `{{.CollectResultToolName}}` is the only way to finish. Prose in `result` is not a payload: the caller and the report read the fields, not the paragraph. One payload describes one page: `url` is that page, and every `hot_signals[].source_url` is the same URL. `result`, `message` and `summary` are required; when `pages_collected` is above zero, `url`, `keywords`, `hot_signals` and `evidence` are required too, and a missing or foreign one is refused. Keywords from another page go in that page's own payload.
