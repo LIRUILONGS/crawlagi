@@ -41,7 +41,7 @@ select json_build_object(
       'evidence', coalesce(sum(jsonb_array_length(coalesce((args::jsonb)->'evidence','[]'::jsonb))), 0),
       'pages', coalesce(sum(((args::jsonb)->>'pages_collected')::int), 0),
       'skipped', coalesce(sum(((args::jsonb)->>'pages_skipped')::int), 0))
-      from toolcalls where flow_id=%(id)s and name='collect_result'),
+      from toolcalls where flow_id=%(id)s and name='collect_result' and status='finished'),
   'report', (select json_build_object('calls', count(*), 'max_len', coalesce(max(length((args::jsonb)->>'result')), 0))
       from toolcalls where flow_id=%(id)s and name='report_result'),
   'dataset', (select json_build_object('calls', count(*),

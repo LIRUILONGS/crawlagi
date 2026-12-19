@@ -279,6 +279,60 @@ func TestExecutor_Execute_AnswersACallItCannotRunWithACorrection(t *testing.T) {
 	}
 }
 
+func TestExecutor_Execute_RefusesARepeatedIdenticalCall(t *testing.T) {
+	var runs atomic.Int32
+	ce := &customExecutor{
+		mlp:  &executorMsgLog{},
+		tclp: &executorToolCallLog{},
+		handlers: map[string]ExecutorHandler{
+			TerminalToolName: func(context.Context, string, json.RawMessage) (string, error) {
+				runs.Add(1)
+				return "ran", nil
+			},
+		},
+	}
+	command := func(comment string) json.RawMessage {
+		return mustJSON(map[string]any{"input": "python -c 'import __pycache__'", "message": comment})
+	}
+
+	for attempt := 1; attempt <= maxIdenticalToolCalls; attempt++ {
+		answer, err := ce.Execute(t.Context(), 1, fmt.Sprintf("call-%d", attempt), TerminalToolName, "", "", command(fmt.Sprintf("attempt %d", attempt)))
+		if err != nil || answer != "ran" {
+			t.Fatalf("identical call %d must still run, got answer %q and error %v", attempt, answer, err)
+		}
+	}
+	if got := runs.Load(); got != maxIdenticalToolCalls {
+		t.Fatalf("the handler ran %d times before the guard, want %d", got, maxIdenticalToolCalls)
+	}
+
+	answer, err := ce.Execute(t.Context(), 1, "call-refused", TerminalToolName, "", "", command("one more try"))
+	if err == nil {
+		t.Fatalf("the %dth identical call must be refused, yet it returned %q", maxIdenticalToolCalls+1, answer)
+	}
+	const want = "loop detected: terminal called 5 times with the same arguments; change approach or use another tool"
+	if err.Error() != want {
+		t.Fatalf("refusal = %q, want %q", err.Error(), want)
+	}
+	if answer != "" {
+		t.Fatalf("a refused call must not return a tool answer, got %q", answer)
+	}
+	if got := runs.Load(); got != maxIdenticalToolCalls {
+		t.Fatalf("the refused call reached the handler: %d runs, want %d", got, maxIdenticalToolCalls)
+	}
+
+	answer, err = ce.Execute(t.Context(), 1, "call-other", TerminalToolName, "", "", mustJSON(map[string]any{"input": "ls"}))
+	if err != nil || answer != "ran" {
+		t.Fatalf("different arguments must pass, got answer %q and error %v", answer, err)
+	}
+	answer, err = ce.Execute(t.Context(), 1, "call-again", TerminalToolName, "", "", command("after the reset"))
+	if err != nil || answer != "ran" {
+		t.Fatalf("the counter must reset on a different call, got answer %q and error %v", answer, err)
+	}
+	if got := runs.Load(); got != maxIdenticalToolCalls+2 {
+		t.Fatalf("handler runs = %d, want %d", got, maxIdenticalToolCalls+2)
+	}
+}
+
 func TestExecutor_Execute_ReportsALoggingFailureOnlyBeforeTheToolRuns(t *testing.T) {
 	obs.InitObserver(context.Background(), nil, nil, []logrus.Level{})
 

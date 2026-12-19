@@ -30,6 +30,12 @@ const DefaultResultSizeLimit = 16 * 1024 // 16 KB
 
 const maxArgValueLength = 1024 // 1 KB limit for argument values
 
+// maxIdenticalToolCalls is the run of identical calls one subtask may make before
+// the executor refuses the next one. The provider's repeating guard compares
+// literal tool calls; a model that varies its commentary while repeating the
+// same command otherwise loops until the iteration limit.
+const maxIdenticalToolCalls = 5
+
 // closingWriteTimeout bounds the writes that must still land after the flow's
 // context is gone. Without a bound a cancelled flow could hold a connection for
 // as long as the database is unresponsive.
@@ -155,6 +161,9 @@ type customExecutor struct {
 	handlers    map[string]ExecutorHandler
 	barriers    map[string]struct{}
 	summarizer  SummarizeHandler
+
+	lastToolCall       string
+	identicalCallCount int
 }
 
 func (ce *customExecutor) Tools() []llms.Tool {
@@ -296,6 +305,13 @@ func (ce *customExecutor) Execute(
 	var raw any
 	if err := json.Unmarshal(args, &raw); err != nil {
 		return fmt.Sprintf("failed to unmarshal '%s' tool call arguments: %v: fix it", name, err), nil
+	}
+
+	if ce.isIdenticalToolCall(name, args) {
+		return "", fmt.Errorf(
+			"loop detected: %s called %d times with the same arguments; change approach or use another tool",
+			name, maxIdenticalToolCalls,
+		)
 	}
 
 	toolType := GetToolType(name)
@@ -583,6 +599,37 @@ The summary must provide the same practical value as the original while being co
 	}
 
 	return buf.String(), nil
+}
+
+func (ce *customExecutor) isIdenticalToolCall(name string, args json.RawMessage) bool {
+	key := name + "\x00" + canonicalToolCallArguments(args)
+	if key != ce.lastToolCall {
+		ce.lastToolCall = key
+		ce.identicalCallCount = 1
+		return false
+	}
+
+	ce.identicalCallCount++
+
+	return ce.identicalCallCount > maxIdenticalToolCalls
+}
+
+// canonicalToolCallArguments drops the operator-facing message so a model that
+// narrates each retry differently still trips the guard.
+func canonicalToolCallArguments(args json.RawMessage) string {
+	var object map[string]any
+	if err := json.Unmarshal(args, &object); err != nil || object == nil {
+		return strings.TrimSpace(string(args))
+	}
+
+	delete(object, "message")
+
+	canonical, err := json.Marshal(object)
+	if err != nil {
+		return strings.TrimSpace(string(args))
+	}
+
+	return string(canonical)
 }
 
 func (ce *customExecutor) getMessage(args json.RawMessage) string {

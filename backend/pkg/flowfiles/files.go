@@ -20,9 +20,10 @@ import (
 )
 
 const (
-	UploadsDirName   = "uploads"
-	ContainerDirName = "container"
-	ResourcesDirName = "resources"
+	UploadsDirName     = "uploads"
+	ContainerDirName   = "container"
+	ResourcesDirName   = "resources"
+	ScreenshotsDirName = "screenshots"
 
 	MaxUploadFileSize    = 300 * 1024 * 1024      // 300 MB
 	MaxUploadFiles       = 1000                   // files
@@ -92,6 +93,58 @@ func FlowContainerDir(dataDir string, flowID uint64) string {
 
 func FlowResourcesDir(dataDir string, flowID uint64) string {
 	return filepath.Join(FlowDataDir(dataDir, flowID), ResourcesDirName)
+}
+
+// FlowWorkDir is the host directory mounted at /work in the flow's sandbox.
+// Agents read and cite paths relative to it, so generated evidence belongs here.
+func FlowWorkDir(dataDir string, flowID uint64) string {
+	return filepath.Join(dataDir, fmt.Sprintf("flow-%d", flowID))
+}
+
+// FlowScreenshotDir stores a flow's screenshots under the work directory, so
+// `screenshots/flow-<id>/<name>` is both the advertised path and a real file
+// the sandbox can open. Keeping the directory name inside it preserves the old
+// workspace-relative spelling.
+func FlowScreenshotDir(dataDir string, flowID uint64) string {
+	return filepath.Join(FlowWorkDir(dataDir, flowID), ScreenshotsDirName, fmt.Sprintf("flow-%d", flowID))
+}
+
+// LegacyFlowScreenshotDir is the pre-move storage location. Existing rows keep
+// resolving from it until the file is copied into the work directory.
+func LegacyFlowScreenshotDir(dataDir string, flowID uint64) string {
+	return filepath.Join(dataDir, ScreenshotsDirName, fmt.Sprintf("flow-%d", flowID))
+}
+
+// ValidScreenshotName reports whether name is a single safe file name, not a
+// path that could escape a screenshot directory.
+func ValidScreenshotName(name string) bool {
+	if name == "" || name == "." || name == ".." {
+		return false
+	}
+	if strings.ContainsAny(name, `/\`) {
+		return false
+	}
+	return name == filepath.Base(name)
+}
+
+// ResolveScreenshotFile finds a flow screenshot on disk, preferring the
+// sandbox-visible work directory and falling back to the legacy location.
+func ResolveScreenshotFile(dataDir string, flowID uint64, name string) (string, bool) {
+	if !ValidScreenshotName(name) {
+		return "", false
+	}
+
+	for _, dir := range []string{
+		FlowScreenshotDir(dataDir, flowID),
+		LegacyFlowScreenshotDir(dataDir, flowID),
+	} {
+		filePath := filepath.Join(dir, name)
+		if info, err := os.Stat(filePath); err == nil && info.Mode().IsRegular() {
+			return filePath, true
+		}
+	}
+
+	return "", false
 }
 
 func ResolveCachedPath(dataDir string, flowID uint64, reqPath string) (string, error) {

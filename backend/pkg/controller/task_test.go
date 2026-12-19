@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"sync"
 	"testing"
+	"time"
 
 	"crawlagi/pkg/database"
 	"crawlagi/pkg/providers"
@@ -20,6 +21,7 @@ type generatorFakeQuerier struct {
 	database.Querier
 
 	taskStatus    []database.UpdateTaskStatusParams
+	taskResults   []string
 	failedResults []string
 	subtasks      []database.Subtask
 	subtasksErr   error
@@ -55,6 +57,17 @@ func (q *generatorFakeQuerier) UpdateTaskFailedResult(
 	q.failedResults = append(q.failedResults, arg.Result)
 
 	return database.Task{ID: arg.ID, Status: database.TaskStatusFailed, Result: arg.Result}, nil
+}
+
+func (q *generatorFakeQuerier) UpdateTaskResult(
+	ctx context.Context, arg database.UpdateTaskResultParams,
+) (database.Task, error) {
+	if err := ctx.Err(); err != nil {
+		return database.Task{}, err
+	}
+	q.taskResults = append(q.taskResults, arg.Result)
+
+	return database.Task{ID: arg.ID, Result: arg.Result}, nil
 }
 
 func (q *generatorFakeQuerier) CreateSubtask(
@@ -95,6 +108,90 @@ func (m generatorFakeMsgLog) PutTaskMsg(ctx context.Context, _ database.MsglogTy
 	}
 
 	return 1, m.err
+}
+
+func (m generatorFakeMsgLog) PutTaskMsgResult(
+	ctx context.Context,
+	_ database.MsglogType,
+	_ int64,
+	_, _, _ string,
+	_ database.MsglogResultFormat,
+) (int64, error) {
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+
+	return 1, m.err
+}
+
+// flowBudgetFakeSubtasks answers with an empty subtask queue without touching the database.
+type flowBudgetFakeSubtasks struct {
+	SubtaskController
+
+	popped  int
+	refined int
+}
+
+func (s *flowBudgetFakeSubtasks) ListSubtasks(context.Context) []SubtaskWorker { return nil }
+
+func (s *flowBudgetFakeSubtasks) PopSubtask(context.Context, TaskUpdater) (SubtaskWorker, error) {
+	s.popped++
+
+	return nil, nil
+}
+
+func (s *flowBudgetFakeSubtasks) RefineSubtasks(context.Context) error {
+	s.refined++
+
+	return nil
+}
+
+type flowBudgetFakeProvider struct {
+	providers.FlowProvider
+
+	reports int
+}
+
+func (p *flowBudgetFakeProvider) GetTaskResult(ctx context.Context, _ int64) (*tools.TaskResult, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	p.reports++
+	success := tools.Bool(true)
+
+	return &tools.TaskResult{Success: &success, Result: "partial report", Message: "done"}, nil
+}
+
+func TestTask_Run_StopsSchedulingWhenTheFlowWallClockIsExhausted(t *testing.T) {
+	q := &generatorFakeQuerier{}
+	stc := &flowBudgetFakeSubtasks{}
+	prov := &flowBudgetFakeProvider{}
+	flowCtx := &FlowContext{
+		DB:        q,
+		UserID:    3,
+		FlowID:    7,
+		Provider:  prov,
+		Publisher: &cascadeFakePublisher{},
+		MsgLog:    generatorFakeMsgLog{},
+	}
+	tw := &taskWorker{
+		mx:      &sync.RWMutex{},
+		stc:     stc,
+		updater: &noopFlowWorker{},
+		taskCtx: &TaskContext{TaskID: 5, FlowContext: *flowCtx},
+	}
+
+	ctx := withFlowWallClock(t.Context(), time.Nanosecond)
+	time.Sleep(2 * time.Millisecond)
+	require.True(t, flowWallClockExhausted(ctx))
+
+	require.NoError(t, tw.Run(ctx))
+	assert.Equal(t, 0, stc.popped, "no new subtask may be scheduled after the flow budget expires")
+	assert.Equal(t, 0, stc.refined, "the refiner must not re-plan for work that will not run")
+	assert.Equal(t, 1, prov.reports, "the task must still produce its report")
+	require.Equal(t, []string{"partial report"}, q.taskResults)
+	require.Len(t, q.taskStatus, 1)
+	assert.Equal(t, database.TaskStatusFinished, q.taskStatus[0].Status)
 }
 
 // generatorFakeProvider plans task 5's subtasks; with cancel set its user stops it mid-generation.

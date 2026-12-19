@@ -20,7 +20,9 @@ const (
 )
 
 // sandboxDocker retries a container launch on the next port lane when the
-// flow's usual pair is still held by another container.
+// flow's usual pair is held by something the allocator cannot see, such as a
+// host service outside Docker. The pair RunContainer actually assigns is
+// persisted on the container row, so a lane shift does not misadvertise it.
 type sandboxDocker struct {
 	docker.DockerClient
 

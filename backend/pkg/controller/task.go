@@ -16,6 +16,34 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
+const (
+	defaultFlowWallClock = 4 * time.Hour
+	flowWallClockEnv     = "FLOW_WALL_CLOCK"
+)
+
+type flowWallClockDeadlineKey struct{}
+
+func flowWallClock() time.Duration {
+	return wallClockFromEnv(flowWallClockEnv, defaultFlowWallClock)
+}
+
+// withFlowWallClock bounds how long the current flow run may schedule new
+// subtasks. The deadline is checked at subtask boundaries rather than attached
+// to the context so the reporter can still run after it passes.
+func withFlowWallClock(ctx context.Context, budget time.Duration) context.Context {
+	if budget <= 0 {
+		return ctx
+	}
+
+	return context.WithValue(ctx, flowWallClockDeadlineKey{}, time.Now().Add(budget))
+}
+
+func flowWallClockExhausted(ctx context.Context) bool {
+	deadline, ok := ctx.Value(flowWallClockDeadlineKey{}).(time.Time)
+
+	return ok && !time.Now().Before(deadline)
+}
+
 type FlowUpdater interface {
 	SetStatus(ctx context.Context, status database.FlowStatus) error
 }
@@ -354,6 +382,10 @@ func (tw *taskWorker) Run(ctx context.Context) error {
 	ctx = tools.PutAgentContext(ctx, database.MsgchainTypePrimaryAgent)
 
 	for len(tw.stc.ListSubtasks(ctx)) < providers.TasksNumberLimit+3 {
+		if tw.stopSchedulingForFlowBudget(ctx) {
+			break
+		}
+
 		st, err := tw.stc.PopSubtask(ctx, tw)
 		if err != nil {
 			tw.handleInterrupting(err)
@@ -375,6 +407,10 @@ func (tw *taskWorker) Run(ctx context.Context) error {
 			return nil
 		} // otherwise subtask is done
 
+		if tw.stopSchedulingForFlowBudget(ctx) {
+			break
+		}
+
 		if err := tw.stc.RefineSubtasks(ctx); err != nil {
 			if errors.Is(err, context.Canceled) {
 				ctx = context.Background()
@@ -385,6 +421,19 @@ func (tw *taskWorker) Run(ctx context.Context) error {
 	}
 
 	return tw.writeResult(ctx)
+}
+
+func (tw *taskWorker) stopSchedulingForFlowBudget(ctx context.Context) bool {
+	if !flowWallClockExhausted(ctx) {
+		return false
+	}
+
+	logrus.WithContext(ctx).WithFields(logrus.Fields{
+		"task_id": tw.taskCtx.TaskID,
+		"flow_id": tw.taskCtx.FlowID,
+	}).Warn("flow wall-clock budget exhausted; stopping new subtasks and reporting what was collected")
+
+	return true
 }
 
 // writeResult asks the reporter for the task's write-up and publishes it: the

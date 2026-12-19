@@ -13,7 +13,7 @@ import (
 // maxCrawlPageContent caps how much of one page reaches the model. A crawl that
 // returned full bodies would fill the context with one site, and the crawler has no
 // second reader: this cap is the ceiling, so the marker below says so.
-const maxCrawlPageContent = 6000
+const maxCrawlPageContent = 16000
 
 const crawlUserAgent = "CrawlAGI/1.0 (budgeted collection; operator-configured)"
 
@@ -167,5 +167,8 @@ func truncateContent(content string) string {
 		return content
 	}
 
-	return content[:maxCrawlPageContent] + "\n\n[truncated at 6000 bytes: work from this text and the title; re-crawling the same URL returns the same truncation]"
+	return content[:maxCrawlPageContent] + fmt.Sprintf(
+		"\n\n[truncated at %d bytes: work from this text and the title; re-crawling the same URL returns the same truncation]",
+		maxCrawlPageContent,
+	)
 }

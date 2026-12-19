@@ -1962,14 +1962,36 @@ func TestArgs_DatasetResult_ValidatesTheCuratedDataset(t *testing.T) {
 			mutate: func(*DatasetResult) {},
 		},
 		{
-			name:   "empty items are accepted",
-			mutate: func(d *DatasetResult) { d.Items = nil },
+			name:    "empty items are refused",
+			mutate:  func(d *DatasetResult) { d.Items = nil },
+			wantErr: true,
+			want:    []string{"items must not be empty", "accepted records"},
 		},
 		{
 			name:    "a missing message is refused",
 			mutate:  func(d *DatasetResult) { d.Message = "   " },
 			wantErr: true,
 			want:    []string{"message"},
+		},
+		{
+			name:    "a missing stats total is refused",
+			mutate:  func(d *DatasetResult) { d.Stats = nil },
+			wantErr: true,
+			want:    []string{"stats.total", "required", "1"},
+		},
+		{
+			name:    "a stats total that differs from the item count is refused",
+			mutate:  func(d *DatasetResult) { d.Stats = map[string]any{"total": 2} },
+			wantErr: true,
+			want:    []string{"stats.total", "2", "1"},
+		},
+		{
+			name: "a metadata-only item is refused",
+			mutate: func(d *DatasetResult) {
+				d.Items = []map[string]any{{"record_type": "metadata", "source_url": "https://a.example/products"}}
+			},
+			wantErr: true,
+			want:    []string{"items[0]", "metadata", "data field"},
 		},
 		{
 			name:    "a non-object item is refused",
@@ -2078,5 +2100,164 @@ func TestArgs_CollectResult_RecordsWaiveTheKeywordFields(t *testing.T) {
 	withoutRecords.Records = nil
 	if err := withoutRecords.Validate(); err == nil || !strings.Contains(err.Error(), "keywords is required") {
 		t.Errorf("Validate() = %v, want the old keywords refusal when no records are sent", err)
+	}
+}
+
+// One response must name every defect in a collect_result so the crawler does
+// not burn a turn per error; the order is the field order of the payload.
+func TestArgs_CollectResult_ReportsEveryDefectAtOnce(t *testing.T) {
+	t.Parallel()
+
+	cr := CollectResult{
+		PagesCollected: 1,
+		Records: []map[string]any{
+			{
+				"name":        "Widget",
+				"source_url":  "https://a.example/products",
+				"description": strings.Repeat("x", maxCollectRecordFieldChars+1),
+				"page_url":    "javascript:void(0);",
+			},
+			{"name": "Gadget"},
+		},
+	}
+
+	err := cr.Validate()
+	if err == nil {
+		t.Fatal("a payload with several defects was accepted")
+	}
+
+	wants := []string{
+		"result is required",
+		"message is required",
+		"summary is required",
+		"url is required",
+		"records[0]",
+		"4000",
+		"absolute http or https URL",
+		"records[1]",
+		"missing source_url",
+	}
+	last := -1
+	for _, want := range wants {
+		index := strings.Index(err.Error(), want)
+		if index < 0 {
+			t.Errorf("refusal does not name %q:\n%s", want, err)
+			continue
+		}
+		if index < last {
+			t.Errorf("refusal reports %q out of order:\n%s", want, err)
+		}
+		last = index
+	}
+}
+
+func TestArgs_CollectResult_AcceptsSourceURLAliases(t *testing.T) {
+	t.Parallel()
+
+	for _, alias := range []string{"url", "page_url", "from_url"} {
+		t.Run(alias, func(t *testing.T) {
+			t.Parallel()
+
+			record := map[string]any{"name": "Widget", alias: "https://a.example/products"}
+			cr := CollectResult{
+				Result:         "The product listing was collected.",
+				Message:        "Products read.",
+				Summary:        "One listing page was read.",
+				URL:            "https://a.example/products",
+				PagesCollected: 1,
+				Records:        []map[string]any{record},
+			}
+			if err := cr.Validate(); err != nil {
+				t.Fatalf("a record using the %s alias was refused: %v", alias, err)
+			}
+			if got := record["source_url"]; got != "https://a.example/products" {
+				t.Errorf("record source_url = %v, want the canonical field recorded from %s", got, alias)
+			}
+			if _, ok := record[alias]; ok {
+				t.Errorf("alias %s survived canonicalisation", alias)
+			}
+		})
+	}
+
+	canonicalWins := map[string]any{
+		"name":       "Widget",
+		"source_url": "https://a.example/canonical",
+		"url":        "https://a.example/alias",
+	}
+	cr := CollectResult{
+		Result:         "The product listing was collected.",
+		Message:        "Products read.",
+		Summary:        "One listing page was read.",
+		URL:            "https://a.example/canonical",
+		PagesCollected: 1,
+		Records:        []map[string]any{canonicalWins},
+	}
+	if err := cr.Validate(); err != nil {
+		t.Fatalf("a record carrying both source_url and url was refused: %v", err)
+	}
+	if got := canonicalWins["source_url"]; got != "https://a.example/canonical" {
+		t.Errorf("source_url = %v, want the canonical value to win over the alias", got)
+	}
+}
+
+func TestArgs_CrawlAction_RejectsInvalidRE2BeforeTheCrawl(t *testing.T) {
+	t.Parallel()
+
+	valid := CrawlAction{AllowPaths: []string{`^/news/`, `^/docs/`}, DenyPaths: []string{`^/logout`}}
+	if err := valid.Validate(); err != nil {
+		t.Fatalf("valid RE2 patterns were refused: %v", err)
+	}
+
+	invalid := CrawlAction{
+		AllowPaths: []string{`^/(?!en-us)`},
+		DenyPaths:  []string{`(`},
+	}
+	err := invalid.Validate()
+	if err == nil {
+		t.Fatal("lookahead and an unbalanced group were accepted")
+	}
+	for _, want := range []string{"allow_paths[0]", "deny_paths[0]", "RE2", "lookahead"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("refusal %q does not name %q", err, want)
+		}
+	}
+
+	var decoded CrawlAction
+	unmarshalErr := json.Unmarshal([]byte(`{"seed_urls":["https://a.example"],"allow_paths":["^/(?!en-us)"]}`), &decoded)
+	if unmarshalErr == nil || !strings.Contains(unmarshalErr.Error(), "allow_paths[0]") {
+		t.Errorf("UnmarshalJSON accepted a lookahead pattern: %v", unmarshalErr)
+	}
+}
+
+func TestArgs_SubtaskList_RejectsAMissingSubtasksArray(t *testing.T) {
+	t.Parallel()
+
+	var missing SubtaskList
+	if err := json.Unmarshal([]byte(`{"message":"one step"}`), &missing); err != nil {
+		t.Fatalf("decoding a payload without subtasks failed before validation: %v", err)
+	}
+	err := missing.Validate()
+	if err == nil {
+		t.Fatal("a payload without the subtasks array was accepted")
+	}
+	for _, want := range []string{"subtasks array is missing", "subtask_list", "title", "description"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("refusal %q does not name %q", err, want)
+		}
+	}
+
+	empty := SubtaskList{Subtasks: SubtaskInfos{}}
+	if err := empty.Validate(); err != nil {
+		t.Errorf("an explicit empty plan was refused: %v", err)
+	}
+
+	valid := SubtaskList{Subtasks: SubtaskInfos{{Title: "read", Description: "read the page"}}}
+	if err := valid.Validate(); err != nil {
+		t.Errorf("a valid subtask list was refused: %v", err)
+	}
+
+	noDescription := SubtaskList{Subtasks: SubtaskInfos{{Title: "read"}}}
+	if err := noDescription.Validate(); err == nil || !strings.Contains(err.Error(), "subtasks[0]") || !strings.Contains(err.Error(), "description") {
+		t.Errorf("Validate() = %v, want a refusal naming subtasks[0] description", err)
 	}
 }

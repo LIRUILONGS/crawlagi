@@ -882,10 +882,13 @@ Several mechanisms ensure efficient execution:
 - **Reflector Iterations** - Maximum 3 corrections per agent chain
 - **Tool Call Retries** - Maximum 3 attempts for failed executions
 - **Repeating Detection** - Blocks repeated tool calls after 3 attempts
+- **Identical Tool-Call Loop Detection** - In the per-subtask executor, the same tool called with the same canonical arguments more than 5 times in a row is refused before execution with `loop detected: <tool> called 5 times with the same arguments; change approach or use another tool`. The operator-facing `message` field is ignored when comparing arguments, and a different call resets the counter.
 - **Search Action Economy** - Searcher limited to 3-5 actions per query
 
 **Timeout Configuration**:
 - **Terminal Operations** - Configurable via `TERMINAL_TOOL_TIMEOUT` (default: 1200s); hard limit 3h/10800s; 0 or negative values clamped to hard limit
+- **Subtask Wall Clock** - Configurable via `SUBTASK_WALL_CLOCK` (default: 45m; `0` disables; invalid or negative values fall back to the default). Each `PerformAgentChain` runs under this deadline. On expiry the chain is closed on a detached context and the subtask is marked `Failed` with the result `subtask stopped after <d> wall clock; partial results kept`; the task stays open, continues with its next subtask, and still runs the reporter and dataset curator over the accepted records.
+- **Flow Wall Clock** - Configurable via `FLOW_WALL_CLOCK` (default: 4h; `0` disables; invalid or negative values fall back to the default). The task checks it before scheduling each subtask and before asking the refiner for more work. Once it expires no new subtask is scheduled; the current task still writes its report and the flow finishes with the data collected so far. The budget starts with each task run, so time spent waiting for operator input does not count.
 - **LLM API Calls** - 3 retries with 5-second delays between attempts  
 - **Vector Search** - Threshold 0.2, max 3 results per query
 - **Tool Result Summarization** - Triggered at 16KB result size
@@ -894,6 +897,7 @@ Several mechanisms ensure efficient execution:
 - **Flow Management Operations** - 15 second timeout for `stop_flow` and `submit_flow_input` handlers
 
 **Container Resource Management**:
+- **Generator Scope** - The generator derives its task count and page budget from the operator's goal text rather than a fixed default: "the latest 2 articles" is 2 requested items and no 20-page or 14-day sweep, "at least 3 store prices" is 3 stores. Extra stores and queries are not added; a blocked seed may be substituted at most once. Each task description states the operator's requested counts and requires the executor to submit its records before its page share runs out.
 - **Port Allocation** - 2 ports per Flow starting from base 28000
 - **Volume Management** - Per-flow data directories with cleanup
 - **File Sync** - Incremental sync of `uploads/` and `resources/` into `/work/uploads` and `/work/resources`

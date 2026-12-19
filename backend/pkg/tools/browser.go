@@ -18,6 +18,8 @@ import (
 	"sync"
 	"time"
 
+	"crawlagi/pkg/crawl"
+	"crawlagi/pkg/flowfiles"
 	obs "crawlagi/pkg/observability"
 	"crawlagi/pkg/observability/langfuse"
 
@@ -90,6 +92,11 @@ type browser struct {
 	scPrvURL  string
 	scPubURL  string
 	scp       ScreenshotProvider
+	robots    robotsGate
+}
+
+type robotsGate interface {
+	Decide(ctx context.Context, rawURL string) (crawl.Decision, error)
 }
 
 func NewBrowserTool(
@@ -105,7 +112,60 @@ func NewBrowserTool(
 		scPrvURL:  scPrvURL,
 		scPubURL:  scPubURL,
 		scp:       scp,
+		robots:    crawl.NewRobotsCache(crawlUserAgent),
 	}
+}
+
+func (b *browser) robotsVerdict(ctx context.Context, targetURL string) (refusal, warning string) {
+	gate := b.robots
+	if gate == nil {
+		gate = crawl.NewRobotsCache(crawlUserAgent)
+	}
+
+	decision, err := gate.Decide(ctx, targetURL)
+	if err != nil {
+		// A URL robots cannot parse is left for the normal URL path to report.
+		return "", ""
+	}
+
+	host := decision.Host
+	if host == "" {
+		host = targetURL
+	}
+	switch {
+	case decision.Unavailable:
+		reason := decision.Reason
+		if reason == "" {
+			reason = "request failed"
+		}
+		return "", fmt.Sprintf(
+			"[WARNING: robots.txt for host %q could not be read (%s); fetching %s without a robots check]",
+			host, reason, targetURL,
+		)
+	case decision.Oversized:
+		return "", fmt.Sprintf(
+			"[WARNING: robots.txt for host %q exceeded the read cap; fetching %s without a robots check]",
+			host, targetURL,
+		)
+	case !decision.Allowed:
+		rule := decision.Rule
+		if rule == "" {
+			rule = "Disallow: /"
+		}
+		return fmt.Sprintf(
+			"browser refused: robots.txt for host %q disallows %s for user agent %q (rule %q); do not bypass this refusal through another tool, choose a permitted page or report the gap",
+			host, targetURL, decision.UserAgent, rule,
+		), ""
+	}
+
+	return "", ""
+}
+
+func withRobotsWarning(content, warning string) string {
+	if warning == "" {
+		return content
+	}
+	return warning + "\n\n" + content
 }
 
 func (b *browser) wrapCommandResult(ctx context.Context, name, result, url, screen string, err error) (string, error) {
@@ -185,14 +245,14 @@ func (b *browser) Handle(ctx context.Context, name string, args json.RawMessage)
 
 	switch action.Action {
 	case Markdown:
-		result, screen, err := b.ContentMD(ctx, action.Url)
-		return b.wrapCommandResult(ctx, name, result, action.Url, screen, err)
+		result, screen, warning, err := b.contentMD(ctx, action.Url)
+		return b.wrapCommandResult(ctx, name, withRobotsWarning(result, warning), action.Url, screen, err)
 	case HTML:
-		result, screen, err := b.ContentHTML(ctx, action.Url)
-		return b.wrapCommandResult(ctx, name, result, action.Url, screen, err)
+		result, screen, warning, err := b.contentHTML(ctx, action.Url)
+		return b.wrapCommandResult(ctx, name, withRobotsWarning(result, warning), action.Url, screen, err)
 	case Links:
-		result, screen, err := b.Links(ctx, action.Url)
-		return b.wrapCommandResult(ctx, name, result, action.Url, screen, err)
+		result, screen, warning, err := b.links(ctx, action.Url)
+		return b.wrapCommandResult(ctx, name, withRobotsWarning(result, warning), action.Url, screen, err)
 	default:
 		logger.Error("unknown browser action")
 		return "", fmt.Errorf("unknown browser action: %s", action.Action)
@@ -200,6 +260,11 @@ func (b *browser) Handle(ctx context.Context, name string, args json.RawMessage)
 }
 
 func (b *browser) ContentMD(ctx context.Context, url string) (string, string, error) {
+	content, screenshotName, _, err := b.contentMD(ctx, url)
+	return content, screenshotName, err
+}
+
+func (b *browser) contentMD(ctx context.Context, url string) (content, screenshotName, warning string, err error) {
 	logger := logrus.WithContext(ctx).WithFields(enrichLogrusFields(b.flowID, b.taskID, b.subtaskID, logrus.Fields{
 		"tool":   "browser",
 		"action": "markdown",
@@ -207,9 +272,13 @@ func (b *browser) ContentMD(ctx context.Context, url string) (string, string, er
 	}))
 	logger.Debug("trying to get markdown content")
 
+	refusal, warning := b.robotsVerdict(ctx, url)
+	if refusal != "" {
+		return "", "", "", errors.New(refusal)
+	}
+
 	var (
 		wg                        sync.WaitGroup
-		content, screenshotName   string
 		errContent, errScreenshot error
 	)
 	wg.Add(2)
@@ -227,17 +296,22 @@ func (b *browser) ContentMD(ctx context.Context, url string) (string, string, er
 	wg.Wait()
 
 	if errContent != nil {
-		return "", "", errContent
+		return "", "", "", errContent
 	}
 	if errScreenshot != nil {
 		logger.WithError(errScreenshot).Warn("failed to capture screenshot, continuing without it")
 		screenshotName = ""
 	}
 
-	return content, screenshotName, nil
+	return content, screenshotName, warning, nil
 }
 
 func (b *browser) ContentHTML(ctx context.Context, url string) (string, string, error) {
+	content, screenshotName, _, err := b.contentHTML(ctx, url)
+	return content, screenshotName, err
+}
+
+func (b *browser) contentHTML(ctx context.Context, url string) (content, screenshotName, warning string, err error) {
 	logger := logrus.WithContext(ctx).WithFields(enrichLogrusFields(b.flowID, b.taskID, b.subtaskID, logrus.Fields{
 		"tool":   "browser",
 		"action": "html",
@@ -245,9 +319,13 @@ func (b *browser) ContentHTML(ctx context.Context, url string) (string, string, 
 	}))
 	logger.Debug("trying to get HTML content")
 
+	refusal, warning := b.robotsVerdict(ctx, url)
+	if refusal != "" {
+		return "", "", "", errors.New(refusal)
+	}
+
 	var (
 		wg                        sync.WaitGroup
-		content, screenshotName   string
 		errContent, errScreenshot error
 	)
 	wg.Add(2)
@@ -265,17 +343,22 @@ func (b *browser) ContentHTML(ctx context.Context, url string) (string, string, 
 	wg.Wait()
 
 	if errContent != nil {
-		return "", "", errContent
+		return "", "", "", errContent
 	}
 	if errScreenshot != nil {
 		logger.WithError(errScreenshot).Warn("failed to capture screenshot, continuing without it")
 		screenshotName = ""
 	}
 
-	return content, screenshotName, nil
+	return content, screenshotName, warning, nil
 }
 
 func (b *browser) Links(ctx context.Context, url string) (string, string, error) {
+	links, screenshotName, _, err := b.links(ctx, url)
+	return links, screenshotName, err
+}
+
+func (b *browser) links(ctx context.Context, url string) (links, screenshotName, warning string, err error) {
 	logger := logrus.WithContext(ctx).WithFields(enrichLogrusFields(b.flowID, b.taskID, b.subtaskID, logrus.Fields{
 		"tool":   "browser",
 		"action": "links",
@@ -283,9 +366,13 @@ func (b *browser) Links(ctx context.Context, url string) (string, string, error)
 	}))
 	logger.Debug("trying to get links")
 
+	refusal, warning := b.robotsVerdict(ctx, url)
+	if refusal != "" {
+		return "", "", "", errors.New(refusal)
+	}
+
 	var (
 		wg                      sync.WaitGroup
-		links, screenshotName   string
 		errLinks, errScreenshot error
 	)
 	wg.Add(2)
@@ -303,14 +390,14 @@ func (b *browser) Links(ctx context.Context, url string) (string, string, error)
 	wg.Wait()
 
 	if errLinks != nil {
-		return "", "", errLinks
+		return "", "", "", errLinks
 	}
 	if errScreenshot != nil {
 		logger.WithError(errScreenshot).Warn("failed to capture screenshot, continuing without it")
 		screenshotName = ""
 	}
 
-	return links, screenshotName, nil
+	return links, screenshotName, warning, nil
 }
 
 func (b *browser) resolveUrl(targetURL string) (*url.URL, error) {
@@ -374,23 +461,78 @@ func (b *browser) resolveUrl(targetURL string) (*url.URL, error) {
 }
 
 func (b *browser) saveScreenshotData(screenshot []byte) (string, error) {
-	flowDirName := fmt.Sprintf("flow-%d", b.flowID)
-	screenshotDir := filepath.Join(b.dataDir, "screenshots", flowDirName)
-
-	err := os.MkdirAll(screenshotDir, os.ModePerm)
-	if err != nil {
-		return "", fmt.Errorf("failed to prepare screenshot directory: %w", err)
-	}
-
 	screenshotName := fmt.Sprintf("screenshot-%d.png", time.Now().Unix())
-	path := filepath.Join(screenshotDir, screenshotName)
-
-	err = os.WriteFile(path, screenshot, 0644)
-	if err != nil {
-		return "", fmt.Errorf("screenshot write operation failed: %w", err)
+	if err := b.writeScreenshot(screenshotName, screenshot); err != nil {
+		return "", err
 	}
 
 	return screenshotName, nil
+}
+
+func (b *browser) writeScreenshot(name string, screenshot []byte) error {
+	if !flowfiles.ValidScreenshotName(name) {
+		return fmt.Errorf("invalid screenshot name %q", name)
+	}
+	screenshotDir := flowfiles.FlowScreenshotDir(b.dataDir, uint64(b.flowID))
+	if err := os.MkdirAll(screenshotDir, os.ModePerm); err != nil {
+		return fmt.Errorf("failed to prepare screenshot directory: %w", err)
+	}
+
+	path := filepath.Join(screenshotDir, name)
+	if err := os.WriteFile(path, screenshot, 0644); err != nil {
+		return fmt.Errorf("screenshot write operation failed: %w", err)
+	}
+	if err := verifyScreenshotFile(path, screenshot); err != nil {
+		return fmt.Errorf("screenshot is not readable at the advertised path: %w", err)
+	}
+
+	return nil
+}
+
+func verifyScreenshotFile(path string, want []byte) error {
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	stored, err := io.ReadAll(file)
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(stored, want) {
+		return fmt.Errorf("stored %d bytes, want the %d rendered bytes", len(stored), len(want))
+	}
+
+	return nil
+}
+
+// ensureStoredScreenshot keeps a row that predates the move reachable: a file
+// still in the legacy directory is copied into the work directory under the
+// same name. A row with no usable file returns false so the caller re-renders.
+func (b *browser) ensureStoredScreenshot(name string) (bool, error) {
+	if !flowfiles.ValidScreenshotName(name) {
+		return false, nil
+	}
+	if _, ok := flowfiles.ResolveScreenshotFile(b.dataDir, uint64(b.flowID), name); !ok {
+		return false, nil
+	}
+
+	newPath := filepath.Join(flowfiles.FlowScreenshotDir(b.dataDir, uint64(b.flowID)), name)
+	if info, err := os.Stat(newPath); err == nil && info.Mode().IsRegular() {
+		return true, nil
+	}
+
+	legacyPath := filepath.Join(flowfiles.LegacyFlowScreenshotDir(b.dataDir, uint64(b.flowID)), name)
+	data, err := os.ReadFile(legacyPath)
+	if err != nil {
+		return false, nil
+	}
+	if err := b.writeScreenshot(name, data); err != nil {
+		return false, err
+	}
+
+	return true, nil
 }
 
 func (b *browser) getMD(ctx context.Context, targetURL string) (string, error) {
@@ -559,10 +701,10 @@ func flowScreenshotPath(flowID int64, name string) string {
 	return filepath.ToSlash(filepath.Join("screenshots", fmt.Sprintf("flow-%d", flowID), name))
 }
 
-func (b *browser) getScreenshot(ctx context.Context, targetURL string) (string, error) {
+func (b *browser) renderScreenshot(ctx context.Context, targetURL string) ([]byte, error) {
 	scraperURL, err := b.resolveUrl(targetURL)
 	if err != nil {
-		return "", fmt.Errorf("failed to resolve url: %w", err)
+		return nil, fmt.Errorf("failed to resolve url: %w", err)
 	}
 
 	query := scraperURL.Query()
@@ -573,51 +715,96 @@ func (b *browser) getScreenshot(ctx context.Context, targetURL string) (string, 
 
 	content, err := b.callScraper(ctx, scraperURL.String())
 	if err != nil {
-		return "", fmt.Errorf("failed to fetch screenshot by url '%s': %w", targetURL, err)
+		return nil, fmt.Errorf("failed to fetch screenshot by url '%s': %w", targetURL, err)
 	}
 	if len(content) < minImgContentSize {
-		return "", fmt.Errorf("image size is less than minimum: %d bytes", minImgContentSize)
+		return nil, fmt.Errorf("image size is less than minimum: %d bytes", minImgContentSize)
 	}
 
 	blank, err := screenshotIsBlank(content)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if blank {
-		return "", errors.New("screenshot rejected: the rendered page is blank")
+		return nil, errors.New("screenshot rejected: the rendered page is blank")
+	}
+
+	return content, nil
+}
+
+func (b *browser) getScreenshot(ctx context.Context, targetURL string) (string, error) {
+	content, err := b.renderScreenshot(ctx, targetURL)
+	if err != nil {
+		return "", err
 	}
 
 	return b.saveScreenshotData(content)
 }
 
 // CaptureScreenshot renders target once, stores the PNG under the flow's
-// screenshot directory and records the row, returning the workspace-relative
-// path of the saved file. It is the browser tool's screenshot path without the
-// tool interface, so the crawl engine can call it per kept page.
+// sandbox-visible screenshot directory and records the row, returning the
+// workspace-relative path of the saved file. It is the browser tool's
+// screenshot path without the tool interface, so the crawl engine can call it
+// per kept page.
 func (b *browser) CaptureScreenshot(ctx context.Context, target string) (string, error) {
 	if b.scp == nil {
 		return "", errors.New("no screenshot store configured")
 	}
 
-	if name, found, err := b.scp.GetScreenshotByURL(ctx, b.flowID, target); err != nil {
+	refusal, warning := b.robotsVerdict(ctx, target)
+	if refusal != "" {
+		return "", errors.New(refusal)
+	}
+	if warning != "" {
+		logrus.WithContext(ctx).WithFields(enrichLogrusFields(b.flowID, b.taskID, b.subtaskID, logrus.Fields{
+			"tool": "screenshot",
+			"url":  target,
+		})).Warn(warning)
+	}
+
+	existingName, found, err := b.scp.GetScreenshotByURL(ctx, b.flowID, target)
+	if err != nil {
 		return "", fmt.Errorf("failed to look up an existing screenshot: %w", err)
-	} else if found {
-		return flowScreenshotPath(b.flowID, name), nil
+	}
+
+	reuseName := ""
+	if found {
+		if !flowfiles.ValidScreenshotName(existingName) {
+			found = false
+		} else if reachable, err := b.ensureStoredScreenshot(existingName); err != nil {
+			return "", err
+		} else if reachable {
+			return flowScreenshotPath(b.flowID, existingName), nil
+		} else {
+			reuseName = existingName
+		}
 	}
 
 	if marker, missing := b.pageMissingReason(ctx, target); missing {
 		return "", fmt.Errorf("refusing to capture %s: page is not found (%s)", target, marker)
 	}
 
-	name, err := b.getScreenshot(ctx, target)
+	content, err := b.renderScreenshot(ctx, target)
 	if err != nil {
 		return "", err
 	}
-	if _, err := b.scp.PutScreenshot(ctx, name, target, b.taskID, b.subtaskID); err != nil {
-		return "", fmt.Errorf("failed to record the screenshot: %w", err)
+
+	if reuseName == "" {
+		reuseName = fmt.Sprintf("screenshot-%d.png", time.Now().Unix())
+	}
+	if err := b.writeScreenshot(reuseName, content); err != nil {
+		return "", err
+	}
+	if !found {
+		if _, err := b.scp.PutScreenshot(ctx, reuseName, target, b.taskID, b.subtaskID); err != nil {
+			return "", fmt.Errorf("failed to record the screenshot: %w", err)
+		}
+	}
+	if _, ok := flowfiles.ResolveScreenshotFile(b.dataDir, uint64(b.flowID), reuseName); !ok {
+		return "", fmt.Errorf("screenshot %q is not readable at the advertised path", reuseName)
 	}
 
-	return flowScreenshotPath(b.flowID, name), nil
+	return flowScreenshotPath(b.flowID, reuseName), nil
 }
 
 func (b *browser) callScraper(ctx context.Context, rawURL string) ([]byte, error) {

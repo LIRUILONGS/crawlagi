@@ -8,14 +8,16 @@ package database
 import (
 	"context"
 	"database/sql"
+
+	"github.com/lib/pq"
 )
 
 const createContainer = `-- name: CreateContainer :one
 INSERT INTO containers (
-  type, name, image, status, flow_id, local_id, local_dir
+  type, name, image, status, flow_id, local_id, local_dir, host_ports
 )
 VALUES (
-  $1, $2, $3, $4, $5, $6, $7
+  $1, $2, $3, $4, $5, $6, $7, $8
 )
 ON CONFLICT ON CONSTRAINT containers_local_id_unique
 DO UPDATE SET
@@ -24,18 +26,20 @@ DO UPDATE SET
   image = EXCLUDED.image,
   status = EXCLUDED.status,
   flow_id = EXCLUDED.flow_id,
-  local_dir = EXCLUDED.local_dir
-RETURNING id, type, name, image, status, local_id, local_dir, flow_id, created_at, updated_at
+  local_dir = EXCLUDED.local_dir,
+  host_ports = EXCLUDED.host_ports
+RETURNING id, type, name, image, status, local_id, local_dir, flow_id, created_at, updated_at, host_ports
 `
 
 type CreateContainerParams struct {
-	Type     ContainerType   `json:"type"`
-	Name     string          `json:"name"`
-	Image    string          `json:"image"`
-	Status   ContainerStatus `json:"status"`
-	FlowID   int64           `json:"flow_id"`
-	LocalID  sql.NullString  `json:"local_id"`
-	LocalDir sql.NullString  `json:"local_dir"`
+	Type      ContainerType   `json:"type"`
+	Name      string          `json:"name"`
+	Image     string          `json:"image"`
+	Status    ContainerStatus `json:"status"`
+	FlowID    int64           `json:"flow_id"`
+	LocalID   sql.NullString  `json:"local_id"`
+	LocalDir  sql.NullString  `json:"local_dir"`
+	HostPorts []int32         `json:"host_ports"`
 }
 
 func (q *Queries) CreateContainer(ctx context.Context, arg CreateContainerParams) (Container, error) {
@@ -47,6 +51,7 @@ func (q *Queries) CreateContainer(ctx context.Context, arg CreateContainerParams
 		arg.FlowID,
 		arg.LocalID,
 		arg.LocalDir,
+		pq.Array(arg.HostPorts),
 	)
 	var i Container
 	err := row.Scan(
@@ -60,13 +65,14 @@ func (q *Queries) CreateContainer(ctx context.Context, arg CreateContainerParams
 		&i.FlowID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		pq.Array(&i.HostPorts),
 	)
 	return i, err
 }
 
 const getContainers = `-- name: GetContainers :many
 SELECT
-  c.id, c.type, c.name, c.image, c.status, c.local_id, c.local_dir, c.flow_id, c.created_at, c.updated_at
+  c.id, c.type, c.name, c.image, c.status, c.local_id, c.local_dir, c.flow_id, c.created_at, c.updated_at, c.host_ports
 FROM containers c
 INNER JOIN flows f ON c.flow_id = f.id
 WHERE f.deleted_at IS NULL
@@ -93,6 +99,7 @@ func (q *Queries) GetContainers(ctx context.Context) ([]Container, error) {
 			&i.FlowID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			pq.Array(&i.HostPorts),
 		); err != nil {
 			return nil, err
 		}
@@ -109,7 +116,7 @@ func (q *Queries) GetContainers(ctx context.Context) ([]Container, error) {
 
 const getFlowContainers = `-- name: GetFlowContainers :many
 SELECT
-  c.id, c.type, c.name, c.image, c.status, c.local_id, c.local_dir, c.flow_id, c.created_at, c.updated_at
+  c.id, c.type, c.name, c.image, c.status, c.local_id, c.local_dir, c.flow_id, c.created_at, c.updated_at, c.host_ports
 FROM containers c
 INNER JOIN flows f ON c.flow_id = f.id
 WHERE c.flow_id = $1 AND f.deleted_at IS NULL
@@ -136,6 +143,7 @@ func (q *Queries) GetFlowContainers(ctx context.Context, flowID int64) ([]Contai
 			&i.FlowID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			pq.Array(&i.HostPorts),
 		); err != nil {
 			return nil, err
 		}
@@ -152,7 +160,7 @@ func (q *Queries) GetFlowContainers(ctx context.Context, flowID int64) ([]Contai
 
 const getFlowPrimaryContainer = `-- name: GetFlowPrimaryContainer :one
 SELECT
-  c.id, c.type, c.name, c.image, c.status, c.local_id, c.local_dir, c.flow_id, c.created_at, c.updated_at
+  c.id, c.type, c.name, c.image, c.status, c.local_id, c.local_dir, c.flow_id, c.created_at, c.updated_at, c.host_ports
 FROM containers c
 INNER JOIN flows f ON c.flow_id = f.id
 WHERE c.flow_id = $1 AND c.type = 'primary' AND f.deleted_at IS NULL
@@ -174,13 +182,14 @@ func (q *Queries) GetFlowPrimaryContainer(ctx context.Context, flowID int64) (Co
 		&i.FlowID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		pq.Array(&i.HostPorts),
 	)
 	return i, err
 }
 
 const getRunningContainers = `-- name: GetRunningContainers :many
 SELECT
-  c.id, c.type, c.name, c.image, c.status, c.local_id, c.local_dir, c.flow_id, c.created_at, c.updated_at
+  c.id, c.type, c.name, c.image, c.status, c.local_id, c.local_dir, c.flow_id, c.created_at, c.updated_at, c.host_ports
 FROM containers c
 INNER JOIN flows f ON c.flow_id = f.id
 WHERE c.status = 'running' AND f.deleted_at IS NULL
@@ -207,6 +216,7 @@ func (q *Queries) GetRunningContainers(ctx context.Context) ([]Container, error)
 			&i.FlowID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			pq.Array(&i.HostPorts),
 		); err != nil {
 			return nil, err
 		}
@@ -223,7 +233,7 @@ func (q *Queries) GetRunningContainers(ctx context.Context) ([]Container, error)
 
 const getUserContainers = `-- name: GetUserContainers :many
 SELECT
-  c.id, c.type, c.name, c.image, c.status, c.local_id, c.local_dir, c.flow_id, c.created_at, c.updated_at
+  c.id, c.type, c.name, c.image, c.status, c.local_id, c.local_dir, c.flow_id, c.created_at, c.updated_at, c.host_ports
 FROM containers c
 INNER JOIN flows f ON c.flow_id = f.id
 INNER JOIN users u ON f.user_id = u.id
@@ -251,6 +261,7 @@ func (q *Queries) GetUserContainers(ctx context.Context, userID int64) ([]Contai
 			&i.FlowID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			pq.Array(&i.HostPorts),
 		); err != nil {
 			return nil, err
 		}
@@ -267,7 +278,7 @@ func (q *Queries) GetUserContainers(ctx context.Context, userID int64) ([]Contai
 
 const getUserFlowContainers = `-- name: GetUserFlowContainers :many
 SELECT
-  c.id, c.type, c.name, c.image, c.status, c.local_id, c.local_dir, c.flow_id, c.created_at, c.updated_at
+  c.id, c.type, c.name, c.image, c.status, c.local_id, c.local_dir, c.flow_id, c.created_at, c.updated_at, c.host_ports
 FROM containers c
 INNER JOIN flows f ON c.flow_id = f.id
 INNER JOIN users u ON f.user_id = u.id
@@ -300,6 +311,7 @@ func (q *Queries) GetUserFlowContainers(ctx context.Context, arg GetUserFlowCont
 			&i.FlowID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			pq.Array(&i.HostPorts),
 		); err != nil {
 			return nil, err
 		}
@@ -318,7 +330,7 @@ const updateContainerImage = `-- name: UpdateContainerImage :one
 UPDATE containers
 SET image = $1
 WHERE id = $2
-RETURNING id, type, name, image, status, local_id, local_dir, flow_id, created_at, updated_at
+RETURNING id, type, name, image, status, local_id, local_dir, flow_id, created_at, updated_at, host_ports
 `
 
 type UpdateContainerImageParams struct {
@@ -340,6 +352,7 @@ func (q *Queries) UpdateContainerImage(ctx context.Context, arg UpdateContainerI
 		&i.FlowID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		pq.Array(&i.HostPorts),
 	)
 	return i, err
 }
@@ -348,7 +361,7 @@ const updateContainerStatus = `-- name: UpdateContainerStatus :one
 UPDATE containers
 SET status = $1
 WHERE id = $2
-RETURNING id, type, name, image, status, local_id, local_dir, flow_id, created_at, updated_at
+RETURNING id, type, name, image, status, local_id, local_dir, flow_id, created_at, updated_at, host_ports
 `
 
 type UpdateContainerStatusParams struct {
@@ -370,6 +383,7 @@ func (q *Queries) UpdateContainerStatus(ctx context.Context, arg UpdateContainer
 		&i.FlowID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		pq.Array(&i.HostPorts),
 	)
 	return i, err
 }
@@ -378,7 +392,7 @@ const updateContainerStatusLocalID = `-- name: UpdateContainerStatusLocalID :one
 UPDATE containers
 SET status = $1, local_id = $2
 WHERE id = $3
-RETURNING id, type, name, image, status, local_id, local_dir, flow_id, created_at, updated_at
+RETURNING id, type, name, image, status, local_id, local_dir, flow_id, created_at, updated_at, host_ports
 `
 
 type UpdateContainerStatusLocalIDParams struct {
@@ -401,6 +415,7 @@ func (q *Queries) UpdateContainerStatusLocalID(ctx context.Context, arg UpdateCo
 		&i.FlowID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		pq.Array(&i.HostPorts),
 	)
 	return i, err
 }

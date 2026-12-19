@@ -935,6 +935,7 @@ type Container struct {
 	FlowID    int64           `json:"flow_id"`
 	CreatedAt sql.NullTime    `json:"created_at"`
 	UpdatedAt sql.NullTime    `json:"updated_at"`
+	HostPorts []int32         `json:"host_ports"`
 }
 
 type Flow struct {

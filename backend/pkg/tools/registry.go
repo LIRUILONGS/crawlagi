@@ -197,13 +197,15 @@ var registryDefinitions = map[string]llms.FunctionDefinition{
 		Parameters:  reflector.Reflect(&TaskResult{}),
 	},
 	DatasetResultToolName: {
-		Name:        DatasetResultToolName,
-		Description: "Finish the dataset curation run with one normalized dataset: schema, rows, groups, stats and notes",
-		Parameters:  reflector.Reflect(&DatasetResult{}),
+		Name: DatasetResultToolName,
+		Description: "Finish the dataset curation run with one normalized dataset: schema, rows, groups, stats and notes. " +
+			"The curator only runs when the task has accepted records, so items must be non-empty; stats.total must equal len(items), " +
+			"stats.per_type is keyed by record_type, and an item must carry at least one data field besides source_url/record_type metadata.",
+		Parameters: reflector.Reflect(&DatasetResult{}),
 	},
 	SubtaskListToolName: {
 		Name:        SubtaskListToolName,
-		Description: "Send new generated subtask list to the user",
+		Description: "Send the generated subtask list. The payload must include a JSON array in the subtasks field; a missing or null subtasks field is refused before it can become a subtask.",
 		Parameters:  reflector.Reflect(&SubtaskList{}),
 	},
 	SubtaskPatchToolName: {
@@ -401,14 +403,20 @@ var registryDefinitions = map[string]llms.FunctionDefinition{
 		Parameters:  reflector.Reflect(&CrawlerAction{}),
 	},
 	CollectResultToolName: {
-		Name:        CollectResultToolName,
-		Description: "Finish the collection subtask: a structured payload with the pages kept, the keywords and their hot signals, and the evidence",
-		Parameters:  reflector.Reflect(&CollectResult{}),
+		Name: CollectResultToolName,
+		Description: "Finish the collection subtask: a structured payload with the pages kept, the keywords and their hot signals, and the evidence. " +
+			"Every record needs source_url (url, page_url and from_url are accepted as aliases when source_url is empty); " +
+			"each field value is capped at 4000 characters; every key ending in url must be an absolute http/https URL (or unknown/n/a/null/none); " +
+			"records are capped at 200 rows and 256 KiB serialized. Validation reports every defect in one response, not one at a time.",
+		Parameters: reflector.Reflect(&CollectResult{}),
 	},
 	CrawlToolName: {
-		Name:        CrawlToolName,
-		Description: "Walk a site inside a hard budget: breadth-first, same-host by default, robots-aware, one request at a time. Returns the pages it kept and every URL it skipped with a reason. Use it to discover what a site exposes; use browser to read one known URL.",
-		Parameters:  reflector.Reflect(&CrawlAction{}),
+		Name: CrawlToolName,
+		Description: "Walk a site inside a hard budget: breadth-first, same-host by default, robots-aware, one request at a time. " +
+			"Returns the pages it kept and every URL it skipped with a reason. " +
+			"allow_paths and deny_paths are Go RE2 regular expressions; lookahead and lookbehind are not supported, so ^/(?!en-us) is invalid. " +
+			"Use it to discover what a site exposes; use browser to read one known URL.",
+		Parameters: reflector.Reflect(&CrawlAction{}),
 	},
 	AdviceToolName: {
 		Name:        AdviceToolName,

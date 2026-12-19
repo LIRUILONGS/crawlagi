@@ -911,3 +911,32 @@ func TestCrawl_Run_ScreenshotFailureDoesNotFailTheCrawl(t *testing.T) {
 		t.Errorf("ScreenshotsFailed = %d, want 1", result.ScreenshotsFailed)
 	}
 }
+
+func TestCrawl_Run_EmptyScreenshotPathCountsAsAFailure(t *testing.T) {
+	const seed = "https://site.example"
+
+	fetcher := newFakeFetcher()
+	fetcher.links[seed] = nil
+	fetcher.markdown[seed] = "# Root"
+
+	engine := newCaptureEngine(t, fetcher, func(_ context.Context, _ string) (string, error) {
+		return "", nil
+	})
+
+	result := runCrawl(t, engine, Request{
+		SeedURLs:           []string{seed},
+		MaxDepth:           1,
+		MaxPages:           10,
+		RespectRobots:      boolPtr(false),
+		IncludeContent:     true,
+		CaptureScreenshots: true,
+	})
+
+	page := pageWith(t, result.Pages, seed, "")
+	if page.Screenshot != "" {
+		t.Errorf("Screenshot = %q, want empty for a hook that stored nothing", page.Screenshot)
+	}
+	if result.ScreenshotsFailed != 1 {
+		t.Errorf("ScreenshotsFailed = %d, want 1: an empty path is not a stored screenshot", result.ScreenshotsFailed)
+	}
+}

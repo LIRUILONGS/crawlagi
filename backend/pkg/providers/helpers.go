@@ -38,6 +38,7 @@ const (
 	extractToolCallsCount        = 10
 	toolCallsHistorySeparator    = "---------------TOOL_CALLS_HISTORY---------------"
 	ChainContinuationMessage     = "Continue from where we left off"
+	containerPortsLookupTimeout  = 2 * time.Second
 )
 
 type dummyMessage struct {
@@ -882,8 +883,24 @@ func (fp *flowProvider) subtasksToMarkdown(subtasks []tools.SubtaskInfo) string 
 	return buffer.String()
 }
 
+func (fp *flowProvider) containerPorts() []int {
+	ctx, cancel := context.WithTimeout(context.Background(), containerPortsLookupTimeout)
+	defer cancel()
+
+	if fp.db != nil {
+		if container, err := fp.db.GetFlowPrimaryContainer(ctx, fp.flowID); err == nil && len(container.HostPorts) == 2 {
+			ports := []int{int(container.HostPorts[0]), int(container.HostPorts[1])}
+			if ports[0] > 0 && ports[0] <= 65535 && ports[1] > 0 && ports[1] <= 65535 {
+				return ports
+			}
+		}
+	}
+
+	return docker.GetPrimaryContainerPorts(fp.cfg.WorkerPortsBase(), fp.flowID)
+}
+
 func (fp *flowProvider) getContainerPortsDescription() string {
-	ports := docker.GetPrimaryContainerPorts(fp.cfg.WorkerPortsBase(), fp.flowID)
+	ports := fp.containerPorts()
 	var buffer strings.Builder
 
 	buffer.WriteString("**Sandbox networking:**\n\n")

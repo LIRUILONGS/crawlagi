@@ -156,6 +156,50 @@ func TestFiles_FlowDirectoriesNestUnderTheFlowDataDir(t *testing.T) {
 	assert.Equal(t, "/data/flow-42-data/resources", FlowResourcesDir("/data", 42))
 }
 
+func TestFiles_ScreenshotPaths_ResolveFromTheWorkDirAndFallBackToTheLegacyLocation(t *testing.T) {
+	dataDir := t.TempDir()
+	workDir := filepath.Join(dataDir, "flow-7", "screenshots", "flow-7")
+	legacyDir := filepath.Join(dataDir, "screenshots", "flow-7")
+	require.NoError(t, os.MkdirAll(workDir, 0755))
+	require.NoError(t, os.MkdirAll(legacyDir, 0755))
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "new.png"), []byte("new"), 0644))
+	require.NoError(t, os.WriteFile(filepath.Join(legacyDir, "old.png"), []byte("old"), 0644))
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "shared.png"), []byte("new"), 0644))
+	require.NoError(t, os.WriteFile(filepath.Join(legacyDir, "shared.png"), []byte("old"), 0644))
+
+	assert.Equal(t, filepath.Join(dataDir, "flow-7"), FlowWorkDir(dataDir, 7))
+	assert.Equal(t, workDir, FlowScreenshotDir(dataDir, 7))
+	assert.Equal(t, legacyDir, LegacyFlowScreenshotDir(dataDir, 7))
+
+	tests := []struct {
+		name     string
+		file     string
+		wantPath string
+		wantOK   bool
+	}{
+		{name: "a file in the work directory", file: "new.png", wantPath: filepath.Join(workDir, "new.png"), wantOK: true},
+		{name: "a file only in the legacy directory", file: "old.png", wantPath: filepath.Join(legacyDir, "old.png"), wantOK: true},
+		{name: "the work directory wins when both exist", file: "shared.png", wantPath: filepath.Join(workDir, "shared.png"), wantOK: true},
+		{name: "a missing file", file: "missing.png"},
+		{name: "a path traversal", file: "../old.png"},
+		{name: "a nested path", file: "nested/old.png"},
+		{name: "an empty name", file: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := ResolveScreenshotFile(dataDir, 7, tt.file)
+			assert.Equal(t, tt.wantOK, ok)
+			assert.Equal(t, tt.wantPath, got)
+		})
+	}
+
+	assert.True(t, ValidScreenshotName("screenshot-1.png"))
+	assert.False(t, ValidScreenshotName("../screenshot-1.png"))
+	assert.False(t, ValidScreenshotName("nested/screenshot-1.png"))
+	assert.False(t, ValidScreenshotName(""))
+}
+
 func TestFiles_SanitizeFileName_KeepsOnlyASafeBaseName(t *testing.T) {
 	tests := []struct {
 		name    string

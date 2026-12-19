@@ -23,8 +23,8 @@ Arguments (`CrawlAction` in `args.go`):
 | `max_pages` | int | 100 | pages for this call; runaway ceiling 1000, nothing is rationed |
 | `allow_off_host` | bool | false | leave false to stay on the seed's registrable domain |
 | `ignore_robots` | bool | false | leave false; robots-disallowed paths are refused |
-| `allow_paths` | string[] | — | only follow paths matching one of these regexes |
-| `deny_paths` | string[] | — | never follow paths matching these regexes |
+| `allow_paths` | string[] | — | only follow paths matching one of these Go RE2 regexes; lookahead/lookbehind are invalid and are refused before the crawl starts |
+| `deny_paths` | string[] | — | never follow paths matching these Go RE2 regexes; refused before the crawl starts when invalid |
 | `delay_ms` | int | 1000 | wait between requests to the same host; floor 500 |
 | `links_only` | bool | false | true discovers URLs without fetching bodies |
 | `capture_screenshots` | bool | false | render and save one screenshot per kept page; one extra render each, ceiling 5 per call |
@@ -45,7 +45,7 @@ Response (what the handler in `backend/pkg/tools/crawl.go` emits):
     {
       "url": "https://target.example/blog/ai-chips",
       "title": "AI chip shipments double",
-      "content": "…markdown, capped at 6000 bytes per page…",
+      "content": "…markdown, capped at 16000 bytes per page…",
       "content_hash": "sha256:…",
       "depth": 1,
       "status": 200,
@@ -76,7 +76,7 @@ The engine also bounds hostile input itself: at most 2000 links are followed fro
 
 ### `browser` — one page
 
-The scraper client: `ContentMD`, `ContentHTML`, `Links`, `Screenshot` against the `scraper` service. It answers "what does *this* URL say", never "what else is on this site". It is offered to the crawler and to the other executors — the searcher, enricher and assistant among them. The crawler uses it for one known URL, a JavaScript-heavy page, or a screenshot; `crawl` is the tool for walking a site.
+The scraper client: `ContentMD`, `ContentHTML`, `Links`, `Screenshot` against the `scraper` service. It answers "what does *this* URL say", never "what else is on this site". It is offered to the crawler and to the other executors — the searcher, enricher and assistant among them. The crawler uses it for one known URL, a JavaScript-heavy page, or a screenshot; `crawl` is the tool for walking a site. `browser` checks the host's robots.txt and refuses a disallowed URL with an explicit refusal instead of fetching it.
 
 ### `web_search` — discovery
 
@@ -111,7 +111,7 @@ The reporter's exit tool. It carries `TaskResult` (`success`, `result`, `message
 
 ### `dataset_result` — the curated dataset
 
-The dataset curator's exit tool. It is offered only by `GetDatasetCuratorExecutor`, whose barrier it is. It receives the task's `collect_result.records` plus the task report and returns one normalized dataset: `message`, `summary`, `fields` (the schema), `items` (one object per entity), `groups` (counts by field value), `stats` and `notes`. `DatasetResult.Validate()` requires `message`, rejects a non-object item and any URL-shaped item field that is not an absolute http(s) URL, and caps the dataset at 200 items and 256 KiB of serialized items; an empty `items` array is valid. The payload example and the curation rules are in `docs/agents.md`.
+The dataset curator's exit tool. It is offered only by `GetDatasetCuratorExecutor`, whose barrier it is. It receives the task's finished `collect_result.records` plus the task report and returns one normalized dataset: `message`, `summary`, `fields` (the schema), `items` (one object per entity), `groups` (counts by field value), `stats` and `notes`. `DatasetResult.Validate()` requires `message`, rejects a non-object item and any URL-shaped item field that is not an absolute http(s) URL, requires `items` to be non-empty and `stats.total` to equal `len(items)`, rejects an item with only metadata keys (`record_type`, `source_url`, `out_of_scope`) and no data field, and caps the dataset at 200 items and 256 KiB of serialized items. The runtime stops the curator from running when the task has no finished records, retries the chain once after an empty-items refusal, and records a visible failure when the retry fails too. `stats.per_type` follows `record_type`. The payload example and the curation rules are in `docs/agents.md`; the reporter's computed ground truth renders per-type record counts, content-hash verification and hot-signal weights.
 
 ## Adding a tool
 

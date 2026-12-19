@@ -2,10 +2,12 @@ package tools
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 
 	"crawlagi/pkg/database"
@@ -39,17 +41,21 @@ type CoverageAggregate struct {
 	Rows        []CoverageRow
 	SkipReasons map[string]int
 	Records     RecordsAggregate
+	HotSignals  HotSignalAggregate
 }
 
 // RecordsAggregate counts the task's collect_result.records without relying on
 // the reporter: duplicate detection uses the same canonical JSON as validation.
 type RecordsAggregate struct {
-	TotalRows     int
-	DistinctRows  int
-	RecordTypes   []RecordTypeCount
-	SourceURLs    int
-	DistinctHosts int
-	Hosts         []RecordHostCount
+	TotalRows               int
+	DistinctRows            int
+	UntypedRows             int
+	RecordTypes             []RecordTypeCount
+	SourceURLs              int
+	DistinctHosts           int
+	Hosts                   []RecordHostCount
+	ContentHashesVerified   int
+	ContentHashesUnverified int
 }
 
 type RecordTypeCount struct {
@@ -62,13 +68,41 @@ type RecordHostCount struct {
 	Count int
 }
 
+// HotSignalAggregate renders the recorded heat judgements by term so the reporter
+// quotes the weights the payloads carry instead of inventing or omitting them.
+type HotSignalAggregate struct {
+	Terms          []HotSignalTerm
+	Signals        int
+	UnknownWeights int
+}
+
+type HotSignalTerm struct {
+	Term       string
+	Weight     float64
+	HasWeight  bool
+	Placements []string
+	SourceURLs []string
+}
+
 const maxRecordHosts = 10
 
 type crawlResultPayload struct {
 	Pages []struct {
 		URL           string `json:"url"`
+		Content       string `json:"content"`
+		ContentHash   string `json:"content_hash"`
 		SkippedReason string `json:"skipped_reason"`
 	} `json:"pages"`
+}
+
+type collectSignalsInput struct {
+	Keywords   []string `json:"keywords"`
+	HotSignals []struct {
+		Term      string   `json:"term"`
+		Weight    *float64 `json:"weight"`
+		Source    string   `json:"source"`
+		SourceURL string   `json:"source_url"`
+	} `json:"hot_signals"`
 }
 
 // ComputeCoverage loads the flow's tool calls and aggregates the ones that
@@ -99,7 +133,7 @@ func AggregateCoverage(calls []database.Toolcall, taskID int64) *CoverageAggrega
 	hostReasons := map[string]map[string]int{}
 
 	for _, call := range calls {
-		if !call.TaskID.Valid || call.TaskID.Int64 != taskID {
+		if !call.TaskID.Valid || call.TaskID.Int64 != taskID || call.Status != database.ToolcallStatusFinished {
 			continue
 		}
 
@@ -169,6 +203,7 @@ func AggregateCoverage(calls []database.Toolcall, taskID int64) *CoverageAggrega
 	}
 	agg.Keywords = len(allKeywords)
 	agg.Records = AggregateRecords(calls, taskID)
+	agg.HotSignals = aggregateHotSignals(calls, taskID)
 
 	return agg
 }
@@ -181,9 +216,10 @@ func AggregateRecords(calls []database.Toolcall, taskID int64) RecordsAggregate 
 	hostCounts := map[string]int{}
 	sourceURLs := map[string]struct{}{}
 	seen := map[string]struct{}{}
+	pageHashes := CrawlPageContentHashes(calls, taskID)
 
 	for _, call := range calls {
-		if !call.TaskID.Valid || call.TaskID.Int64 != taskID || call.Name != CollectResultToolName {
+		if !call.TaskID.Valid || call.TaskID.Int64 != taskID || call.Name != CollectResultToolName || call.Status != database.ToolcallStatusFinished {
 			continue
 		}
 
@@ -203,17 +239,24 @@ func AggregateRecords(calls []database.Toolcall, taskID int64) RecordsAggregate 
 				agg.DistinctRows++
 			}
 
-			if recordType, ok := record["record_type"].(string); ok {
-				if trimmed := strings.TrimSpace(recordType); trimmed != "" {
-					typeCounts[trimmed]++
+			recordType, _ := record["record_type"].(string)
+			recordType = strings.TrimSpace(recordType)
+			if recordType != "" {
+				typeCounts[recordType]++
+			} else {
+				agg.UntypedRows++
+			}
+			if sourceURL := recordSourceURL(record); sourceURL != "" {
+				sourceURLs[sourceURL] = struct{}{}
+				if host := coverageHost(sourceURL); host != "" {
+					hostCounts[host]++
 				}
 			}
-			if sourceURL, ok := record["source_url"].(string); ok {
-				if trimmed := strings.TrimSpace(sourceURL); trimmed != "" {
-					sourceURLs[trimmed] = struct{}{}
-					if host := coverageHost(trimmed); host != "" {
-						hostCounts[host]++
-					}
+			if raw, ok := record["content_hash"]; ok && !emptyRecordValue(raw) {
+				if value, ok := raw.(string); ok && contentHashVerified(value, pageHashes) {
+					agg.ContentHashesVerified++
+				} else {
+					agg.ContentHashesUnverified++
 				}
 			}
 		}
@@ -225,6 +268,161 @@ func AggregateRecords(calls []database.Toolcall, taskID int64) RecordsAggregate 
 	agg.Hosts = topRecordHosts(hostCounts)
 
 	return agg
+}
+
+// CrawlPageContentHashes returns the content hashes a task's finished crawl results
+// produced. Each hash is either the content_hash the crawl engine reported (over
+// the full page markdown up to its 1 MiB body cap) or sha256 of the page's
+// content string after JSON decoding: the exact UTF-8 bytes the agent saw, with
+// no trimming or re-encoding, after the crawl tool's 16000-byte truncation. Both
+// sets are kept because a record may quote either value.
+func CrawlPageContentHashes(calls []database.Toolcall, taskID int64) map[string]struct{} {
+	hashes := map[string]struct{}{}
+	for _, call := range calls {
+		if !call.TaskID.Valid || call.TaskID.Int64 != taskID || call.Name != CrawlToolName || call.Status != database.ToolcallStatusFinished {
+			continue
+		}
+		var payload crawlResultPayload
+		if err := json.Unmarshal([]byte(call.Result), &payload); err != nil {
+			continue
+		}
+		for _, page := range payload.Pages {
+			if hash := normalizeContentHash(page.ContentHash); hash != "" {
+				hashes[hash] = struct{}{}
+			}
+			if page.Content != "" {
+				hashes[contentHashOf(page.Content)] = struct{}{}
+			}
+		}
+	}
+	return hashes
+}
+
+func contentHashOf(content string) string {
+	sum := sha256.Sum256([]byte(content))
+	return fmt.Sprintf("sha256:%x", sum[:])
+}
+
+func normalizeContentHash(hash string) string {
+	return strings.ToLower(strings.TrimSpace(hash))
+}
+
+func contentHashVerified(hash string, pageHashes map[string]struct{}) bool {
+	normalized := normalizeContentHash(hash)
+	if normalized == "" {
+		return false
+	}
+	_, ok := pageHashes[normalized]
+	return ok
+}
+
+// StripUnverifiedContentHashes removes content_hash values no crawl page of the
+// task produced, returning how many were removed.
+func StripUnverifiedContentHashes(records []map[string]any, pageHashes map[string]struct{}) int {
+	removed := 0
+	for _, record := range records {
+		if record == nil {
+			continue
+		}
+		value, ok := record["content_hash"]
+		if !ok {
+			continue
+		}
+		hash, isString := value.(string)
+		if !isString || !contentHashVerified(hash, pageHashes) {
+			if emptyRecordValue(value) {
+				continue
+			}
+			delete(record, "content_hash")
+			removed++
+		}
+	}
+	return removed
+}
+
+func aggregateHotSignals(calls []database.Toolcall, taskID int64) HotSignalAggregate {
+	type accumulator struct {
+		hasWeight  bool
+		weight     float64
+		placements map[string]struct{}
+		sourceURLs map[string]struct{}
+	}
+	terms := map[string]*accumulator{}
+	termFor := func(raw string) (*accumulator, bool) {
+		term := strings.ToLower(strings.TrimSpace(raw))
+		if term == "" {
+			return nil, false
+		}
+		acc, ok := terms[term]
+		if !ok {
+			acc = &accumulator{placements: map[string]struct{}{}, sourceURLs: map[string]struct{}{}}
+			terms[term] = acc
+		}
+		return acc, true
+	}
+
+	agg := HotSignalAggregate{}
+	for _, call := range calls {
+		if !call.TaskID.Valid || call.TaskID.Int64 != taskID || call.Name != CollectResultToolName || call.Status != database.ToolcallStatusFinished {
+			continue
+		}
+		var payload collectSignalsInput
+		if err := json.Unmarshal(call.Args, &payload); err != nil {
+			continue
+		}
+		for _, keyword := range payload.Keywords {
+			_, _ = termFor(keyword)
+		}
+		for _, signal := range payload.HotSignals {
+			acc, ok := termFor(signal.Term)
+			if !ok {
+				continue
+			}
+			agg.Signals++
+			if signal.Weight != nil {
+				acc.hasWeight = true
+				acc.weight += *signal.Weight
+			}
+			if placement := strings.TrimSpace(signal.Source); placement != "" {
+				acc.placements[placement] = struct{}{}
+			}
+			if sourceURL := strings.TrimSpace(signal.SourceURL); sourceURL != "" {
+				acc.sourceURLs[sourceURL] = struct{}{}
+			}
+		}
+	}
+
+	for term, acc := range terms {
+		if !acc.hasWeight {
+			agg.UnknownWeights++
+		}
+		agg.Terms = append(agg.Terms, HotSignalTerm{
+			Term:       term,
+			Weight:     acc.weight,
+			HasWeight:  acc.hasWeight,
+			Placements: sortedKeys(acc.placements),
+			SourceURLs: sortedKeys(acc.sourceURLs),
+		})
+	}
+	sort.Slice(agg.Terms, func(i, j int) bool {
+		if agg.Terms[i].HasWeight != agg.Terms[j].HasWeight {
+			return agg.Terms[i].HasWeight
+		}
+		if agg.Terms[i].Weight != agg.Terms[j].Weight {
+			return agg.Terms[i].Weight > agg.Terms[j].Weight
+		}
+		return agg.Terms[i].Term < agg.Terms[j].Term
+	})
+	return agg
+}
+
+func sortedKeys(set map[string]struct{}) []string {
+	keys := make([]string, 0, len(set))
+	for key := range set {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
 }
 
 func sortedRecordTypes(counts map[string]int) []RecordTypeCount {
@@ -279,6 +477,7 @@ func (a *CoverageAggregate) GroundTruthBlock() string {
 	if a.Records.TotalRows > 0 {
 		b.WriteString(a.recordsGroundTruthBlock())
 	}
+	b.WriteString(a.hotSignalsGroundTruthBlock())
 	b.WriteString("rows: url | collected | skipped | skip reasons\n")
 	for _, row := range a.Rows {
 		fmt.Fprintf(&b, "%s | %d | %d | %s\n", row.URL, row.Collected, row.Skipped, formatSkipReasons(row.SkipReasons))
@@ -290,7 +489,7 @@ func (a *CoverageAggregate) GroundTruthBlock() string {
 
 func (a *CoverageAggregate) recordsGroundTruthBlock() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "records: total=%d distinct=%d source_urls=%d hosts=%d\n", a.Records.TotalRows, a.Records.DistinctRows, a.Records.SourceURLs, a.Records.DistinctHosts)
+	fmt.Fprintf(&b, "records: total=%d distinct=%d source_urls=%d hosts=%d untyped=%d\n", a.Records.TotalRows, a.Records.DistinctRows, a.Records.SourceURLs, a.Records.DistinctHosts, a.Records.UntypedRows)
 	if len(a.Records.RecordTypes) > 0 {
 		parts := make([]string, 0, len(a.Records.RecordTypes))
 		for _, recordType := range a.Records.RecordTypes {
@@ -300,6 +499,7 @@ func (a *CoverageAggregate) recordsGroundTruthBlock() string {
 	} else {
 		b.WriteString("record types: none recorded\n")
 	}
+	fmt.Fprintf(&b, "content hashes: verified=%d unverified=%d\n", a.Records.ContentHashesVerified, a.Records.ContentHashesUnverified)
 	if len(a.Records.Hosts) > 0 {
 		parts := make([]string, 0, len(a.Records.Hosts))
 		for _, host := range a.Records.Hosts {
@@ -308,6 +508,32 @@ func (a *CoverageAggregate) recordsGroundTruthBlock() string {
 		fmt.Fprintf(&b, "top source hosts (%d of %d distinct): %s\n", len(a.Records.Hosts), a.Records.DistinctHosts, strings.Join(parts, ", "))
 	} else {
 		b.WriteString("top source hosts: none recorded\n")
+	}
+	return b.String()
+}
+
+func (a *CoverageAggregate) hotSignalsGroundTruthBlock() string {
+	var b strings.Builder
+	if len(a.HotSignals.Terms) == 0 {
+		b.WriteString("hot signals: none recorded; weights_unknown=0\n")
+		return b.String()
+	}
+	fmt.Fprintf(&b, "hot signals: terms=%d signals=%d weights_unknown=%d\n", len(a.HotSignals.Terms), a.HotSignals.Signals, a.HotSignals.UnknownWeights)
+	b.WriteString("hot signal weights: term | weight | placements | source_urls\n")
+	for _, term := range a.HotSignals.Terms {
+		weight := "unknown"
+		if term.HasWeight {
+			weight = strconv.FormatFloat(term.Weight, 'g', 6, 64)
+		}
+		placements := "none"
+		if len(term.Placements) > 0 {
+			placements = strings.Join(term.Placements, "; ")
+		}
+		sourceURLs := "none"
+		if len(term.SourceURLs) > 0 {
+			sourceURLs = strings.Join(term.SourceURLs, ", ")
+		}
+		fmt.Fprintf(&b, "%s | %s | %s | %s\n", term.Term, weight, placements, sourceURLs)
 	}
 	return b.String()
 }
@@ -336,6 +562,43 @@ func (a *CoverageAggregate) ComputedSection() string {
 		b.WriteString("\nSkip reasons (from crawl results): ")
 		b.WriteString(a.skipReasonLine())
 		b.WriteString("\n")
+	}
+
+	if a.Records.TotalRows > 0 {
+		b.WriteString("\n## Records (computed)\n\n")
+		b.WriteString("| record_type | rows |\n")
+		b.WriteString("| --- | --- |\n")
+		for _, recordType := range a.Records.RecordTypes {
+			fmt.Fprintf(&b, "| %s | %d |\n", recordType.Type, recordType.Count)
+		}
+		if a.Records.UntypedRows > 0 {
+			fmt.Fprintf(&b, "| (untyped) | %d |\n", a.Records.UntypedRows)
+		}
+		fmt.Fprintf(&b, "| **Total** | **%d** |\n", a.Records.TotalRows)
+		b.WriteString("\n")
+		fmt.Fprintf(&b, "Content hashes verified against this task's crawl pages: verified=%d unverified=%d.\n", a.Records.ContentHashesVerified, a.Records.ContentHashesUnverified)
+	}
+
+	if len(a.HotSignals.Terms) > 0 {
+		b.WriteString("\n## Hot signals (computed)\n\n")
+		fmt.Fprintf(&b, "Weights are summed per term from the finished `collect_result` payloads; weights_unknown=%d.\n\n", a.HotSignals.UnknownWeights)
+		b.WriteString("| Term | Weight | Placements | Source URLs |\n")
+		b.WriteString("| --- | --- | --- | --- |\n")
+		for _, term := range a.HotSignals.Terms {
+			weight := "unknown"
+			if term.HasWeight {
+				weight = strconv.FormatFloat(term.Weight, 'g', 6, 64)
+			}
+			placements := "none"
+			if len(term.Placements) > 0 {
+				placements = strings.Join(term.Placements, "; ")
+			}
+			sourceURLs := "none"
+			if len(term.SourceURLs) > 0 {
+				sourceURLs = strings.Join(term.SourceURLs, ", ")
+			}
+			fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", term.Term, weight, placements, sourceURLs)
+		}
 	}
 
 	return b.String()

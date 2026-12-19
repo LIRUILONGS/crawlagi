@@ -42,9 +42,9 @@ primary_agent
 └── reporter  ──► report_result
 ```
 
-`crawler` is the only role with the `crawl` tool, and `crawl` is the tool that advances a frontier; `browser` reads a single known URL. Every other role reads what the crawler already brought back.
+`crawler` is the only role with the `crawl` tool, and `crawl` is the tool that advances a frontier; `browser` reads a single known URL. Every other role reads what the crawler already brought back. `browser` refuses a URL that the host's robots.txt disallows and reports that refusal; a robots-disallowed path is not reached by switching tools.
 
-`dataset_curator` is not delegated by `primary_agent`: the runtime runs it once at the end of a task, after the reporter has written the report, over that task's `collect_result.records`. It is best-effort enrichment — a failure logs a warning and never changes the task result — and it creates no chain when the task collected no records.
+`dataset_curator` is not delegated by `primary_agent`: the runtime runs it once at the end of a task, after the reporter has written the report, over the task's finished `collect_result.records`. It is best-effort enrichment — a failure logs a warning and never changes the task result — and it creates no chain when the task collected no records. An empty dataset is refused; the runtime retries the chain once with a correction, and a second failure is recorded as a failed tool call plus a message-log entry.
 
 ## Exit schemas
 
@@ -77,7 +77,7 @@ Every barrier except `collect_result` and `dataset_result` therefore carries *on
     { "term": "ai chip", "weight": 0.82, "source": "title+lead" }
   ],
   "records": [
-    { "name": "AI accelerator X1", "price": "…", "source_url": "https://target.example/news/2026/12/ai-chips" }
+    { "record_type": "product", "name": "AI accelerator X1", "price": "…", "source_url": "https://target.example/news/2026/12/ai-chips" }
   ],
   "excerpt": "……两句决定性的内容……",
   "content_hash": "sha256:…",
@@ -88,11 +88,11 @@ Every barrier except `collect_result` and `dataset_result` therefore carries *on
 }
 ```
 
-`keywords` is free-form and lowercase. `hot_signals[].weight` is 0..1 and must be justified by placement (title, lead, heading, body count) and freshness — the schema says so in `args.go` and the prompt repeats it. `content_hash` is how a later subtask detects the same article served under another URL. `pages_collected` and `pages_skipped` are honest counts, including zero. `evidence` prefers the `screenshot` path of the page that carries the claim, then a quoted excerpt or a saved artefact path — list the paths that back this batch's claims, not a generic file.
+`keywords` is free-form and lowercase. `hot_signals[].weight` is 0..1 and must be justified by placement (title, lead, heading, body count) and freshness — the schema says so in `args.go` and the prompt repeats it. `content_hash` is how a later subtask detects the same article served under another URL, and it must be computed from a crawl result's page content of the same task; the runtime verifies a record's hash against the hashes its crawl results produced (the crawl-reported `content_hash`, computed over the full page markdown, or `sha256` of the decoded `content` string's exact UTF-8 bytes after the crawl tool's 16000-byte truncation) and reports verified/unverified counts. A hash no crawl page produced is not evidence. The crawl tool truncates the `content` it returns at 16000 bytes per page, so a record may quote either the reported full-page hash or the hash of that truncated content. `pages_collected` and `pages_skipped` are honest counts, including zero. `evidence` prefers the `screenshot` path of the page that carries the claim, then a quoted excerpt or a saved artefact path — list the paths that back this batch's claims, not a generic file.
 
-`CollectResult.Validate()` requires the three prose fields: `result`, `message` and `summary` must be non-empty. When `pages_collected` is above zero it also requires `url`, and unless the payload carries records it requires `keywords`, `hot_signals` and `evidence`; a batch that collected nothing may omit all four.
+`CollectResult.Validate()` requires the three prose fields: `result`, `message` and `summary` must be non-empty. When `pages_collected` is above zero it also requires `url`, and unless the payload carries records it requires `keywords`, `hot_signals` and `evidence`; a batch that collected nothing may omit all four. It returns every defect in one response, in payload order, so one turn names all fields to fix.
 
-`records` carries the structured rows a campaign asked for — one flat JSON object per item, every row with a non-empty `source_url` string and at least one other non-empty field — while the report stays a narrative. `Validate()` caps a payload at 200 rows and 256 KiB of serialized records, rejects a row without `source_url`, an exact duplicate of another row in the same payload, a string field value over 4000 characters, and a row that is only `source_url`; it accepts an empty or absent array.
+`records` carries the structured rows a campaign asked for — one flat JSON object per item, every row with a non-empty `source_url` string and at least one other non-empty field — while the report stays a narrative. `source_url` is canonical; `url`, `page_url` and `from_url` are accepted as aliases when `source_url` is empty and the canonical field is recorded. In a data campaign every record carries `record_type`, an ascii snake_case entity class (`gpu_model`, `job`, `image`, `price`, `term`, `article`, `company`), and supporting facts such as keywords, dates or missing-field notes must not be submitted as records of the deliverable type. `Validate()` caps a payload at 200 rows and 256 KiB of serialized records, rejects a row without `source_url`, an exact duplicate of another row in the same payload, a string field value over 4000 characters, and a row that is only `source_url`; it accepts an empty or absent array.
 
 When the campaign goal names a record id field or supplies a manifest of expected ids, every record uses that exact field and those exact ids; a row that cannot be matched to a listed id stays out of the requested set with `out_of_scope: true`, never with an invented id.
 
@@ -125,9 +125,9 @@ Both are `TaskResult`: `success` (bool, nullable so an omitted value is distingu
 }
 ```
 
-`fields` declares the normalized schema, `items` holds one object per entity (deduplicated by the record identity), `groups` and `stats` count what the delivered `items` contain, and `notes` records merges, conflicts, removed junk rows and anything withheld. Keys are ascii snake_case; every item keeps `source_url`; `license` falls back to `未知`; a missing value stays `null`/`未知` rather than being invented; `out_of_scope` is preserved and counted.
+`fields` declares the normalized schema, `items` holds one object per entity (deduplicated by the record identity), `groups` and `stats` count what the delivered `items` contain, and `notes` records merges, conflicts, removed junk rows and anything withheld. Keys are ascii snake_case; every item keeps `source_url` and its `record_type`; `license` falls back to `未知`; a missing value stays `null`/`未知` rather than being invented; `out_of_scope` is preserved and counted; `stats.total` equals the number of delivered items and `stats.per_type` is keyed by `record_type`. Unverified `content_hash` values are stripped before curation and the removal is stated in `notes`.
 
-`DatasetResult.Validate()` requires `message`, rejects a non-object item and any URL-shaped item field that is not an absolute http(s) URL, and caps the dataset at 200 items and 256 KiB of serialized items. An empty `items` array is accepted. The identity merge, key normalization, junk-row removal and arithmetic consistency are prompt rules, not code checks.
+`DatasetResult.Validate()` requires `message`, rejects a non-object item and any URL-shaped item field that is not an absolute http(s) URL, requires `items` to be non-empty and `stats.total` to equal `len(items)`, rejects an item that carries only metadata keys (`record_type`, `source_url`, `out_of_scope`) with no data field, and caps the dataset at 200 items and 256 KiB of serialized items. The identity merge, key normalization, metadata/cross-brand row removal and per-type arithmetic are prompt rules; the runtime retries once when the curator returns empty items for a task with accepted records.
 
 ### The rest
 
@@ -138,7 +138,7 @@ Both are `TaskResult`: `success` (bool, nullable so an omitted value is distingu
 | `maintenance_result` | `result` (action, exact command, output, verification verdict), `message` |
 | `memorist_result` | `result` (Answer, then Evidence with subtask id, url, content hash), `message` |
 | `enricher_result` | `result` (findings, then a `Summary:` paragraph), `message` |
-| `subtask_list` | the structured subtask list (`title`, `description`, ids) |
+| `subtask_list` | the structured subtask list (`title`, `description`, ids); the `subtasks` array is required (an explicit empty array is allowed, a missing or null array is refused) |
 | `subtask_patch` | the structured patch (`add`/`remove`/`modify`/`reorder` operations) |
 
 ## Prompt files

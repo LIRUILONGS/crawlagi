@@ -114,6 +114,31 @@ func (t *scriptedTask) reportErr() error {
 	return t.err
 }
 
+type flowDeadlineTask struct {
+	scriptedTask
+
+	seen context.Context
+}
+
+func (t *flowDeadlineTask) Run(ctx context.Context) error {
+	t.seen = ctx
+
+	return nil
+}
+
+func TestFlow_ExecTask_AttachesTheFlowWallClock(t *testing.T) {
+	t.Setenv(flowWallClockEnv, "1h")
+	started := time.Now()
+	task := &flowDeadlineTask{}
+	fw := &flowWorker{ctx: t.Context(), logger: logrus.WithField("component", "test")}
+
+	require.NoError(t, fw.execTask(t.Context(), "run", "input", task))
+
+	deadline, ok := task.seen.Value(flowWallClockDeadlineKey{}).(time.Time)
+	require.True(t, ok, "the task must see a flow wall-clock deadline")
+	assert.WithinDuration(t, started.Add(time.Hour), deadline, 5*time.Second)
+}
+
 func startScriptedFlowWorker(t *testing.T, tc TaskController) (*flowWorker, *createFakeQuerier) {
 	t.Helper()
 

@@ -16,8 +16,11 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	"crawlagi/pkg/crawl"
 )
 
 // browserTarget is the only page the stand-in scraper serves.
@@ -103,6 +106,40 @@ func (m *browserScreenshotRecorder) PutScreenshot(ctx context.Context, name, url
 	return 1, m.err
 }
 
+type browserRobotsGate struct {
+	mu       sync.Mutex
+	decision crawl.Decision
+	err      error
+	calls    int
+	urls     []string
+}
+
+func (g *browserRobotsGate) Decide(ctx context.Context, rawURL string) (crawl.Decision, error) {
+	if err := ctx.Err(); err != nil {
+		return crawl.Decision{}, err
+	}
+
+	g.mu.Lock()
+	defer g.mu.Unlock()
+
+	g.calls++
+	g.urls = append(g.urls, rawURL)
+	if g.err != nil {
+		return crawl.Decision{}, g.err
+	}
+	return g.decision, nil
+}
+
+func (g *browserRobotsGate) callCount() int {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.calls
+}
+
+func allowRobots() *browserRobotsGate {
+	return &browserRobotsGate{decision: crawl.Decision{Allowed: true}}
+}
+
 func browserIDString(id *int64) string {
 	if id == nil {
 		return "<nil>"
@@ -128,7 +165,7 @@ func browserScraper(t *testing.T, answers map[string]scraperAnswer) *httptest.Se
 }
 
 func TestBrowser_Handle_RefusesACallItCannotServe(t *testing.T) {
-	configured := &browser{scPrvURL: "http://127.0.0.1:8080"}
+	configured := &browser{scPrvURL: "http://127.0.0.1:8080", robots: allowRobots()}
 
 	tests := []struct {
 		name string
@@ -307,6 +344,7 @@ func TestBrowser_Handle_ReturnsTheScrapedPage(t *testing.T) {
 				dataDir:   dataDir,
 				scPubURL:  ts.URL,
 				scp:       scp,
+				robots:    allowRobots(),
 			}
 
 			got, err := b.Handle(t.Context(), "browser", json.RawMessage(tt.args))
@@ -339,7 +377,7 @@ func TestBrowser_Handle_ReturnsTheScrapedPage(t *testing.T) {
 			if scp.lastName == "" {
 				t.Fatal("PutScreenshot() screenshot name is empty")
 			}
-			saved, err := os.ReadFile(filepath.Join(dataDir, "screenshots", "flow-1", scp.lastName))
+			saved, err := os.ReadFile(filepath.Join(dataDir, "flow-1", "screenshots", "flow-1", scp.lastName))
 			if err != nil {
 				t.Fatalf("the registered screenshot is not on disk: %v", err)
 			}
@@ -427,7 +465,7 @@ func TestBrowser_Handle_AnswersAFailedFetchWithTheCause(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			ts := browserScraper(t, tt.answers)
 			scp := &browserScreenshotRecorder{}
-			b := &browser{flowID: 1, dataDir: t.TempDir(), scPubURL: ts.URL, scp: scp}
+			b := &browser{flowID: 1, dataDir: t.TempDir(), scPubURL: ts.URL, scp: scp, robots: allowRobots()}
 
 			got, err := b.Handle(t.Context(), "browser", json.RawMessage(tt.args))
 			if err != nil {
@@ -889,7 +927,7 @@ func TestBrowser_IsBinaryURL_RecognizesANonHTMLResource(t *testing.T) {
 func browserScreenshotFiles(t *testing.T, dataDir string) []string {
 	t.Helper()
 
-	files, err := filepath.Glob(filepath.Join(dataDir, "screenshots", "*", "*.png"))
+	files, err := filepath.Glob(filepath.Join(dataDir, "flow-*", "screenshots", "flow-*", "*.png"))
 	if err != nil {
 		t.Fatalf("listing the screenshot directory: %v", err)
 	}
@@ -922,7 +960,7 @@ func TestBrowser_CaptureScreenshot_RefusesABlankRender(t *testing.T) {
 			ts := browserScraper(t, map[string]scraperAnswer{"/screenshot": {http.StatusOK, string(tt.shot)}})
 			dataDir := t.TempDir()
 			scp := &browserScreenshotRecorder{}
-			b := &browser{flowID: 1, dataDir: dataDir, scPubURL: ts.URL, scp: scp}
+			b := &browser{flowID: 1, dataDir: dataDir, scPubURL: ts.URL, scp: scp, robots: allowRobots()}
 
 			path, err := b.CaptureScreenshot(t.Context(), browserTarget)
 			if tt.stored {
@@ -970,7 +1008,7 @@ func TestBrowser_CaptureScreenshot_ReusesTheURLAlreadyInTheFlow(t *testing.T) {
 	dataDir := t.TempDir()
 	scp := &browserScreenshotRecorder{}
 	taskID, subtaskID := int64(3), int64(4)
-	b := &browser{flowID: 7, taskID: &taskID, subtaskID: &subtaskID, dataDir: dataDir, scPubURL: ts.URL, scp: scp}
+	b := &browser{flowID: 7, taskID: &taskID, subtaskID: &subtaskID, dataDir: dataDir, scPubURL: ts.URL, scp: scp, robots: allowRobots()}
 
 	first, err := b.CaptureScreenshot(t.Context(), browserTarget)
 	if err != nil {
@@ -978,7 +1016,7 @@ func TestBrowser_CaptureScreenshot_ReusesTheURLAlreadyInTheFlow(t *testing.T) {
 	}
 
 	secondSubtask := int64(5)
-	other := &browser{flowID: 7, taskID: &taskID, subtaskID: &secondSubtask, dataDir: dataDir, scPubURL: ts.URL, scp: scp}
+	other := &browser{flowID: 7, taskID: &taskID, subtaskID: &secondSubtask, dataDir: dataDir, scPubURL: ts.URL, scp: scp, robots: allowRobots()}
 	second, err := other.CaptureScreenshot(t.Context(), browserTarget)
 	if err != nil {
 		t.Fatalf("second CaptureScreenshot() returned an error: %v", err)
@@ -995,6 +1033,224 @@ func TestBrowser_CaptureScreenshot_ReusesTheURLAlreadyInTheFlow(t *testing.T) {
 	}
 	if files := browserScreenshotFiles(t, dataDir); len(files) != 1 {
 		t.Errorf("saved files = %d, want 1: a repeat URL adds no file", len(files))
+	}
+}
+
+func TestBrowser_Handle_AppliesTheRobotsGateBeforeNavigating(t *testing.T) {
+	tests := []struct {
+		name         string
+		decision     crawl.Decision
+		want         []string
+		wantNavigate bool
+	}{
+		{
+			name:         "an allowed url navigates",
+			decision:     crawl.Decision{Allowed: true, Host: "example.com", UserAgent: crawlUserAgent},
+			want:         []string{browserMarkdownPage},
+			wantNavigate: true,
+		},
+		{
+			name: "a disallowed url is refused before any navigation",
+			decision: crawl.Decision{
+				Allowed:   false,
+				Rule:      "Disallow: /private",
+				Host:      "example.com",
+				UserAgent: crawlUserAgent,
+			},
+			want: []string{
+				"robots.txt",
+				`host "example.com"`,
+				`rule "Disallow: /private"`,
+				"do not bypass",
+			},
+		},
+		{
+			name: "an unreadable robots file allows with a warning",
+			decision: crawl.Decision{
+				Allowed:     true,
+				Host:        "example.com",
+				UserAgent:   crawlUserAgent,
+				Unavailable: true,
+				Reason:      "HTTP 503",
+			},
+			want:         []string{"[WARNING:", "robots.txt", "HTTP 503", browserMarkdownPage},
+			wantNavigate: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var requests atomic.Int32
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				requests.Add(1)
+				fmt.Fprint(w, browserMarkdownPage)
+			}))
+			defer ts.Close()
+
+			gate := &browserRobotsGate{decision: tt.decision}
+			scp := &browserScreenshotRecorder{}
+			b := &browser{
+				flowID: 1, dataDir: t.TempDir(), scPubURL: ts.URL, scp: scp, robots: gate,
+			}
+
+			got, err := b.Handle(t.Context(), "browser",
+				json.RawMessage(`{"url":"https://example.com/private","action":"markdown","message":"m"}`))
+			if err != nil {
+				t.Fatalf("Handle() returned an error: %v", err)
+			}
+			for _, want := range tt.want {
+				if !strings.Contains(got, want) {
+					t.Errorf("Handle() result = %q, want it to contain %q", got, want)
+				}
+			}
+			if navigated := requests.Load() > 0; navigated != tt.wantNavigate {
+				t.Errorf("navigated = %v, want %v", navigated, tt.wantNavigate)
+			}
+			if calls := gate.callCount(); calls != 1 {
+				t.Errorf("robots gate calls = %d, want 1", calls)
+			}
+		})
+	}
+}
+
+func TestBrowser_CaptureScreenshot_RefusesARobotsDisallowedURL(t *testing.T) {
+	var requests atomic.Int32
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer ts.Close()
+
+	scp := &browserScreenshotRecorder{}
+	gate := &browserRobotsGate{decision: crawl.Decision{
+		Allowed:   false,
+		Rule:      "Disallow: /private",
+		Host:      "example.com",
+		UserAgent: crawlUserAgent,
+	}}
+	b := &browser{flowID: 1, dataDir: t.TempDir(), scPubURL: ts.URL, scp: scp, robots: gate}
+
+	path, err := b.CaptureScreenshot(t.Context(), browserTarget)
+	if err == nil || !strings.Contains(err.Error(), `rule "Disallow: /private"`) || !strings.Contains(err.Error(), `host "example.com"`) {
+		t.Fatalf("CaptureScreenshot() = %q, %v, want a robots refusal naming rule and host", path, err)
+	}
+	if path != "" {
+		t.Errorf("CaptureScreenshot() path = %q alongside an error, want none", path)
+	}
+	if requests.Load() != 0 {
+		t.Errorf("the scraper was asked for the page %d times, want 0", requests.Load())
+	}
+
+	scp.mu.Lock()
+	calls := scp.calls
+	scp.mu.Unlock()
+	if calls != 0 {
+		t.Errorf("PutScreenshot() calls = %d, want none", calls)
+	}
+}
+
+func TestBrowser_CaptureScreenshot_AdoptsALegacyFileIntoTheWorkDirectory(t *testing.T) {
+	const name = "screenshot-123.png"
+
+	dataDir := t.TempDir()
+	legacyDir := filepath.Join(dataDir, "screenshots", "flow-7")
+	if err := os.MkdirAll(legacyDir, 0755); err != nil {
+		t.Fatalf("preparing the legacy screenshot directory: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(legacyDir, name), browserScreenshotPNG, 0644); err != nil {
+		t.Fatalf("writing the legacy screenshot: %v", err)
+	}
+
+	var requests atomic.Int32
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer ts.Close()
+
+	scp := &browserScreenshotRecorder{rows: map[string]string{browserTarget: name}}
+	b := &browser{flowID: 7, dataDir: dataDir, scPubURL: ts.URL, scp: scp, robots: allowRobots()}
+
+	path, err := b.CaptureScreenshot(t.Context(), browserTarget)
+	if err != nil {
+		t.Fatalf("CaptureScreenshot() returned an error: %v", err)
+	}
+	if want := "screenshots/flow-7/" + name; path != want {
+		t.Errorf("CaptureScreenshot() path = %q, want %q", path, want)
+	}
+	stored, err := os.ReadFile(filepath.Join(dataDir, "flow-7", "screenshots", "flow-7", name))
+	if err != nil {
+		t.Fatalf("the adopted screenshot is not under the work directory: %v", err)
+	}
+	if !bytes.Equal(stored, browserScreenshotPNG) {
+		t.Errorf("the adopted screenshot holds %d bytes, want %d", len(stored), len(browserScreenshotPNG))
+	}
+	if requests.Load() != 0 {
+		t.Errorf("a stored screenshot was rendered %d times again, want 0", requests.Load())
+	}
+
+	scp.mu.Lock()
+	calls := scp.calls
+	scp.mu.Unlock()
+	if calls != 0 {
+		t.Errorf("PutScreenshot() calls = %d, want none: the row already exists", calls)
+	}
+}
+
+func TestBrowser_CaptureScreenshot_RepairsARowWhoseFileIsMissing(t *testing.T) {
+	const name = "screenshot-123.png"
+
+	ts := browserScraper(t, nil)
+	dataDir := t.TempDir()
+	scp := &browserScreenshotRecorder{rows: map[string]string{browserTarget: name}}
+	b := &browser{flowID: 7, dataDir: dataDir, scPubURL: ts.URL, scp: scp, robots: allowRobots()}
+
+	path, err := b.CaptureScreenshot(t.Context(), browserTarget)
+	if err != nil {
+		t.Fatalf("CaptureScreenshot() returned an error: %v", err)
+	}
+	if want := "screenshots/flow-7/" + name; path != want {
+		t.Errorf("CaptureScreenshot() path = %q, want %q", path, want)
+	}
+	stored, err := os.ReadFile(filepath.Join(dataDir, "flow-7", "screenshots", "flow-7", name))
+	if err != nil {
+		t.Fatalf("the repaired screenshot is not under the work directory: %v", err)
+	}
+	if !bytes.Equal(stored, browserScreenshotPNG) {
+		t.Errorf("the repaired screenshot holds %d bytes, want %d", len(stored), len(browserScreenshotPNG))
+	}
+
+	scp.mu.Lock()
+	calls := scp.calls
+	scp.mu.Unlock()
+	if calls != 0 {
+		t.Errorf("PutScreenshot() calls = %d, want none: the row was reused", calls)
+	}
+}
+
+func TestBrowser_CaptureScreenshot_ReportsAWriteFailure(t *testing.T) {
+	ts := browserScraper(t, nil)
+	dataDir := filepath.Join(t.TempDir(), "a-file")
+	if err := os.WriteFile(dataDir, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	scp := &browserScreenshotRecorder{}
+	b := &browser{flowID: 7, dataDir: dataDir, scPubURL: ts.URL, scp: scp, robots: allowRobots()}
+
+	path, err := b.CaptureScreenshot(t.Context(), browserTarget)
+	if err == nil || !strings.Contains(err.Error(), "screenshot") {
+		t.Fatalf("CaptureScreenshot() = %q, %v, want a screenshot write failure", path, err)
+	}
+	if path != "" {
+		t.Errorf("CaptureScreenshot() path = %q alongside an error, want none", path)
+	}
+
+	scp.mu.Lock()
+	calls := scp.calls
+	scp.mu.Unlock()
+	if calls != 0 {
+		t.Errorf("PutScreenshot() calls = %d, want none", calls)
 	}
 }
 
@@ -1017,7 +1273,7 @@ func TestBrowser_CaptureScreenshot_RefusesANotFoundPage(t *testing.T) {
 
 	dataDir := t.TempDir()
 	scp := &browserScreenshotRecorder{}
-	b := &browser{flowID: 9, dataDir: dataDir, scPubURL: ts.URL, scp: scp}
+	b := &browser{flowID: 9, dataDir: dataDir, scPubURL: ts.URL, scp: scp, robots: allowRobots()}
 
 	path, err := b.CaptureScreenshot(t.Context(), browserTarget)
 	if err == nil || !strings.Contains(err.Error(), "not found") {

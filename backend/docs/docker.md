@@ -67,28 +67,11 @@ const containerListWorkers      = 20                       // Parallel stat work
 
 ### Port Allocation Strategy
 
-CrawlAGI uses a deterministic port allocation algorithm to ensure each flow gets unique, predictable ports:
+`GetPrimaryContainerPorts` computes a flow's preferred pair inside the instance's 2000-port window, and `AllocatePrimaryContainerPorts` turns that preference into an actual allocation. Before creating a container, `RunContainer` reads the host TCP ports published by every container on the daemon, adds the ports already reserved by launches in this process, and takes the flow's preferred pair only when both ports are free. Otherwise it scans the window in two-port slots and takes the first slot where both ports are free. When no slot is free the launch fails with an error naming the range and the flow instead of attempting a bind that will collide.
 
-```go
-func GetPrimaryContainerPorts(portsBase int, flowID int64) []int {
-    if portsBase <= 0 || portsBase > (65535-limitContainerPortsNumber) {
-        portsBase = BaseContainerPortsNumber
-    }
-    ports := make([]int, containerPortsNumber)
-    for i := range containerPortsNumber {
-        delta := (int(flowID)*containerPortsNumber + i) % limitContainerPortsNumber
-        ports[i] = portsBase + delta
-    }
-    return ports
-}
-```
+The pair actually chosen is stored on the container row in `containers.host_ports` and is the pair put into the container's port bindings. `backend/pkg/providers/helpers.go` reads that row for the flow's primary container when it advertises ports to agents, so a flow that had to move off its preferred pair advertises the pair its container really used. The row is also updated when the controller's lane retry recreates the container with another Docker client. If the row has no stored pair (a container created before this column existed), the advertisement falls back to `GetPrimaryContainerPorts`.
 
-This ensures that:
-- Each flow gets consistent port numbers across restarts
-- Port conflicts are avoided between different flows
-- Ports stay inside a 2000-wide window starting at `DOCKER_PORTS_BASE` (default `28000`, so `28000-30000`)
-
-The base is configurable because flow ids restart at `1` in every CrawlAGI instance: two instances sharing one worker node would otherwise request identical host ports for their respective flow `1`. Give each instance a disjoint window (`28000`, `30000`, …). An out-of-range base silently falls back to `28000` rather than producing unbindable ports.
+The base is configurable because flow ids restart at `1` in every CrawlAGI instance: two instances sharing one worker node would otherwise request identical host ports for their respective flow `1`. Give each instance a disjoint window (`28000`, `30000`, …). The default base stays `28000`, so the window is `28000-29999`. An out-of-range base silently falls back to `28000` rather than producing unbindable ports.
 
 ## Configuration
 
@@ -373,11 +356,12 @@ The `RunContainer` method handles the complete container creation workflow:
 4. **Storage Setup**:
    - Creates dedicated volume or bind mount
    - Mounts work directory to `/work` in container
+   - Resolves the effective container user from the configured user or the image config and the image's `/etc/passwd` and `/etc/group`, then chowns `/work` recursively to that uid/gid before starting so an unprivileged sandbox user can write there; bind mounts are chowned host-side, named volumes through a one-shot root helper container. A non-root app logs a warning and continues, and Windows skips the host chown.
    - When `DOCKER_INSIDE=true`: optionally mounts a Docker socket, injects the `DOCKER_*` environment derived from `DOCKER_INSIDE_*`, and mounts the TLS certificate directory read-only — see [Worker Docker Access](#worker-docker-access)
 
 5. **Network and Ports**:
-   - **Bridge Mode**: Assigns flow-specific ports using deterministic algorithm, binds to public IP
-   - **Host Mode** (`DOCKER_NETWORK=host`): Uses host network stack, skips port bindings
+   - **Bridge Mode**: Assigns flow-specific ports with the collision-safe allocator and binds them to the public IP
+   - **Host Mode** (`DOCKER_NETWORK=host`): Uses host network stack and skips port bindings, while still recording the chosen pair for advertisement
    - Connects to specified Docker network (unless host mode)
 
 6. **Container Startup**:

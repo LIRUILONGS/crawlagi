@@ -362,6 +362,9 @@ var promptHealthRequiredPhrases = map[templates.PromptType][]string{
 		"up to 200 rows per payload",
 		"Operator-supplied ids are binding",
 		"out_of_scope: true",
+		"record_type",
+		"computed from a crawl result's page content",
+		"must not be fetched by `browser` or the terminal either",
 	},
 	templates.PromptTypeReporter: {
 		"every distinct term",
@@ -372,11 +375,20 @@ var promptHealthRequiredPhrases = map[templates.PromptType][]string{
 		"record types",
 		"top source hosts",
 		"no keywords were recorded",
+		"hot signals",
+		"never write `unknown` for a term the block marks with a weight",
+		"list at most the upper bound of that range",
+		"Lead `## Records` with the operator-requested deliverable",
 	},
 	templates.PromptTypeGenerator: {
 		"manifest",
 		"expected id list",
 		"subtask's description",
+		"operator's goal sets the plan",
+		"operator's requested counts",
+		"at most one substitution",
+		"before the page-budget share runs out",
+		"extra stores",
 	},
 	templates.PromptTypeDatasetCurator: {
 		"One item per entity",
@@ -384,6 +396,10 @@ var promptHealthRequiredPhrases = map[templates.PromptType][]string{
 		"out_of_scope",
 		"未知",
 		"split across tasks",
+		"`items` must be non-empty",
+		"`stats.total` equal to `len(items)`",
+		"`per_type` is keyed by the item's `record_type`",
+		"content_hash",
 	},
 }
 

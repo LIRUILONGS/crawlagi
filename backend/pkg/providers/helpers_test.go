@@ -1,11 +1,14 @@
 package providers
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
 	"testing"
 
+	"crawlagi/pkg/config"
+	"crawlagi/pkg/database"
 	"crawlagi/pkg/templates"
 	"crawlagi/pkg/tools"
 
@@ -569,6 +572,66 @@ func TestHelpers_WrapToolCallIDTemplateError_TellsTheOperatorTheModelCannotCallT
 				assert.NotContains(t, msg, banned)
 			}
 			assert.ErrorIs(t, got, tc.wantUnwrapsTo)
+		})
+	}
+}
+
+type helpersPortsQuerier struct {
+	database.Querier
+
+	container database.Container
+	err       error
+}
+
+func (q helpersPortsQuerier) GetFlowPrimaryContainer(ctx context.Context, flowID int64) (database.Container, error) {
+	if err := ctx.Err(); err != nil {
+		return database.Container{}, err
+	}
+	if flowID != q.container.FlowID {
+		return database.Container{}, fmt.Errorf("unexpected flow id %d", flowID)
+	}
+
+	return q.container, q.err
+}
+
+func TestHelpers_ContainerPorts_AdvertisesTheAssignedPair(t *testing.T) {
+	tests := map[string]struct {
+		container database.Container
+		want      []string
+		notWant   []string
+	}{
+		"the pair persisted on the container row": {
+			container: database.Container{FlowID: 96, HostPorts: []int32{28194, 28195}},
+			want: []string{
+				"Port 28194/tcp (container) -> 0.0.0.0:28194 (external)",
+				"Port 28195/tcp (container) -> 0.0.0.0:28195 (external)",
+			},
+			notWant: []string{"Port 28192/tcp", "Port 28193/tcp"},
+		},
+		"the configured pair when the row has no assignment": {
+			container: database.Container{FlowID: 96},
+			want: []string{
+				"Port 28192/tcp (container) -> 0.0.0.0:28192 (external)",
+				"Port 28193/tcp (container) -> 0.0.0.0:28193 (external)",
+			},
+		},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			fp := newFlowProvider()
+			fp.cfg = &config.Config{DockerPortsBase: 28000}
+			fp.flowID = 96
+			fp.db = helpersPortsQuerier{container: tc.container}
+
+			description := fp.getContainerPortsDescription()
+
+			for _, port := range tc.want {
+				assert.Contains(t, description, port)
+			}
+			for _, port := range tc.notWant {
+				assert.NotContains(t, description, port)
+			}
 		})
 	}
 }

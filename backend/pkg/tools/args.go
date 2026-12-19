@@ -2,10 +2,12 @@ package tools
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -353,11 +355,45 @@ type CrawlAction struct {
 	MaxPages           int      `json:"max_pages,omitempty" jsonschema:"title=max pages" jsonschema_description:"Hard page budget for this call. Default 100, runaway ceiling 1000. The call stops when the budget is spent and reports truncated=true."`
 	AllowOffHost       bool     `json:"allow_off_host,omitempty" jsonschema:"title=allow off host" jsonschema_description:"Leave false to stay on the seed's registrable domain. Set true only to follow a documented cross-domain path such as a CDN or a partner site."`
 	IgnoreRobots       bool     `json:"ignore_robots,omitempty" jsonschema:"title=ignore robots" jsonschema_description:"Leave false. The crawler refuses paths disallowed by robots.txt unless this is set, which the operator must have authorised."`
-	AllowPaths         []string `json:"allow_paths,omitempty" jsonschema:"title=allow path regexes" jsonschema_description:"Only follow paths matching one of these regular expressions."`
-	DenyPaths          []string `json:"deny_paths,omitempty" jsonschema:"title=deny path regexes" jsonschema_description:"Never follow paths matching any of these regular expressions, e.g. logout, print, calendar."`
+	AllowPaths         []string `json:"allow_paths,omitempty" jsonschema:"title=allow path regexes" jsonschema_description:"Only follow paths matching one of these Go RE2 regular expressions. Lookahead and lookbehind are not supported by RE2, so ^/(?!en-us) is invalid; use explicit allow/deny prefixes instead."`
+	DenyPaths          []string `json:"deny_paths,omitempty" jsonschema:"title=deny path regexes" jsonschema_description:"Never follow paths matching any of these Go RE2 regular expressions, e.g. logout, print, calendar. Lookahead and lookbehind are not supported."`
 	DelayMS            int      `json:"delay_ms,omitempty" jsonschema:"title=delay between requests" jsonschema_description:"Milliseconds to wait between two requests to the same host. Default 1000, minimum 500."`
 	LinksOnly          bool     `json:"links_only,omitempty" jsonschema:"title=links only" jsonschema_description:"Set true to discover URLs without fetching page content. Leave false to collect content."`
 	CaptureScreenshots bool     `json:"capture_screenshots,omitempty" jsonschema:"title=capture screenshots" jsonschema_description:"Leave false unless you need visual evidence. Set true to save a full-page PNG for each kept page; every screenshot is a second render of a page already fetched, so it costs extra render time and disk and is capped at five per call."`
+}
+
+// Validate rejects an unusable path pattern before the crawl starts. The engine
+// uses Go regexp (RE2), whose error names the unsupported syntax only after the
+// tool call; catching it here returns an argument error the caller can correct.
+func (a CrawlAction) Validate() error {
+	var errs []error
+	for _, group := range []struct {
+		field    string
+		patterns []string
+	}{
+		{"allow_paths", a.AllowPaths},
+		{"deny_paths", a.DenyPaths},
+	} {
+		for i, pattern := range group.patterns {
+			if _, err := regexp.Compile(pattern); err != nil {
+				errs = append(errs, fmt.Errorf("%s[%d] %q is not a valid Go RE2 regular expression: %v; RE2 supports no lookahead or lookbehind, so rewrite the pattern with explicit prefixes", group.field, i, pattern, err))
+			}
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func (a *CrawlAction) UnmarshalJSON(data []byte) error {
+	type plain CrawlAction
+	var decoded plain
+	if err := json.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+	if err := CrawlAction(decoded).Validate(); err != nil {
+		return err
+	}
+	*a = CrawlAction(decoded)
+	return nil
 }
 
 type HotSignal struct {
@@ -377,9 +413,9 @@ type CollectResult struct {
 	Language       string           `json:"language,omitempty" jsonschema:"title=page language" jsonschema_description:"BCP-47 language tag of the page content."`
 	Keywords       []string         `json:"keywords,omitempty" jsonschema:"title=keywords" jsonschema_description:"Keywords and phrases the collected pages actually contain, lowercase, deduplicated, most specific first."`
 	HotSignals     []HotSignal      `json:"hot_signals,omitempty" jsonschema:"title=hot signals" jsonschema_description:"Per-keyword heat judgements for the one page this payload reports. Each signal's source_url is that page."`
-	Records        []map[string]any `json:"records,omitempty" jsonschema:"title=structured records" jsonschema_description:"Structured rows the campaign asked for (e.g. one object per product/article/term). Each record must carry a non-empty source_url string — the page it was read on. Put rows here instead of only in prose; the report stays a narrative."`
+	Records        []map[string]any `json:"records,omitempty" jsonschema:"title=structured records" jsonschema_description:"Structured rows the campaign asked for (e.g. one object per product/article/term). Each record must carry a non-empty source_url string - the page it was read on; url, page_url and from_url are accepted as aliases when source_url is empty. Each field value is at most 4000 characters, every key ending in url must be an absolute http/https URL (or unknown/n/a/null/none), and no two records in one payload may be identical. Put rows here instead of only in prose; the report stays a narrative."`
 	Excerpt        string           `json:"excerpt,omitempty" jsonschema:"title=excerpt" jsonschema_description:"Two or three sentences of the decisive content, quoted or closely paraphrased, in the page language."`
-	ContentHash    string           `json:"content_hash,omitempty" jsonschema:"title=content hash" jsonschema_description:"sha256:<hex> of the primary page markdown, so a later subtask can detect a repeated page."`
+	ContentHash    string           `json:"content_hash,omitempty" jsonschema:"title=content hash" jsonschema_description:"sha256:<hex> computed from a crawl result's page content (sha256 over the exact UTF-8 bytes of that page's content string as returned); omit it when no crawl page of this task was read rather than inventing one."`
 	PagesCollected int              `json:"pages_collected" jsonschema:"title=pages collected" jsonschema_description:"How many pages this subtask actually fetched and kept."`
 	PagesSkipped   int              `json:"pages_skipped" jsonschema:"title=pages skipped" jsonschema_description:"How many candidate URLs were skipped and why (robots, off-host, binary, duplicate, budget)."`
 	Evidence       []string         `json:"evidence,omitempty" jsonschema:"title=evidence" jsonschema_description:"Paths of screenshots or saved artefacts that back the claims, relative to the workspace."`
@@ -402,9 +438,9 @@ type DatasetResult struct {
 	Message string           `json:"message" jsonschema:"required,title=dataset message" jsonschema_description:"A 1-2 sentence recap of the curated dataset. Written in the engagement language declared by your system prompt."`
 	Summary string           `json:"summary,omitempty" jsonschema_description:"Short description of the normalized dataset and what it does not cover. Written in the engagement language declared by your system prompt."`
 	Fields  []DatasetField   `json:"fields,omitempty" jsonschema:"title=normalized schema" jsonschema_description:"One entry for every item key: the normalized schema of the dataset."`
-	Items   []map[string]any `json:"items,omitempty" jsonschema:"title=normalized rows" jsonschema_description:"The normalized rows, one object per entity. An empty array is valid when the task produced no entity rows."`
+	Items   []map[string]any `json:"items,omitempty" jsonschema:"title=normalized rows" jsonschema_description:"The normalized rows, one object per entity. The curator only runs when accepted records exist, so items must be non-empty; every item carries a non-metadata data field beside source_url, and record_type is kept from the source record."`
 	Groups  []DatasetGroup   `json:"groups,omitempty" jsonschema:"title=group counts" jsonschema_description:"Counts by field value, computed from the items array."`
-	Stats   map[string]any   `json:"stats,omitempty" jsonschema:"title=dataset statistics" jsonschema_description:"Arithmetic summary that must agree with the items and groups arrays: total, per-type and per-source counts."`
+	Stats   map[string]any   `json:"stats,omitempty" jsonschema:"title=dataset statistics" jsonschema_description:"Arithmetic summary that must agree with the items and groups arrays: total must equal the number of delivered items, per_type is keyed by record_type, and per-source counts add up."`
 	Notes   []string         `json:"notes,omitempty" jsonschema:"title=curation notes" jsonschema_description:"Short statements about merged duplicates, conflicts, removed junk rows and omitted fields. Written in the engagement language declared by your system prompt."`
 }
 
@@ -460,38 +496,86 @@ type PatchFlowSubtasksAction struct {
 // a campaign that asked for rows delivers them in records, not in keywords.
 // A signal whose source_url names another page is that page's signal, not this one's.
 func (cr CollectResult) Validate() error {
-	if strings.TrimSpace(cr.Result) == "" {
-		return fmt.Errorf("result is required: state what was collected in English")
-	}
-	if strings.TrimSpace(cr.Message) == "" {
-		return fmt.Errorf("message is required: summarise the collection in the campaign language")
-	}
-	if strings.TrimSpace(cr.Summary) == "" {
-		return fmt.Errorf("summary is required: state what the batch establishes and what remains unknown")
+	var errs []error
+	add := func(err error) {
+		if err != nil {
+			errs = append(errs, err)
+		}
 	}
 
-	if err := cr.validateRecords(); err != nil {
-		return err
+	if strings.TrimSpace(cr.Result) == "" {
+		add(fmt.Errorf("result is required: state what was collected in English"))
+	}
+	if strings.TrimSpace(cr.Message) == "" {
+		add(fmt.Errorf("message is required: summarise the collection in the campaign language"))
+	}
+	if strings.TrimSpace(cr.Summary) == "" {
+		add(fmt.Errorf("summary is required: state what the batch establishes and what remains unknown"))
+	}
+
+	for _, record := range cr.Records {
+		CanonicalizeRecordSourceURL(record)
 	}
 
 	if cr.PagesCollected > 0 {
 		if strings.TrimSpace(cr.URL) == "" {
-			return fmt.Errorf("url is required when pages_collected > 0: name the one page this payload reports")
+			add(fmt.Errorf("url is required when pages_collected > 0: name the one page this payload reports"))
 		}
 		if len(cr.Records) == 0 {
 			if len(cr.Keywords) == 0 {
-				return fmt.Errorf("keywords is required when pages_collected > 0: list the phrases this page contains")
+				add(fmt.Errorf("keywords is required when pages_collected > 0: list the phrases this page contains"))
 			}
 			if len(cr.HotSignals) == 0 {
-				return fmt.Errorf("hot_signals is required when pages_collected > 0: judge the keywords of this page")
+				add(fmt.Errorf("hot_signals is required when pages_collected > 0: judge the keywords of this page"))
 			}
 			if len(cr.Evidence) == 0 {
-				return fmt.Errorf("evidence is required when pages_collected > 0: list the paths this flow produced for this page")
+				add(fmt.Errorf("evidence is required when pages_collected > 0: list the paths this flow produced for this page"))
 			}
 		}
 	}
 
-	return cr.validateSignalSources()
+	add(cr.validateRecords())
+	add(cr.validateSignalSources())
+	return errors.Join(errs...)
+}
+
+var recordSourceURLAliases = []string{"url", "page_url", "from_url"}
+
+// recordSourceURL reads a record's page reference, accepting the short operator
+// spellings when the canonical source_url is absent. Aggregates use it so rows
+// submitted with an alias still count toward their source and host.
+func recordSourceURL(record map[string]any) string {
+	if record == nil {
+		return ""
+	}
+	if source, ok := record["source_url"].(string); ok && strings.TrimSpace(source) != "" {
+		return strings.TrimSpace(source)
+	}
+	for _, alias := range recordSourceURLAliases {
+		if source, ok := record[alias].(string); ok && strings.TrimSpace(source) != "" {
+			return strings.TrimSpace(source)
+		}
+	}
+	return ""
+}
+
+// CanonicalizeRecordSourceURL records the canonical source_url field on a record
+// that only supplied an alias, so the payload the caller keeps carries the field
+// the schema names.
+func CanonicalizeRecordSourceURL(record map[string]any) {
+	if record == nil {
+		return
+	}
+	if source, ok := record["source_url"].(string); ok && strings.TrimSpace(source) != "" {
+		return
+	}
+	for _, alias := range recordSourceURLAliases {
+		if source, ok := record[alias].(string); ok && strings.TrimSpace(source) != "" {
+			record["source_url"] = source
+			delete(record, alias)
+			return
+		}
+	}
 }
 
 const (
@@ -505,6 +589,7 @@ const (
 // reference cannot be checked, an image URL that points at data is not an image,
 // and a payload whose rows were only saved to a file lost the data the caller cares about.
 func (cr CollectResult) validateRecords() error {
+	var errs []error
 	if len(cr.Records) > maxCollectRecords {
 		return fmt.Errorf("records has %d entries; at most %d records per payload: split the rows into several collect_result payloads", len(cr.Records), maxCollectRecords)
 	}
@@ -519,24 +604,25 @@ func (cr CollectResult) validateRecords() error {
 		return fmt.Errorf("records cannot be serialised: %w", err)
 	}
 	if len(encoded) > maxCollectRecordsBytes {
-		return fmt.Errorf("serialized records are %d bytes; at most %d KiB per payload: split the rows into several collect_result payloads", len(encoded), maxCollectRecordsBytes>>10)
+		errs = append(errs, fmt.Errorf("serialized records are %d bytes; at most %d KiB per payload: split the rows into several collect_result payloads", len(encoded), maxCollectRecordsBytes>>10))
 	}
 
 	seen := make(map[string]int, len(cr.Records))
 	for i, record := range cr.Records {
 		if err := validateRecord(i, record); err != nil {
-			return err
+			errs = append(errs, err)
 		}
 		canonical, err := json.Marshal(record)
 		if err != nil {
-			return fmt.Errorf("records[%d] cannot be serialised: %w", i, err)
+			errs = append(errs, fmt.Errorf("records[%d] cannot be serialised: %w", i, err))
+			continue
 		}
 		if previous, ok := seen[string(canonical)]; ok {
-			return fmt.Errorf("records[%d] is an exact duplicate of records[%d]: each record must be unique", i, previous)
+			errs = append(errs, fmt.Errorf("records[%d] is an exact duplicate of records[%d]: each record must be unique", i, previous))
 		}
 		seen[string(canonical)] = i
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 func savedDataEvidence(evidence []string) string {
@@ -554,9 +640,10 @@ func validateRecord(index int, record map[string]any) error {
 	if record == nil {
 		return fmt.Errorf("records[%d] is not a JSON object: each record must be a flat JSON object with a non-empty source_url", index)
 	}
+	var errs []error
 	source, ok := record["source_url"].(string)
 	if !ok || strings.TrimSpace(source) == "" {
-		return fmt.Errorf("records[%d] is missing source_url: add the non-empty source_url string of the page the record was read on", index)
+		errs = append(errs, fmt.Errorf("records[%d] is missing source_url: add the non-empty source_url string of the page the record was read on (url, page_url and from_url are accepted aliases)", index))
 	}
 
 	keys := make([]string, 0, len(record))
@@ -574,23 +661,23 @@ func validateRecord(index int, record map[string]any) error {
 		if text, ok := value.(string); ok {
 			if strings.HasSuffix(strings.ToLower(key), "url") {
 				if err := validateRecordURL(index, key, text); err != nil {
-					return err
+					errs = append(errs, err)
 				}
 				if strings.EqualFold(key, "image_url") {
 					if err := validateImageURL(index, key, text); err != nil {
-						return err
+						errs = append(errs, err)
 					}
 				}
 			}
 			if count := utf8.RuneCountInString(text); count > maxCollectRecordFieldChars {
-				return fmt.Errorf("records[%d] field %q is %d characters; at most %d characters per field: shorten the value", index, key, count, maxCollectRecordFieldChars)
+				errs = append(errs, fmt.Errorf("records[%d] field %q is %d characters; at most %d characters per field: shorten the value", index, key, count, maxCollectRecordFieldChars))
 			}
 		}
 	}
 	if !hasContent {
-		return fmt.Errorf("records[%d] carries only source_url: add at least one non-empty field besides source_url so the row has content", index)
+		errs = append(errs, fmt.Errorf("records[%d] carries only source_url: add at least one non-empty field besides source_url so the row has content", index))
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 func emptyRecordValue(value any) bool {
@@ -663,30 +750,41 @@ const (
 	maxDatasetBytes = 256 << 10
 )
 
+var ErrEmptyDatasetItems = errors.New("dataset items must not be empty")
+
 // Validate keeps the normalized dataset bounded and checkable: URL-shaped values
 // must be absolute http(s) URLs, and a dataset over the item or size limit is
 // refused rather than truncated silently.
 func (dr DatasetResult) Validate() error {
+	var errs []error
+	add := func(err error) {
+		if err != nil {
+			errs = append(errs, err)
+		}
+	}
+
 	if strings.TrimSpace(dr.Message) == "" {
-		return fmt.Errorf("message is required: give a 1-2 sentence recap of the curated dataset")
+		add(fmt.Errorf("message is required: give a 1-2 sentence recap of the curated dataset"))
 	}
 	if len(dr.Items) > maxDatasetItems {
-		return fmt.Errorf("items has %d entries; at most %d items per dataset: split across tasks or summarise the rows", len(dr.Items), maxDatasetItems)
+		add(fmt.Errorf("items has %d entries; at most %d items per dataset: split across tasks or summarise the rows", len(dr.Items), maxDatasetItems))
 	}
 	if len(dr.Items) == 0 {
-		return nil
+		add(fmt.Errorf("%w: the task has accepted records, so return one item per entity (never an empty dataset)", ErrEmptyDatasetItems))
+	} else {
+		encoded, err := json.Marshal(dr.Items)
+		if err != nil {
+			add(fmt.Errorf("items cannot be serialised: %w", err))
+		} else if len(encoded) > maxDatasetBytes {
+			add(fmt.Errorf("serialized items are %d bytes; at most %d KiB per dataset: split across tasks or summarise the rows", len(encoded), maxDatasetBytes>>10))
+		}
 	}
-	encoded, err := json.Marshal(dr.Items)
-	if err != nil {
-		return fmt.Errorf("items cannot be serialised: %w", err)
-	}
-	if len(encoded) > maxDatasetBytes {
-		return fmt.Errorf("serialized items are %d bytes; at most %d KiB per dataset: split across tasks or summarise the rows", len(encoded), maxDatasetBytes>>10)
-	}
+	add(validateDatasetStatsTotal(dr.Stats, len(dr.Items)))
 
 	for i, item := range dr.Items {
 		if item == nil {
-			return fmt.Errorf("items[%d] is not a JSON object: each item must be a flat JSON object", i)
+			add(fmt.Errorf("items[%d] is not a JSON object: each item must be a flat JSON object", i))
+			continue
 		}
 		keys := make([]string, 0, len(item))
 		for key := range item {
@@ -694,17 +792,71 @@ func (dr DatasetResult) Validate() error {
 		}
 		sort.Strings(keys)
 
+		hasData := false
 		for _, key := range keys {
-			text, ok := item[key].(string)
+			value := item[key]
+			if !datasetMetadataKey(key) && !emptyRecordValue(value) {
+				hasData = true
+			}
+			text, ok := value.(string)
 			if !ok || !strings.HasSuffix(strings.ToLower(key), "url") {
 				continue
 			}
-			if err := validateItemURL(i, key, text); err != nil {
-				return err
-			}
+			add(validateItemURL(i, key, text))
+		}
+		if !hasData {
+			add(fmt.Errorf("items[%d] carries only metadata keys (%s): include at least one data field from the record, or drop the row", i, strings.Join(keys, ", ")))
 		}
 	}
+	return errors.Join(errs...)
+}
+
+func datasetMetadataKey(key string) bool {
+	switch key {
+	case "source_url", "record_type", "out_of_scope":
+		return true
+	default:
+		return false
+	}
+}
+
+func validateDatasetStatsTotal(stats map[string]any, items int) error {
+	raw, ok := stats["total"]
+	if !ok {
+		return fmt.Errorf("stats.total is required and must equal the %d delivered items", items)
+	}
+	total, ok := datasetInteger(raw)
+	if !ok {
+		return fmt.Errorf("stats.total is %v, not an integer; set stats.total to the %d delivered items", raw, items)
+	}
+	if total != items {
+		return fmt.Errorf("stats.total is %d but items has %d entries: set stats.total to the delivered item count", total, items)
+	}
 	return nil
+}
+
+func datasetInteger(value any) (int, bool) {
+	switch typed := value.(type) {
+	case int:
+		return typed, true
+	case int32:
+		return int(typed), true
+	case int64:
+		return int(typed), true
+	case float64:
+		if typed != float64(int64(typed)) {
+			return 0, false
+		}
+		return int(typed), true
+	case json.Number:
+		parsed, err := typed.Int64()
+		if err != nil {
+			return 0, false
+		}
+		return int(parsed), true
+	default:
+		return 0, false
+	}
 }
 
 // validateSignalSources keeps every hot signal on the page its payload reports:
@@ -712,6 +864,7 @@ func (dr DatasetResult) Validate() error {
 // url points. A signal with no source_url is left to the prompt.
 func (cr CollectResult) validateSignalSources() error {
 	canonicalURL, urlErr := crawl.Canonicalize(cr.URL, "")
+	var errs []error
 	for _, signal := range cr.HotSignals {
 		source := strings.TrimSpace(signal.SourceURL)
 		if source == "" {
@@ -719,10 +872,10 @@ func (cr CollectResult) validateSignalSources() error {
 		}
 		canonicalSource, sourceErr := crawl.Canonicalize(source, cr.URL)
 		if urlErr != nil || sourceErr != nil || canonicalSource != canonicalURL {
-			return fmt.Errorf("hot signal %q: source_url %q is not this payload's url %q; a signal read on another page belongs in that page's own payload", signal.Term, signal.SourceURL, cr.URL)
+			errs = append(errs, fmt.Errorf("hot signal %q: source_url %q is not this payload's url %q; a signal read on another page belongs in that page's own payload", signal.Term, signal.SourceURL, cr.URL))
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 // ValidateInWorkspace adds what Validate cannot judge without the flow: every
@@ -782,6 +935,21 @@ func (d Done) Validate() error {
 		return fmt.Errorf("success is required: state explicitly whether the objective was reached")
 	}
 
+	return nil
+}
+
+func (sl SubtaskList) Validate() error {
+	if sl.Subtasks == nil {
+		return fmt.Errorf("subtasks array is missing: call subtask_list with a JSON array such as \"subtasks\": [{\"title\": \"...\", \"description\": \"...\"}]; a missing array is not an empty plan")
+	}
+	for i, subtask := range sl.Subtasks {
+		if strings.TrimSpace(subtask.Title) == "" {
+			return fmt.Errorf("subtasks[%d] is missing title: give every subtask a short title and a full description", i)
+		}
+		if strings.TrimSpace(subtask.Description) == "" {
+			return fmt.Errorf("subtasks[%d] is missing description: give every subtask the instructions, rules and success criteria it needs", i)
+		}
+	}
 	return nil
 }
 

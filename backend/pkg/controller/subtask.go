@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -14,6 +16,38 @@ import (
 
 	"github.com/sirupsen/logrus"
 )
+
+const (
+	defaultSubtaskWallClock = 45 * time.Minute
+	subtaskWallClockEnv     = "SUBTASK_WALL_CLOCK"
+	wallClockCleanupTimeout = 30 * time.Second
+)
+
+func subtaskWallClock() time.Duration {
+	return wallClockFromEnv(subtaskWallClockEnv, defaultSubtaskWallClock)
+}
+
+// wallClockFromEnv reads a positive Go duration; zero disables the limit, and
+// an unreadable or negative value falls back to the default rather than
+// unexpectedly bounding or unbounding every subtask.
+func wallClockFromEnv(name string, fallback time.Duration) time.Duration {
+	value := strings.TrimSpace(os.Getenv(name))
+	if value == "" {
+		return fallback
+	}
+
+	limit, err := time.ParseDuration(value)
+	if err != nil || limit < 0 {
+		logrus.WithError(err).WithField("env", name).Warn("ignoring an invalid wall-clock budget; using the default")
+
+		return fallback
+	}
+	if limit == 0 {
+		return 0
+	}
+
+	return limit
+}
 
 type TaskUpdater interface {
 	SetStatus(ctx context.Context, status database.TaskStatus) error
@@ -316,8 +350,19 @@ func (stw *subtaskWorker) Run(ctx context.Context) error {
 		return fmt.Errorf("failed to ensure chain consistency for subtask %d: %w", subtaskID, err)
 	}
 
-	performResult, err := stw.subtaskCtx.Provider.PerformAgentChain(ctx, taskID, subtaskID, msgChainID)
+	runCtx := ctx
+	wallClock := subtaskWallClock()
+	if wallClock > 0 {
+		var cancel context.CancelFunc
+		runCtx, cancel = context.WithTimeout(ctx, wallClock)
+		defer cancel()
+	}
+
+	performResult, err := stw.subtaskCtx.Provider.PerformAgentChain(runCtx, taskID, subtaskID, msgChainID)
 	if err != nil {
+		if runCtx.Err() == context.DeadlineExceeded && ctx.Err() == nil {
+			return stw.stopAfterWallClock(ctx, msgChainID, wallClock)
+		}
 		if errors.Is(err, context.Canceled) {
 			ctx = context.Background()
 		}
@@ -327,6 +372,9 @@ func (stw *subtaskWorker) Run(ctx context.Context) error {
 		}
 		_ = stw.SetStatus(ctx, database.SubtaskStatusWaiting)
 		return fmt.Errorf("failed to perform agent chain for subtask %d: %w", subtaskID, err)
+	}
+	if runCtx.Err() == context.DeadlineExceeded && ctx.Err() == nil && performResult != providers.PerformResultDone {
+		return stw.stopAfterWallClock(ctx, msgChainID, wallClock)
 	}
 
 	switch performResult {
@@ -347,6 +395,25 @@ func (stw *subtaskWorker) Run(ctx context.Context) error {
 		}
 	default:
 		return fmt.Errorf("unknown perform result: %d", performResult)
+	}
+
+	return nil
+}
+
+func (stw *subtaskWorker) stopAfterWallClock(ctx context.Context, msgChainID int64, limit time.Duration) error {
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), wallClockCleanupTimeout)
+	defer cancel()
+
+	if err := stw.subtaskCtx.Provider.EnsureChainConsistency(cleanupCtx, msgChainID); err != nil {
+		logrus.WithContext(cleanupCtx).WithError(err).Warn("failed to close the chain of a wall-clock stopped subtask")
+	}
+
+	message := fmt.Sprintf("subtask stopped after %s wall clock; partial results kept", limit)
+	if err := stw.SetResult(cleanupCtx, message); err != nil {
+		return fmt.Errorf("failed to record the wall-clock stop of subtask %d: %w", stw.subtaskCtx.SubtaskID, err)
+	}
+	if err := stw.SetStatus(cleanupCtx, database.SubtaskStatusFailed); err != nil {
+		return fmt.Errorf("failed to mark wall-clock stopped subtask %d failed: %w", stw.subtaskCtx.SubtaskID, err)
 	}
 
 	return nil

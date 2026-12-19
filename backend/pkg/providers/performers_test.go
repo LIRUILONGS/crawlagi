@@ -11,6 +11,7 @@ import (
 	"crawlagi/pkg/database"
 	"crawlagi/pkg/providers/provider"
 	"crawlagi/pkg/providers/tester/mock"
+	"crawlagi/pkg/schema"
 	"crawlagi/pkg/templates"
 	"crawlagi/pkg/tools"
 
@@ -63,10 +64,11 @@ func (q *performerDatasetCuratorQuerier) CreateMsgChain(ctx context.Context, arg
 
 type performerDatasetCuratorFlowExecutor struct {
 	tools.FlowToolsExecutor
-	executor tools.ContextToolsExecutor
+	executor *performerDatasetCuratorExecutor
 }
 
-func (f performerDatasetCuratorFlowExecutor) GetDatasetCuratorExecutor(tools.DatasetCuratorExecutorConfig) (tools.ContextToolsExecutor, error) {
+func (f performerDatasetCuratorFlowExecutor) GetDatasetCuratorExecutor(cfg tools.DatasetCuratorExecutorConfig) (tools.ContextToolsExecutor, error) {
+	f.executor.cfg = cfg
 	return f.executor, nil
 }
 
@@ -77,6 +79,7 @@ type performerDatasetCuratorCall struct {
 
 type performerDatasetCuratorExecutor struct {
 	tools.ContextToolsExecutor
+	cfg   tools.DatasetCuratorExecutorConfig
 	calls []performerDatasetCuratorCall
 }
 
@@ -88,11 +91,18 @@ func (e *performerDatasetCuratorExecutor) Tools() []llms.Tool {
 }
 
 func (e *performerDatasetCuratorExecutor) Execute(
-	_ context.Context, _ int64, _, name, _, _ string, args json.RawMessage,
+	ctx context.Context, _ int64, _, name, _, _ string, args json.RawMessage,
 ) (string, error) {
 	e.calls = append(e.calls, performerDatasetCuratorCall{name: name, args: string(args)})
+	if name == tools.DatasetResultToolName && e.cfg.DatasetResult != nil {
+		return e.cfg.DatasetResult(ctx, name, args)
+	}
 
 	return "ok", nil
+}
+
+func (e *performerDatasetCuratorExecutor) GetToolSchema(string) (*schema.Schema, error) {
+	return &schema.Schema{}, nil
 }
 
 func (e *performerDatasetCuratorExecutor) IsBarrierFunction(name string) bool {
@@ -141,10 +151,15 @@ func TestPerformer_PerformTaskDatasetCurator_SkipsATaskWithoutRecords(t *testing
 		"records": []map[string]any{{"id": "other", "source_url": "https://a.example/other"}},
 	})
 	require.NoError(t, err)
+	rejectedTaskRecords, err := json.Marshal(map[string]any{
+		"records": []map[string]any{{"id": "rejected", "source_url": "https://a.example/rejected"}},
+	})
+	require.NoError(t, err)
 
 	db := &performerDatasetCuratorQuerier{toolcalls: []database.Toolcall{
-		{ID: 1, Name: tools.CollectResultToolName, Args: withoutRecords, TaskID: sql.NullInt64{Int64: taskID, Valid: true}},
-		{ID: 2, Name: tools.CollectResultToolName, Args: otherTaskRecords, TaskID: sql.NullInt64{Int64: taskID + 1, Valid: true}},
+		{ID: 1, Name: tools.CollectResultToolName, Args: withoutRecords, TaskID: sql.NullInt64{Int64: taskID, Valid: true}, Status: database.ToolcallStatusFinished},
+		{ID: 2, Name: tools.CollectResultToolName, Args: otherTaskRecords, TaskID: sql.NullInt64{Int64: taskID + 1, Valid: true}, Status: database.ToolcallStatusFinished},
+		{ID: 3, Name: tools.CollectResultToolName, Args: rejectedTaskRecords, TaskID: sql.NullInt64{Int64: taskID, Valid: true}, Status: database.ToolcallStatusFailed},
 	}}
 	prv := &performerFailingProvider{err: errors.New("the curator must not call a model without records")}
 
@@ -179,9 +194,9 @@ func TestPerformer_PerformTaskDatasetCurator_CuratesTheTasksRecordsIntoADatasetC
 
 	db := &performerDatasetCuratorQuerier{
 		toolcalls: []database.Toolcall{
-			{ID: 1, Name: tools.CollectResultToolName, Args: recordsArgs, TaskID: sql.NullInt64{Int64: taskID, Valid: true}},
-			{ID: 2, Name: tools.CollectResultToolName, Args: otherTaskRecords, TaskID: sql.NullInt64{Int64: taskID + 1, Valid: true}},
-			{ID: 3, Name: tools.ReportResultToolName, Args: reportArgs, TaskID: sql.NullInt64{Int64: taskID, Valid: true}},
+			{ID: 1, Name: tools.CollectResultToolName, Args: recordsArgs, TaskID: sql.NullInt64{Int64: taskID, Valid: true}, Status: database.ToolcallStatusFinished},
+			{ID: 2, Name: tools.CollectResultToolName, Args: otherTaskRecords, TaskID: sql.NullInt64{Int64: taskID + 1, Valid: true}, Status: database.ToolcallStatusFinished},
+			{ID: 3, Name: tools.ReportResultToolName, Args: reportArgs, TaskID: sql.NullInt64{Int64: taskID, Valid: true}, Status: database.ToolcallStatusFinished},
 		},
 		tasks: []database.Task{{
 			ID:    taskID,
@@ -196,7 +211,7 @@ func TestPerformer_PerformTaskDatasetCurator_CuratesTheTasksRecordsIntoADatasetC
 		ToolCalls: []llms.ToolCall{{
 			ID:           "call_1",
 			Type:         "function",
-			FunctionCall: &llms.FunctionCall{Name: tools.DatasetResultToolName, Arguments: `{"message":"Curated the two rows."}`},
+			FunctionCall: &llms.FunctionCall{Name: tools.DatasetResultToolName, Arguments: `{"message":"Curated the two rows.","items":[{"id":"sku-1","name":"Widget","source_url":"https://a.example/products"},{"id":"sku-2","name":"Gadget","source_url":"https://a.example/products?page=2"}],"stats":{"total":2}}`},
 		}},
 	}}})
 
@@ -233,7 +248,131 @@ func TestPerformer_PerformTaskDatasetCurator_CuratesTheTasksRecordsIntoADatasetC
 
 	require.Len(t, executor.calls, 1)
 	assert.Equal(t, tools.DatasetResultToolName, executor.calls[0].name)
-	assert.Equal(t, `{"message":"Curated the two rows."}`, executor.calls[0].args)
+	assert.Contains(t, executor.calls[0].args, `"stats":{"total":2}`)
+}
+
+// A record's content_hash survives only when a crawl page of the task produced
+// it; the curator sees the removal note and is required to repeat it in notes.
+func TestPerformer_PerformTaskDatasetCurator_StripsUnverifiedContentHashesAndNotesThem(t *testing.T) {
+	const taskID = int64(7)
+	const realHash = "sha256:6573a05c142a5f27db3de8208a90b3e51436cde7626fd18dbac2595574cff4a1"
+	const fabricatedHash = "sha256:2f1b6ad4ee4a2f0f2b0d9e6c5d8f3e0c1a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d"
+
+	recordsArgs, err := json.Marshal(map[string]any{
+		"records": []map[string]any{
+			{"id": "real", "name": "Real", "source_url": "https://a.example/page", "content_hash": realHash},
+			{"id": "fake", "name": "Fake", "source_url": "https://a.example/page", "content_hash": fabricatedHash},
+		},
+	})
+	require.NoError(t, err)
+	crawlResult, err := json.Marshal(map[string]any{
+		"pages": []map[string]any{{"url": "https://a.example/page", "content": "hello page"}},
+	})
+	require.NoError(t, err)
+
+	db := &performerDatasetCuratorQuerier{
+		toolcalls: []database.Toolcall{
+			{ID: 1, Name: tools.CollectResultToolName, Args: recordsArgs, TaskID: sql.NullInt64{Int64: taskID, Valid: true}, Status: database.ToolcallStatusFinished},
+			{ID: 2, Name: tools.CrawlToolName, Result: string(crawlResult), TaskID: sql.NullInt64{Int64: taskID, Valid: true}, Status: database.ToolcallStatusFinished},
+		},
+		tasks: []database.Task{{ID: taskID, Title: "Collect pages", Input: "List the pages."}},
+	}
+	executor := &performerDatasetCuratorExecutor{}
+	prv := mock.NewProvider(provider.ProviderOpenAI, "openai", "curator-model")
+	prv.SetSequentialResponses(performerDatasetToolCall("call_1", `{"message":"Curated two rows.","items":[{"id":"real","name":"Real","source_url":"https://a.example/page"},{"id":"fake","name":"Fake","source_url":"https://a.example/page"}],"stats":{"total":2},"notes":["Removed unverified content_hash values."]}`))
+
+	fp := newFlowProvider()
+	fp.flowID = 42
+	fp.db = db
+	fp.Provider = prv
+	fp.prompter = templates.NewDefaultPrompter()
+	fp.executor = performerDatasetCuratorFlowExecutor{executor: executor}
+	fp.language = "English"
+	fp.tcIDTemplate = "toolu_{r:24:b}"
+
+	require.NoError(t, fp.performTaskDatasetCurator(context.Background(), taskID))
+	require.Len(t, db.chains, 1)
+
+	var messages []llms.MessageContent
+	require.NoError(t, json.Unmarshal(db.chains[0].Chain, &messages))
+	human := performerDatasetCuratorHumanText(t, messages)
+	assert.Contains(t, human, "Accepted records: 2")
+	assert.Contains(t, human, "Content-hash provenance note: 1 record content_hash value(s) were removed")
+	assert.Contains(t, human, realHash)
+	assert.NotContains(t, human, fabricatedHash)
+}
+
+// An empty dataset is never accepted for a task with accepted records; the
+// chain is retried once with an explicit correction, and a second empty run
+// would surface as an error rather than an empty recap.
+func TestPerformer_PerformTaskDatasetCurator_RetriesOnceAfterAnEmptyDataset(t *testing.T) {
+	const taskID = int64(7)
+
+	recordsArgs, err := json.Marshal(map[string]any{
+		"records": []map[string]any{{"id": "1", "name": "Widget", "source_url": "https://a.example/products"}},
+	})
+	require.NoError(t, err)
+	const emptyArgs = `{"message":"No items.","items":[],"stats":{"total":0}}`
+	const validArgs = `{"message":"Curated one row.","items":[{"id":"1","name":"Widget","source_url":"https://a.example/products"}],"stats":{"total":1}}`
+
+	db := &performerDatasetCuratorQuerier{
+		toolcalls: []database.Toolcall{
+			{ID: 1, Name: tools.CollectResultToolName, Args: recordsArgs, TaskID: sql.NullInt64{Int64: taskID, Valid: true}, Status: database.ToolcallStatusFinished},
+		},
+		tasks: []database.Task{{ID: taskID, Title: "Collect products", Input: "List the widgets."}},
+	}
+	executor := &performerDatasetCuratorExecutor{}
+	prv := mock.NewProvider(provider.ProviderOpenAI, "openai", "curator-model")
+	prv.SetSequentialResponses(
+		performerDatasetToolCall("call_1", emptyArgs),
+		emptyArgs,
+		emptyArgs,
+		emptyArgs,
+		performerDatasetToolCall("call_2", validArgs),
+	)
+
+	fp := newFlowProvider()
+	fp.flowID = 42
+	fp.db = db
+	fp.Provider = prv
+	fp.prompter = templates.NewDefaultPrompter()
+	fp.executor = performerDatasetCuratorFlowExecutor{executor: executor}
+	fp.language = "English"
+	fp.tcIDTemplate = "toolu_{r:24:b}"
+
+	require.NoError(t, fp.performTaskDatasetCurator(context.Background(), taskID))
+
+	var curatorChains []database.CreateMsgChainParams
+	for _, chain := range db.chains {
+		if chain.Type == database.MsgchainTypeDatasetCurator {
+			curatorChains = append(curatorChains, chain)
+		}
+	}
+	require.Len(t, curatorChains, 2, "the curator must run once, fail on empty items, and be retried once")
+
+	var firstMessages, secondMessages []llms.MessageContent
+	require.NoError(t, json.Unmarshal(curatorChains[0].Chain, &firstMessages))
+	require.NoError(t, json.Unmarshal(curatorChains[1].Chain, &secondMessages))
+	firstHuman := performerDatasetCuratorHumanText(t, firstMessages)
+	secondHuman := performerDatasetCuratorHumanText(t, secondMessages)
+	assert.NotContains(t, firstHuman, "previous dataset curation run failed")
+	assert.Contains(t, secondHuman, "previous dataset curation run failed")
+	assert.Contains(t, secondHuman, "accepted records")
+	assert.Contains(t, secondHuman, "stats.total equal to len(items)")
+
+	require.GreaterOrEqual(t, len(executor.calls), 2)
+	assert.Contains(t, executor.calls[0].args, `"items":[]`)
+	assert.Contains(t, executor.calls[len(executor.calls)-1].args, `"stats":{"total":1}`)
+}
+
+func performerDatasetToolCall(id, arguments string) *llms.ContentResponse {
+	return &llms.ContentResponse{Choices: []*llms.ContentChoice{{
+		ToolCalls: []llms.ToolCall{{
+			ID:           id,
+			Type:         "function",
+			FunctionCall: &llms.FunctionCall{Name: tools.DatasetResultToolName, Arguments: arguments},
+		}},
+	}}}
 }
 
 func TestPerformers_jsonRecordsForPrompt_TrimsToTheBudgetAndNotesIt(t *testing.T) {
@@ -249,9 +388,10 @@ func TestPerformers_jsonRecordsForPrompt_TrimsToTheBudgetAndNotesIt(t *testing.T
 
 	message := buildDatasetCuratorUserMessage(
 		database.Task{Title: "Collect products", Input: "List the widgets."},
-		"The task report text.", encoded, included, 2,
+		"The task report text.", encoded, included, 2, 0,
 	)
 	assert.Contains(t, message, "Prompt budget note")
 	assert.Contains(t, message, "trimmed")
 	assert.Contains(t, message, "1 of 2 records are included")
+	assert.Contains(t, message, "Accepted records: 2")
 }

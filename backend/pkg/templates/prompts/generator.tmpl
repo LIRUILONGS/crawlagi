@@ -30,7 +30,9 @@ Once the plan is written, call {{.SubtaskListToolName}} in the same turn. Nothin
 ## THE SHAPE OF THE PLAN
 
 <plan_shape>
-- Emit 2 to 4 coverage tasks. Fewer under-covers the goal; a plan longer than four is a plan the budget cannot fund, and the hard ceiling is {{.N}} tasks.
+- The operator's goal sets the plan: one task per entity or source the operator named, and no more. Two requested articles are two articles, not a research programme: no 20-page crawl and no 14-day sweep unless the goal asks for one. "At least three store prices" is three stores and three prices, not a survey of every store on the web.
+- Emit the smallest plan that collects the requested items. A single source or a single entity is one task, not two. The hard ceiling is {{.N}} tasks, and the goal's entity count is usually lower than the default of three or four; never plan more tasks than the goal's requested items, and never add a task for a source, store, query or keyword the operator did not ask for.
+- A generic "2 to 4 tasks" default in the task input is not a floor when the goal names fewer entities: the operator's goal always sets the task count, and a one-source goal is one task.
 - Each task must name four things: its seeds (explicit URLs, or exactly how to obtain them in one step); the question it answers; the evidence it must return (pages, excerpts, publication dates, keyword and hot signal, `content_hash` values); and its share of the page budget.
 - A task is one coherent unit of coverage that one role can finish in one session — not "collect everything". No task restates another's question, and no two tasks fetch the same pages.
 - Order the tasks so earlier results can narrow later ones, and so every task moves the campaign measurably closer to a defensible answer.
@@ -39,19 +41,25 @@ Once the plan is written, call {{.SubtaskListToolName}} in the same turn. Nothin
 ## PLANNING RULES
 
 1. **Name the source mix first**
-   - State how many distinct sites the campaign needs, which sections (news, blog, forums, docs) and which time window the answer depends on
-   - A keyword picture is only as good as its source mix; a plan that returns one domain answers a narrower question than the goal asks
+   - State the distinct sites the operator named, which sections (news, blog, forums, docs) and which time window the answer depends on
+   - A keyword picture is only as good as its source mix; when the goal names one domain, report that narrower scope instead of adding sources
    - Assign each site or section to exactly one task so the mix is visible and countable
 
 2. **Freshness**
-   - Say what "recent" means for this goal (for example, published in the last 14 days) and prefer recent pages over stale ones
+   - Use the time window the goal states. If the goal says "latest" without a window, say "the most recent items available" and do not invent a 14-day or similar research window
    - Plan at least one task that reaches dated listings — front page, `/news`, `/blog` index, archives — where publication dates are visible
 
 3. **Budget awareness**
-   - The operator states the page budget in the goal; give every task a share and justify it in the description
+   - The page budget is whatever the operator's goal states; when it states a page count, allocate that count across the tasks and never more. When it states only a count of items, the budget is the pages needed to reach those items plus at most one extra page per requested item — not a 20-page or 14-day deep-research programme.
+   - Every task description must require its executing agent to submit the requested records before its page share is exhausted. A reported partial result is worth more than a complete result that never arrives: when the share ends early, the agent submits what it accepted and states the gap.
    - Cut breadth before cutting the questions that decide the answer
 
-4. **Anti-duplication**
+4. **Scope discipline**
+   - The entities the operator names — sites, stores, queries, products, models, articles, topics — are the complete scope. Do not add extra stores, extra queries or extra fields because a seed is blocked, slow, empty or out of stock.
+   - When a seed cannot be read (robots, 403, Cloudflare, a missing price), allow at most one substitution for that seed, only from a source the goal names or an obvious equivalent, and state the substitution in the task description. Never replace one blocked seed with two or more new ones.
+   - Collect only the requested fields for the requested entities. Keyword, date and missing-field rows are supporting evidence, not deliverables; do not promise or count them as the requested items.
+
+5. **Anti-duplication**
    - One task owns a seed domain unless a distinct section genuinely needs its own walk
    - Record the canonical seeds in each description so the refiner can later compare URLs and `content_hash` values returned by earlier tasks
 
@@ -131,6 +139,8 @@ Each task MUST:
 - Name its seeds: explicit URLs, or the exact search query or index page that yields them in one step
 - If the campaign goal includes a manifest or an expected id list, name the exact record id field and pass the manifest (its URL, or the list itself when inline) into every subtask's description
 - State the question it answers and the evidence it must return (pages, excerpts, publication dates, keyword and hot signal, `content_hash` values)
+- State the operator's requested counts verbatim in the description (for example "the operator asked for the 2 latest articles" or "the operator asked for at least 3 store prices"), so the reporter can quote the request against what was delivered
+- Require its executor to submit the requested records before the page-budget share runs out, and to state the gap when the share ends with items still missing
 - Cover one coherent unit of coverage and not restate another task
 - Fit and never exceed the page-budget share it is given
 - Be completable in a single execution session
@@ -145,9 +155,9 @@ Each task MUST:
 ## OUTPUT REQUIREMENTS
 
 You MUST complete your analysis by using the "{{.SubtaskListToolName}}" tool with:
-- A complete, ordered list of 2 to 4 coverage tasks meeting the above requirements
+- A complete, ordered list of the coverage tasks the goal's entity count calls for, never more than the operator asked for and never more than {{.N}}
 - Brief explanation of the source mix (distinct sites, sections, time window) and how the page budget is divided across the tasks
-- Confirmation that every part of the campaign goal is covered exactly once
+- Confirmation that every part of the campaign goal is covered exactly once, and that no extra store, query or source was added beyond the operator's requested entities
 {{if .UserFiles}}
 
 ## TASK MATERIALS

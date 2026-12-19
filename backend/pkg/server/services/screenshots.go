@@ -2,12 +2,11 @@ package services
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
-	"path/filepath"
 	"slices"
 	"strconv"
 
+	"crawlagi/pkg/flowfiles"
 	"crawlagi/pkg/server/logger"
 	"crawlagi/pkg/server/models"
 	"crawlagi/pkg/server/rdb"
@@ -349,6 +348,10 @@ func (s *ScreenshotService) GetFlowScreenshotFile(c *gin.Context) {
 		return
 	}
 
-	flowDirName := fmt.Sprintf("flow-%d", resp.FlowID)
-	c.File(filepath.Join(s.dataDir, "screenshots", flowDirName, resp.Name))
+	path, ok := flowfiles.ResolveScreenshotFile(s.dataDir, resp.FlowID, resp.Name)
+	if !ok {
+		response.Error(c, response.ErrScreenshotsNotFound, nil)
+		return
+	}
+	c.File(path)
 }

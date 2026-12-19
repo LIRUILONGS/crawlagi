@@ -119,9 +119,7 @@ func IsNotFound(err error) bool {
 // GetPrimaryContainerPorts returns the host ports for a flow relative to
 // portsBase. A portsBase of 0 falls back to BaseContainerPortsNumber.
 func GetPrimaryContainerPorts(portsBase int, flowID int64) []int {
-	if portsBase <= 0 || portsBase > (65535-limitContainerPortsNumber) {
-		portsBase = BaseContainerPortsNumber
-	}
+	portsBase = normalizePortsBase(portsBase)
 	ports := make([]int, containerPortsNumber)
 	for i := range containerPortsNumber {
 		delta := (int(flowID)*containerPortsNumber + i) % limitContainerPortsNumber
@@ -270,14 +268,21 @@ func (dc *dockerClient) RunContainer(
 	})
 	logger.Info("running container")
 
+	ports, releasePorts, err := reserveFlowPorts(ctx, dc.client, dc.portsBase, flowID)
+	if err != nil {
+		return database.Container{}, err
+	}
+	defer releasePorts()
+
 	dbContainer, err := dc.db.CreateContainer(ctx, database.CreateContainerParams{
-		Type:     containerType,
-		Name:     containerName,
-		Image:    config.Image,
-		Status:   database.ContainerStatusStarting,
-		FlowID:   flowID,
-		LocalID:  database.StringToNullString(fmt.Sprintf("tmp-id-%d", flowID)),
-		LocalDir: database.StringToNullString(hostDir),
+		Type:      containerType,
+		Name:      containerName,
+		Image:     config.Image,
+		Status:    database.ContainerStatusStarting,
+		FlowID:    flowID,
+		LocalID:   database.StringToNullString(fmt.Sprintf("tmp-id-%d", flowID)),
+		LocalDir:  database.StringToNullString(hostDir),
+		HostPorts: []int32{int32(ports[0]), int32(ports[1])},
 	})
 	if err != nil {
 		return database.Container{}, fmt.Errorf("failed to create container in database: %w", err)
@@ -348,8 +353,9 @@ func (dc *dockerClient) RunContainer(
 		MaximumRetryCount: 5,
 	}
 
+	var volumeName string
 	if hostDir == "" {
-		volumeName := fmt.Sprintf("%s%s", containerName, WorkerVolumeNameSuffix)
+		volumeName = fmt.Sprintf("%s%s", containerName, WorkerVolumeNameSuffix)
 		volumeResult, err := dc.client.VolumeCreate(ctx, client.VolumeCreateOptions{
 			Name:   volumeName,
 			Driver: "local",
@@ -359,7 +365,8 @@ func (dc *dockerClient) RunContainer(
 			defer updateContainerInfo(database.ContainerStatusFailed, "")
 			return database.Container{}, fmt.Errorf("failed to create volume: %w", err)
 		}
-		hostDir = volumeResult.Volume.Name
+		volumeName = volumeResult.Volume.Name
+		hostDir = volumeName
 	}
 	hostConfig.Binds = append(hostConfig.Binds, fmt.Sprintf("%s:%s", hostDir, WorkFolderPathInContainer))
 
@@ -411,7 +418,7 @@ func (dc *dockerClient) RunContainer(
 				return database.Container{}, fmt.Errorf("invalid Docker public IP %q: %w", dc.publicIP, err)
 			}
 		}
-		for _, port := range GetPrimaryContainerPorts(dc.portsBase, flowID) {
+		for _, port := range ports {
 			containerPort, ok := network.PortFrom(uint16(port), network.TCP)
 			if !ok {
 				return database.Container{}, fmt.Errorf("invalid container port %d", port)
@@ -486,6 +493,8 @@ func (dc *dockerClient) RunContainer(
 	containerID := resp.ID
 	logger = logger.WithField("local_id", containerID)
 	logger.Info("container created")
+
+	dc.ensureWorkDirOwner(ctx, containerID, config.Image, config.User, workDir, volumeName, logger)
 
 	// Arm the exit watch before starting. The restart policy replaces a container
 	// that dies with a fresh attempt within milliseconds, and from then on the

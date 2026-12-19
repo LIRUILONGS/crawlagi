@@ -51,10 +51,10 @@ ORDER BY c.created_at DESC;
 
 -- name: CreateContainer :one
 INSERT INTO containers (
-  type, name, image, status, flow_id, local_id, local_dir
+  type, name, image, status, flow_id, local_id, local_dir, host_ports
 )
 VALUES (
-  $1, $2, $3, $4, $5, $6, $7
+  $1, $2, $3, $4, $5, $6, $7, $8
 )
 ON CONFLICT ON CONSTRAINT containers_local_id_unique
 DO UPDATE SET
@@ -63,7 +63,8 @@ DO UPDATE SET
   image = EXCLUDED.image,
   status = EXCLUDED.status,
   flow_id = EXCLUDED.flow_id,
-  local_dir = EXCLUDED.local_dir
+  local_dir = EXCLUDED.local_dir,
+  host_ports = EXCLUDED.host_ports
 RETURNING *;
 
 -- name: UpdateContainerStatusLocalID :one

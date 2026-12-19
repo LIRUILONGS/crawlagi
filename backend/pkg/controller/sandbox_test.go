@@ -73,7 +73,7 @@ func TestSandbox_RunContainer_RetriesTheNextPortLaneOnABindFailure(t *testing.T)
 		require.NoError(t, err)
 		assert.Equal(t, int64(8), created.ID)
 		assert.Equal(t, 2, original.callsMade())
-		assert.Empty(t, bases, "the flow kept its advertised port pair")
+		assert.Empty(t, bases, "the flow kept its preferred port lane")
 	})
 
 	t.Run("a held port moves the flow to the next lane", func(t *testing.T) {

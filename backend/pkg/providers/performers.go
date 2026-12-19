@@ -3,6 +3,7 @@ package providers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -128,7 +129,7 @@ func (fp *flowProvider) performTaskDatasetCurator(ctx context.Context, taskID in
 		taskReport string
 	)
 	for _, call := range calls {
-		if !call.TaskID.Valid || call.TaskID.Int64 != taskID {
+		if !call.TaskID.Valid || call.TaskID.Int64 != taskID || call.Status != database.ToolcallStatusFinished {
 			continue
 		}
 		switch call.Name {
@@ -137,6 +138,9 @@ func (fp *flowProvider) performTaskDatasetCurator(ctx context.Context, taskID in
 			if err := json.Unmarshal(call.Args, &payload); err != nil {
 				logrus.WithContext(ctx).WithError(err).WithField("toolcall_id", call.ID).Warn("skipping an unreadable collect_result while curating the task dataset")
 				continue
+			}
+			for _, record := range payload.Records {
+				tools.CanonicalizeRecordSourceURL(record)
 			}
 			records = append(records, payload.Records...)
 		case tools.ReportResultToolName:
@@ -149,6 +153,7 @@ func (fp *flowProvider) performTaskDatasetCurator(ctx context.Context, taskID in
 	if len(records) == 0 {
 		return nil
 	}
+	removedHashes := tools.StripUnverifiedContentHashes(records, tools.CrawlPageContentHashes(calls, taskID))
 
 	tasks, err := fp.db.GetFlowTasks(ctx, fp.flowID)
 	if err != nil {
@@ -185,53 +190,91 @@ func (fp *flowProvider) performTaskDatasetCurator(ctx context.Context, taskID in
 	if err != nil {
 		return fmt.Errorf("failed to serialize collected records: %w", err)
 	}
-	userTmpl := buildDatasetCuratorUserMessage(task, taskReport, recordsJSON, included, len(records))
+	userTmpl := buildDatasetCuratorUserMessage(task, taskReport, recordsJSON, included, len(records), removedHashes)
 
-	ctx = tools.PutAgentContext(ctx, msgChainType)
-	cfg := tools.DatasetCuratorExecutorConfig{
-		TaskID: &taskID,
-		DatasetResult: func(ctx context.Context, name string, args json.RawMessage) (string, error) {
-			var result tools.DatasetResult
-			if err := json.Unmarshal(args, &result); err != nil {
-				return "", fmt.Errorf("failed to unmarshal dataset result: %w", err)
-			}
-			if err := result.Validate(); err != nil {
-				return "", fmt.Errorf("invalid dataset result: %w", err)
-			}
-			return "dataset result successfully processed", nil
-		},
+	delivered := false
+	run := func(userTmpl string) error {
+		delivered = false
+		runCtx := tools.PutAgentContext(ctx, msgChainType)
+		cfg := tools.DatasetCuratorExecutorConfig{
+			TaskID: &taskID,
+			DatasetResult: func(ctx context.Context, name string, args json.RawMessage) (string, error) {
+				var result tools.DatasetResult
+				if err := json.Unmarshal(args, &result); err != nil {
+					return "", fmt.Errorf("failed to unmarshal dataset result: %w", err)
+				}
+				if err := result.Validate(); err != nil {
+					if errors.Is(err, tools.ErrEmptyDatasetItems) {
+						return "", fmt.Errorf("invalid dataset result: %w (accepted records: %d)", err, len(records))
+					}
+					return "", fmt.Errorf("invalid dataset result: %w", err)
+				}
+				if removedHashes > 0 && !datasetNotesMentionContentHash(result.Notes) {
+					return "", fmt.Errorf("invalid dataset result: notes must state that %d unverified content_hash value(s) were removed because no crawl page produced them", removedHashes)
+				}
+				delivered = true
+				return "dataset result successfully processed", nil
+			},
+		}
+		executor, err := fp.executor.GetDatasetCuratorExecutor(cfg)
+		if err != nil {
+			return fmt.Errorf("failed to get dataset curator executor: %w", err)
+		}
+
+		chain := []llms.MessageContent{
+			llms.TextParts(llms.ChatMessageTypeSystem, systemTmpl),
+			llms.TextParts(llms.ChatMessageTypeHuman, userTmpl),
+		}
+		chainBlob, err := json.Marshal(chain)
+		if err != nil {
+			return fmt.Errorf("failed to marshal dataset curator chain: %w", err)
+		}
+
+		msgChain, err := fp.db.CreateMsgChain(runCtx, database.CreateMsgChainParams{
+			Type:          msgChainType,
+			Model:         fp.Model(optAgentType),
+			ModelProvider: string(fp.Type()),
+			Chain:         chainBlob,
+			FlowID:        fp.flowID,
+			TaskID:        database.Int64ToNullInt64(&taskID),
+		})
+		if err != nil {
+			return fmt.Errorf("failed to create dataset curator msg chain: %w", err)
+		}
+
+		if err := fp.performAgentChain(runCtx, optAgentType, msgChain.ID, &taskID, nil, chain, executor, fp.summarizer); err != nil {
+			return fmt.Errorf("failed to get dataset curator result: %w", err)
+		}
+		if !delivered {
+			return fmt.Errorf("%w: the curator chain ended without an accepted dataset_result", tools.ErrEmptyDatasetItems)
+		}
+		return nil
 	}
-	executor, err := fp.executor.GetDatasetCuratorExecutor(cfg)
+
+	err = run(userTmpl)
+	if err != nil && errors.Is(err, tools.ErrEmptyDatasetItems) {
+		logrus.WithContext(ctx).WithError(err).Warn("dataset curator returned no items for a task with accepted records; retrying the chain once with a correction")
+		correction := fmt.Sprintf("\n\nThe previous dataset curation run failed: %v\nThis task has %d accepted records, so the retry must return a non-empty items array with one item per entity, stats.total equal to len(items), and no metadata-only rows.", err, len(records))
+		err = run(userTmpl + correction)
+	}
 	if err != nil {
-		return fmt.Errorf("failed to get dataset curator executor: %w", err)
-	}
-
-	chain := []llms.MessageContent{
-		llms.TextParts(llms.ChatMessageTypeSystem, systemTmpl),
-		llms.TextParts(llms.ChatMessageTypeHuman, userTmpl),
-	}
-	chainBlob, err := json.Marshal(chain)
-	if err != nil {
-		return fmt.Errorf("failed to marshal dataset curator chain: %w", err)
-	}
-
-	msgChain, err := fp.db.CreateMsgChain(ctx, database.CreateMsgChainParams{
-		Type:          msgChainType,
-		Model:         fp.Model(optAgentType),
-		ModelProvider: string(fp.Type()),
-		Chain:         chainBlob,
-		FlowID:        fp.flowID,
-		TaskID:        database.Int64ToNullInt64(&taskID),
-	})
-	if err != nil {
-		return fmt.Errorf("failed to create dataset curator msg chain: %w", err)
-	}
-
-	if err := fp.performAgentChain(ctx, optAgentType, msgChain.ID, &taskID, nil, chain, executor, fp.summarizer); err != nil {
-		return fmt.Errorf("failed to get dataset curator result: %w", err)
+		logrus.WithContext(ctx).WithError(err).Error("dataset curation failed for a task with accepted records")
+		if fp.msgLog != nil {
+			_, _ = fp.msgLog.PutMsg(ctx, database.MsglogTypeThoughts, &taskID, nil, 0, "", fmt.Sprintf("Dataset curation failed for task %d: %v", taskID, err))
+		}
+		return fmt.Errorf("dataset curator failed for task %d with %d accepted records: %w", taskID, len(records), err)
 	}
 
 	return nil
+}
+
+func datasetNotesMentionContentHash(notes []string) bool {
+	for _, note := range notes {
+		if strings.Contains(strings.ToLower(note), "content_hash") {
+			return true
+		}
+	}
+	return false
 }
 
 func jsonRecordsForPrompt(records []map[string]any, limit int) (string, int, error) {
@@ -267,7 +310,7 @@ func jsonRecordsForPrompt(records []map[string]any, limit int) (string, int, err
 	return string(trimmed), included, nil
 }
 
-func buildDatasetCuratorUserMessage(task database.Task, report, recordsJSON string, included, total int) string {
+func buildDatasetCuratorUserMessage(task database.Task, report, recordsJSON string, included, total, removedHashes int) string {
 	var b strings.Builder
 
 	fmt.Fprintf(&b, "Task title: %s\n\n", strings.TrimSpace(task.Title))
@@ -279,11 +322,15 @@ func buildDatasetCuratorUserMessage(task database.Task, report, recordsJSON stri
 	} else {
 		b.WriteString(report)
 	}
-	b.WriteString("\n\nCollected records (JSON array):\n")
+	fmt.Fprintf(&b, "\n\nAccepted records: %d (finished collect_result payloads only).\n", total)
+	b.WriteString("\nCollected records (JSON array):\n")
 	b.WriteString(recordsJSON)
 	b.WriteString("\n")
 	if included < total {
 		fmt.Fprintf(&b, "\nPrompt budget note: the records payload was trimmed to fit %d KiB; %d of %d records are included and %d are omitted.\n", datasetCuratorRecordsLimit>>10, included, total, total-included)
+	}
+	if removedHashes > 0 {
+		fmt.Fprintf(&b, "\nContent-hash provenance note: %d record content_hash value(s) were removed because no crawl page of this task produced them. Your notes must state that those unverified content_hash values were removed (mention content_hash and the count); do not invent or restore them.\n", removedHashes)
 	}
 
 	return b.String()
@@ -376,8 +423,8 @@ func decodeGeneratorSubtaskList(args json.RawMessage) (tools.SubtaskList, error)
 	if err := json.Unmarshal(args, &list); err != nil {
 		return list, fmt.Errorf("failed to unmarshal subtask list: %w", err)
 	}
-	if list.Subtasks == nil {
-		return list, fmt.Errorf("failed to unmarshal subtask list: subtasks array is missing")
+	if err := list.Validate(); err != nil {
+		return list, fmt.Errorf("invalid subtask list: %w", err)
 	}
 	return list, nil
 }

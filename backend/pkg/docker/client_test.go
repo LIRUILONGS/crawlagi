@@ -11,6 +11,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -268,14 +269,15 @@ func (r *containerRecorder) CreateContainer(
 	}
 	r.created = arg
 	r.row = database.Container{
-		ID:       1,
-		Type:     arg.Type,
-		Name:     arg.Name,
-		Image:    arg.Image,
-		Status:   arg.Status,
-		LocalID:  arg.LocalID,
-		LocalDir: arg.LocalDir,
-		FlowID:   arg.FlowID,
+		ID:        1,
+		Type:      arg.Type,
+		Name:      arg.Name,
+		Image:     arg.Image,
+		Status:    arg.Status,
+		LocalID:   arg.LocalID,
+		LocalDir:  arg.LocalDir,
+		FlowID:    arg.FlowID,
+		HostPorts: arg.HostPorts,
 	}
 	return r.row, nil
 }
@@ -548,7 +550,7 @@ func TestClient_RunContainer_BindsThePerFlowHostDir(t *testing.T) {
 
 // In bridge mode the sandbox joins the configured network and publishes the flow's ports on the public IP.
 func TestClient_RunContainer_JoinsTheNetworkAndPublishesFlowPorts(t *testing.T) {
-	dc, _ := newRunContainerClient(t)
+	dc, recorder := newRunContainerClient(t)
 	dc.network = dockerProbeNetwork(t, dc)
 	dc.publicIP = "127.0.0.1"
 	flowID := int64(4)
@@ -572,6 +574,49 @@ func TestClient_RunContainer_JoinsTheNetworkAndPublishesFlowPorts(t *testing.T) 
 		require.Equal(t, strconv.Itoa(port), published[0].HostPort)
 		require.Equal(t, "127.0.0.1", published[0].HostIP.String())
 	}
+	require.Equal(t, []int32{int32(dc.portsBase + 8), int32(dc.portsBase + 9)}, recorder.row.HostPorts,
+		"the row must carry the pair the container actually publishes")
+}
+
+func TestClient_RunContainer_ChownsTheWorkDirToTheSandboxUser(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("host chown is not available on windows")
+	}
+	if os.Geteuid() != 0 {
+		t.Skip("the app must run as root to chown the workdir")
+	}
+
+	dc, _ := newRunContainerClient(t)
+	dc.hostDir = dc.dataDir
+	flowID := int64(23)
+	workDir := filepath.Join(dc.dataDir, "flow-23")
+	require.NoError(t, os.MkdirAll(filepath.Join(workDir, "nested"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(workDir, "nested", "seed.txt"), []byte("seed"), 0o644))
+
+	config := probeConfig()
+	config.User = "1000:1000"
+	row, _ := runProbeContainer(t, dc, probeName(t), flowID, config, nil)
+
+	output := runInSandbox(t, dc, row.LocalID.String,
+		"stat -c '%u:%g' /work /work/nested /work/nested/seed.txt")
+	require.Equal(t, "1000:1000\n1000:1000\n1000:1000", strings.TrimSpace(output))
+}
+
+func TestClient_RunContainer_ChownsTheNamedVolumeWorkDirToTheSandboxUser(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("host chown is not available on windows")
+	}
+	if os.Geteuid() != 0 {
+		t.Skip("the app must run as root to chown the workdir")
+	}
+
+	dc, _ := newRunContainerClient(t)
+	config := probeConfig()
+	config.User = "1000:1000"
+	row, _ := runProbeContainer(t, dc, probeName(t), 24, config, nil)
+
+	output := runInSandbox(t, dc, row.LocalID.String, "stat -c '%u:%g' /work")
+	require.Equal(t, "1000:1000", strings.TrimSpace(output))
 }
 
 func TestClient_EnsureDockerNetwork_CreatesAMissingNetworkOnce(t *testing.T) {

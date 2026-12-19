@@ -3,9 +3,11 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"crawlagi/pkg/config"
+	"crawlagi/pkg/crawl"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -27,6 +29,38 @@ func TestCrawlAction_CaptureScreenshots_DefaultsOff(t *testing.T) {
 	}
 	if !on.CaptureScreenshots {
 		t.Error("CaptureScreenshots = false for capture_screenshots:true, want true")
+	}
+}
+
+func TestCrawl_MarshalCrawlResult_CapsPageContentAt16000Bytes(t *testing.T) {
+	const marker = "\n\n[truncated at 16000 bytes: work from this text and the title; re-crawling the same URL returns the same truncation]"
+
+	tests := []struct {
+		name    string
+		content string
+		want    string
+	}{
+		{name: "under the cap", content: "short page", want: "short page"},
+		{name: "exactly the cap", content: strings.Repeat("a", 16000), want: strings.Repeat("a", 16000)},
+		{
+			name:    "over the cap",
+			content: strings.Repeat("b", 16001),
+			want:    strings.Repeat("b", 16000) + marker,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			encoded, err := marshalCrawlResult(crawl.Result{
+				Pages: []crawl.Page{{URL: "https://example.com/page", Status: 200, Content: tt.content}},
+			}, false)
+			require.NoError(t, err)
+
+			var out crawlToolResult
+			require.NoError(t, json.Unmarshal([]byte(encoded), &out))
+			require.Len(t, out.Pages, 1)
+			assert.Equal(t, tt.want, out.Pages[0].Content)
+		})
 	}
 }
 

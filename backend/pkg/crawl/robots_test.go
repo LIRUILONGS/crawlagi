@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -177,6 +178,81 @@ func TestCrawl_Robots_HandlesConcurrentCalls(t *testing.T) {
 	}
 	if got := requests.Load(); got != 1 {
 		t.Errorf("robots.txt fetched %d times concurrently, want 1", got)
+	}
+}
+
+func TestCrawl_Robots_DecisionNamesTheRuleAndHost(t *testing.T) {
+	server := robotsServer(t, "User-agent: *\nDisallow: /private\nAllow: /private/open\n", http.StatusOK)
+	cache := NewRobotsCache("CrawlAGI/1.0")
+	host := strings.TrimPrefix(server.URL, "http://")
+
+	refused, err := cache.Decide(context.Background(), server.URL+"/private/secret")
+	if err != nil {
+		t.Fatalf("Decide(%q): %v", server.URL+"/private/secret", err)
+	}
+	if refused.Allowed {
+		t.Error("Allowed = true for a disallowed path, want false")
+	}
+	if refused.Rule != "Disallow: /private" {
+		t.Errorf("Rule = %q, want %q", refused.Rule, "Disallow: /private")
+	}
+	if refused.Host != host {
+		t.Errorf("Host = %q, want %q", refused.Host, host)
+	}
+	if refused.UserAgent != "CrawlAGI/1.0" {
+		t.Errorf("UserAgent = %q, want %q", refused.UserAgent, "CrawlAGI/1.0")
+	}
+	if refused.Unavailable {
+		t.Error("Unavailable = true for a read robots.txt, want false")
+	}
+
+	allowed, err := cache.Decide(context.Background(), server.URL+"/private/open/report")
+	if err != nil {
+		t.Fatalf("Decide(%q): %v", server.URL+"/private/open/report", err)
+	}
+	if !allowed.Allowed {
+		t.Error("Allowed = false for an allowed path, want true")
+	}
+	if allowed.Rule != "Allow: /private/open" {
+		t.Errorf("Rule = %q, want %q", allowed.Rule, "Allow: /private/open")
+	}
+}
+
+func TestCrawl_Robots_DecisionMarksAnUnreadableFileAndAllows(t *testing.T) {
+	server := robotsServer(t, "down", http.StatusServiceUnavailable)
+	cache := NewRobotsCache("CrawlAGI/1.0")
+
+	decision, err := cache.Decide(context.Background(), server.URL+"/anything")
+	if err != nil {
+		t.Fatalf("Decide() error = %v, want allow-all fallback", err)
+	}
+	if !decision.Allowed {
+		t.Error("Allowed = false for an unreadable robots.txt, want true")
+	}
+	if !decision.Unavailable {
+		t.Error("Unavailable = false for a 503 robots.txt, want true")
+	}
+	if decision.Reason != "HTTP 503" {
+		t.Errorf("Reason = %q, want %q", decision.Reason, "HTTP 503")
+	}
+}
+
+func TestCrawl_Robots_DecisionTreatsAnAbsentFileAsAllowWithoutWarning(t *testing.T) {
+	server := robotsServer(t, "missing", http.StatusNotFound)
+	cache := NewRobotsCache("CrawlAGI/1.0")
+
+	decision, err := cache.Decide(context.Background(), server.URL+"/anything")
+	if err != nil {
+		t.Fatalf("Decide() error = %v", err)
+	}
+	if !decision.Allowed {
+		t.Error("Allowed = false for a 404 robots.txt, want true")
+	}
+	if decision.Unavailable {
+		t.Error("Unavailable = true for a 404 robots.txt, want false")
+	}
+	if decision.Rule != "" {
+		t.Errorf("Rule = %q with no matching rule, want empty", decision.Rule)
 	}
 }
 

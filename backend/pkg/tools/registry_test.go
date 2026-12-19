@@ -2,6 +2,7 @@ package tools
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"crawlagi/pkg/database"
@@ -257,5 +258,50 @@ func TestRegistry_AllowedToolListsNameKnownToolsOnce(t *testing.T) {
 	}
 	if !slices.Contains(allowedStoringInMemoryTools, SearchToolName) {
 		t.Errorf("allowedStoringInMemoryTools must contain %q", SearchToolName)
+	}
+}
+
+func TestRegistry_GetRegistryDefinitions_StatesTheArgumentLimits(t *testing.T) {
+	t.Parallel()
+
+	defs := GetRegistryDefinitions()
+	tests := []struct {
+		name string
+		tool string
+		want []string
+	}{
+		{
+			name: "collect_result records",
+			tool: CollectResultToolName,
+			want: []string{"source_url", "aliases", "4000", "http/https", "200 rows"},
+		},
+		{
+			name: "dataset_result strictness",
+			tool: DatasetResultToolName,
+			want: []string{"items must be non-empty", "stats.total", "record_type"},
+		},
+		{
+			name: "crawl path regexes",
+			tool: CrawlToolName,
+			want: []string{"RE2", "lookahead", "allow_paths"},
+		},
+		{
+			name: "subtask_list shape",
+			tool: SubtaskListToolName,
+			want: []string{"subtasks", "missing"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			description := defs[tt.tool].Description
+			for _, want := range tt.want {
+				if !strings.Contains(description, want) {
+					t.Errorf("%s description does not state %q: %s", tt.tool, want, description)
+				}
+			}
+		})
 	}
 }

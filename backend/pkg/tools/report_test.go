@@ -24,6 +24,12 @@ func (f fakeReportStore) GetFlowToolcalls(context.Context, int64) ([]database.To
 func reportCollectCall(t *testing.T, taskID int64, payload CollectResult) database.Toolcall {
 	t.Helper()
 
+	return reportCollectCallWithStatus(t, taskID, database.ToolcallStatusFinished, payload)
+}
+
+func reportCollectCallWithStatus(t *testing.T, taskID int64, status database.ToolcallStatus, payload CollectResult) database.Toolcall {
+	t.Helper()
+
 	raw, err := json.Marshal(payload)
 	if err != nil {
 		t.Fatalf("failed to marshal collect payload: %v", err)
@@ -32,6 +38,7 @@ func reportCollectCall(t *testing.T, taskID int64, payload CollectResult) databa
 		Name:   CollectResultToolName,
 		Args:   raw,
 		TaskID: database.Int64ToNullInt64(&taskID),
+		Status: status,
 	}
 }
 
@@ -67,6 +74,7 @@ func threeReportPayloads(t *testing.T) []database.Toolcall {
 		{
 			Name:   CrawlToolName,
 			TaskID: database.Int64ToNullInt64(&crawlTask),
+			Status: database.ToolcallStatusFinished,
 			Result: `{"pages":[{"url":"https://b.example/y","skipped_reason":"robots"},{"url":"https://b.example/z","skipped_reason":"robots"},{"url":"https://b.example/w","skipped_reason":"off_host"},{"url":"https://b.example/kept","status":200}]}`,
 		},
 	}
@@ -151,6 +159,61 @@ func TestReport_ComputeCoverage_SumsTaskPayloads(t *testing.T) {
 	}
 }
 
+// A rejected collect_result is not a delivered batch: its rows, keywords and
+// pages must stay out of every aggregate even though the call is in the flow.
+func TestReport_AggregateCoverage_ExcludesRejectedCollectCalls(t *testing.T) {
+	t.Parallel()
+
+	const taskID int64 = 7
+	crawlTask := taskID
+	calls := []database.Toolcall{
+		reportCollectCall(t, taskID, CollectResult{
+			URL:            "https://a.example/kept",
+			PagesCollected: 1,
+			Keywords:       []string{"kept"},
+			Records: []map[string]any{
+				{"id": "1", "record_type": "product", "source_url": "https://a.example/kept"},
+			},
+		}),
+		reportCollectCallWithStatus(t, taskID, database.ToolcallStatusFailed, CollectResult{
+			URL:            "https://b.example/rejected",
+			PagesCollected: 10,
+			PagesSkipped:   5,
+			Keywords:       []string{"rejected"},
+			Records: []map[string]any{
+				{"id": "2", "record_type": "product", "source_url": "https://b.example/rejected"},
+				{"id": "3", "record_type": "product", "source_url": "https://b.example/rejected"},
+			},
+		}),
+		{
+			Name:   CrawlToolName,
+			TaskID: database.Int64ToNullInt64(&crawlTask),
+			Status: database.ToolcallStatusFailed,
+			Result: `{"pages":[{"url":"https://b.example/rejected","skipped_reason":"robots"}]}`,
+		},
+	}
+
+	agg, err := ComputeCoverage(t.Context(), fakeReportStore{calls: calls}, 45, taskID)
+	if err != nil {
+		t.Fatalf("ComputeCoverage returned an error: %v", err)
+	}
+	if agg.Payloads != 1 || agg.Collected != 1 || agg.Skipped != 0 || agg.Keywords != 1 {
+		t.Errorf("aggregate = payloads:%d collected:%d skipped:%d keywords:%d, want only the finished call", agg.Payloads, agg.Collected, agg.Skipped, agg.Keywords)
+	}
+	if agg.Records.TotalRows != 1 || agg.Records.DistinctRows != 1 {
+		t.Errorf("records = total:%d distinct:%d, want only the finished call's one row", agg.Records.TotalRows, agg.Records.DistinctRows)
+	}
+	if len(agg.SkipReasons) != 0 {
+		t.Errorf("SkipReasons = %v, want none: a failed crawl result is not a crawl", agg.SkipReasons)
+	}
+	block := agg.GroundTruthBlock()
+	for _, forbidden := range []string{"rejected", "b.example", "robots=1"} {
+		if strings.Contains(block, forbidden) {
+			t.Errorf("ground truth leaked %q from the rejected call:\n%s", forbidden, block)
+		}
+	}
+}
+
 func reportRecordsCalls(t *testing.T, taskID int64) []database.Toolcall {
 	t.Helper()
 
@@ -208,14 +271,18 @@ func TestReport_RecordsAggregate_CountsRowsTypesSourcesAndHosts(t *testing.T) {
 	if got := agg.Records.RecordTypes; len(got) != 2 || got[0] != (RecordTypeCount{Type: "product", Count: 3}) || got[1] != (RecordTypeCount{Type: "article", Count: 1}) {
 		t.Errorf("RecordTypes = %+v, want product=3 then article=1 (untyped rows do not count)", got)
 	}
+	if agg.Records.UntypedRows != 1 {
+		t.Errorf("UntypedRows = %d, want 1 row without record_type", agg.Records.UntypedRows)
+	}
 	if got := agg.Records.Hosts; got[0] != (RecordHostCount{Host: "a.example", Count: 3}) || got[1] != (RecordHostCount{Host: "b.example", Count: 1}) || got[2] != (RecordHostCount{Host: "c.example", Count: 1}) {
 		t.Errorf("Hosts = %+v, want a.example=3, b.example=1, c.example=1", got)
 	}
 
 	block := agg.GroundTruthBlock()
 	for _, want := range []string{
-		"records: total=5 distinct=4 source_urls=4 hosts=3",
+		"records: total=5 distinct=4 source_urls=4 hosts=3 untyped=1",
 		"record types: product=3, article=1",
+		"content hashes: verified=0 unverified=0",
 		"top source hosts (3 of 3 distinct): a.example=3, b.example=1, c.example=1",
 	} {
 		if !strings.Contains(block, want) {
@@ -224,6 +291,20 @@ func TestReport_RecordsAggregate_CountsRowsTypesSourcesAndHosts(t *testing.T) {
 	}
 	if strings.Contains(block, "other.example") || strings.Contains(block, "noise") {
 		t.Error("ground truth picked up another task's records")
+	}
+
+	section := agg.ComputedSection()
+	for _, want := range []string{
+		"## Records (computed)",
+		"| product | 3 |",
+		"| article | 1 |",
+		"| (untyped) | 1 |",
+		"| **Total** | **5** |",
+		"verified=0 unverified=0",
+	} {
+		if !strings.Contains(section, want) {
+			t.Errorf("computed records section missing %q:\n%s", want, section)
+		}
 	}
 }
 
@@ -265,6 +346,128 @@ func TestReport_RecordsAggregate_CapsAndSortsTopHosts(t *testing.T) {
 	}
 	if hosts[1] != (RecordHostCount{Host: "ha.example", Count: 1}) || hosts[9] != (RecordHostCount{Host: "hi.example", Count: 1}) {
 		t.Errorf("Hosts = %+v, want ties sorted by host from ha.example through hi.example", hosts)
+	}
+}
+
+// A record's hash passes only when a crawl page of the task produced it; a
+// fabricated value is counted unverified and stripped before curation.
+func TestReport_AggregateRecords_VerifiesContentHashAgainstCrawlPages(t *testing.T) {
+	t.Parallel()
+
+	const realContentHash = "sha256:100a90ec4b68d97bbf124e59777598c14ef1712431150946b4f3f3c41d0e71b3"
+	const reportedHash = "sha256:reported-by-the-crawl"
+	const fabricatedHash = "sha256:2f1b6ad4ee4a2f0f2b0d9e6c5d8f3e0c1a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d"
+
+	const taskID int64 = 7
+	crawlTask := taskID
+	crawlResult, err := json.Marshal(map[string]any{
+		"pages": []map[string]any{{
+			"url":          "https://a.example/page",
+			"content":      "page body",
+			"content_hash": reportedHash,
+		}},
+	})
+	if err != nil {
+		t.Fatalf("marshalling crawl result: %v", err)
+	}
+	records := []map[string]any{
+		{"id": "real", "record_type": "article", "source_url": "https://a.example/page", "content_hash": realContentHash},
+		{"id": "reported", "record_type": "article", "source_url": "https://a.example/page", "content_hash": reportedHash},
+		{"id": "fabricated", "record_type": "article", "source_url": "https://a.example/page", "content_hash": fabricatedHash},
+	}
+	calls := []database.Toolcall{
+		{Name: CrawlToolName, TaskID: database.Int64ToNullInt64(&crawlTask), Status: database.ToolcallStatusFinished, Result: string(crawlResult)},
+		reportCollectCall(t, taskID, CollectResult{
+			URL:            "https://a.example/page",
+			PagesCollected: 1,
+			Records:        records,
+		}),
+	}
+
+	agg, err := ComputeCoverage(t.Context(), fakeReportStore{calls: calls}, 45, taskID)
+	if err != nil {
+		t.Fatalf("ComputeCoverage returned an error: %v", err)
+	}
+	if agg.Records.ContentHashesVerified != 2 || agg.Records.ContentHashesUnverified != 1 {
+		t.Errorf("content hashes = verified:%d unverified:%d, want 2 verified and 1 unverified", agg.Records.ContentHashesVerified, agg.Records.ContentHashesUnverified)
+	}
+	if block := agg.GroundTruthBlock(); !strings.Contains(block, "content hashes: verified=2 unverified=1") {
+		t.Errorf("ground truth does not report the content-hash check:\n%s", block)
+	}
+
+	toCurate := []map[string]any{
+		{"id": "real", "content_hash": realContentHash},
+		{"id": "fabricated", "content_hash": fabricatedHash},
+	}
+	if removed := StripUnverifiedContentHashes(toCurate, CrawlPageContentHashes(calls, taskID)); removed != 1 {
+		t.Errorf("removed = %d, want the one fabricated hash removed", removed)
+	}
+	if got, ok := toCurate[0]["content_hash"]; !ok || got != realContentHash {
+		t.Errorf("the verified hash was removed or changed: %v", got)
+	}
+	if _, ok := toCurate[1]["content_hash"]; ok {
+		t.Error("the fabricated hash survived curation input stripping")
+	}
+}
+
+// The reporter quotes weights it can see: every recorded signal weight must
+// appear in the ground truth, and keyword-only terms are counted as unknown.
+func TestReport_CoverageAggregate_RendersHotSignalWeights(t *testing.T) {
+	t.Parallel()
+
+	const taskID int64 = 7
+	calls := []database.Toolcall{
+		reportCollectCall(t, taskID, CollectResult{
+			URL:            "https://a.example/x",
+			PagesCollected: 1,
+			Keywords:       []string{"ai chip", "hype"},
+			HotSignals: []HotSignal{{
+				Term: "ai chip", Weight: 0.8, Source: "title", SourceURL: "https://a.example/x",
+			}},
+		}),
+		reportCollectCall(t, taskID, CollectResult{
+			URL:            "https://b.example/y",
+			PagesCollected: 1,
+			Keywords:       []string{"ai chip"},
+			HotSignals: []HotSignal{{
+				Term: "ai chip", Weight: 0.2, Source: "body", SourceURL: "https://b.example/y",
+			}},
+		}),
+	}
+
+	agg, err := ComputeCoverage(t.Context(), fakeReportStore{calls: calls}, 45, taskID)
+	if err != nil {
+		t.Fatalf("ComputeCoverage returned an error: %v", err)
+	}
+	if agg.Keywords != 2 {
+		t.Errorf("Keywords = %d, want 2 distinct terms", agg.Keywords)
+	}
+	if agg.HotSignals.Signals != 2 || agg.HotSignals.UnknownWeights != 1 {
+		t.Errorf("hot signals = signals:%d unknown:%d, want 2 signals and 1 unknown term", agg.HotSignals.Signals, agg.HotSignals.UnknownWeights)
+	}
+
+	block := agg.GroundTruthBlock()
+	for _, want := range []string{
+		"hot signals: terms=2 signals=2 weights_unknown=1",
+		"hot signal weights: term | weight | placements | source_urls",
+		"ai chip | 1 | body; title | https://a.example/x, https://b.example/y",
+		"hype | unknown | none | none",
+	} {
+		if !strings.Contains(block, want) {
+			t.Errorf("ground truth block missing %q:\n%s", want, block)
+		}
+	}
+
+	section := agg.ComputedSection()
+	for _, want := range []string{
+		"## Hot signals (computed)",
+		"weights_unknown=1",
+		"| ai chip | 1 | body; title | https://a.example/x, https://b.example/y |",
+		"| hype | unknown | none | none |",
+	} {
+		if !strings.Contains(section, want) {
+			t.Errorf("computed hot signals section missing %q:\n%s", want, section)
+		}
 	}
 }
 

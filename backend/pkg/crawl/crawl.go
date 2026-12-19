@@ -209,7 +209,7 @@ func (e *Engine) Run(ctx context.Context, req Request) (Result, error) {
 			if req.CaptureScreenshots && e.captureScreenshot != nil && screenshots < maxScreenshotsPerCall {
 				screenshots++
 				path, shotErr := e.captureScreenshot(ctx, page.URL)
-				if shotErr != nil {
+				if shotErr != nil || strings.TrimSpace(path) == "" {
 					result.ScreenshotsFailed++
 				} else {
 					page.Screenshot = path

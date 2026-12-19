@@ -1643,6 +1643,7 @@ func (fw *flowWorker) execTask(ctx context.Context, spanName, input string, task
 	)
 
 	ctx, _ = span.Observation(ctx)
+	ctx = withFlowWallClock(ctx, flowWallClock())
 
 	if err := task.Run(ctx); err != nil {
 		// if task is stopped by user and it's not finished yet

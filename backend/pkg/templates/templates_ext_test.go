@@ -159,6 +159,16 @@ func TestTemplates_GetDefaultPrompts_PromptsCarryTheirKeyPhrases(t *testing.T) {
 			},
 		},
 		{
+			name:       "the generator's scope discipline",
+			promptType: templates.PromptTypeGenerator,
+			template:   defaultPrompts.AgentsPrompts.Generator.System.Template,
+			phrases: []string{
+				"operator's goal sets the plan", "operator's requested counts", "at most one substitution",
+				"before the page-budget share runs out", "extra stores",
+				"manifest", "expected id list", "subtask's description",
+			},
+		},
+		{
 			name:       "the task assignment wrapper",
 			promptType: templates.PromptTypeTaskAssignmentWrapper,
 			template:   defaultPrompts.ToolsPrompts.TaskAssignmentWrapper.Template,
