@@ -1,6 +1,6 @@
 # CrawlAGI website (GitHub Pages)
 
-Static, self-contained landing page for CrawlAGI — plain HTML, CSS and JS, no build step and no external CDN. The canonical repository is https://github.com/LIRUILONGS/crawlagi and the published site is https://liruiongs.github.io/crawlagi/.
+Static, self-contained landing page for CrawlAGI — plain HTML, CSS and JS, no build step and no external CDN. The canonical repository is https://github.com/LIRUILONGS/crawlagi and the published site is https://liruilongs.github.io/crawlagi/.
 
 - `index.html` — the page
 - `assets/css/style.css` — the theme, with the accent colour defined once as `--accent` (currently `#b2aeff`)

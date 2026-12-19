@@ -9,12 +9,12 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/LIRUILONGS/crawlagi" alt="License"></a>
   <a href="backend/go.mod"><img src="https://img.shields.io/github/go-mod/go-version/LIRUILONGS/crawlagi?filename=backend/go.mod" alt="Go"></a>
-  <a href="https://liruiongs.github.io/crawlagi/"><img src="https://img.shields.io/badge/website-liruiongs.github.io%2Fcrawlagi-b2aeff" alt="Website"></a>
+  <a href="https://liruilongs.github.io/crawlagi/"><img src="https://img.shields.io/badge/website-liruilongs.github.io%2Fcrawlagi-b2aeff" alt="Website"></a>
   <img src="https://img.shields.io/badge/interface-5%20languages-5d4fb9" alt="Interface in five languages">
   <a href="https://github.com/LIRUILONGS/crawlagi/commits/main"><img src="https://img.shields.io/github/last-commit/LIRUILONGS/crawlagi" alt="Last commit"></a>
 </p>
 
-<p align="center"><b>Links:</b> <a href="https://liruiongs.github.io/crawlagi/">Website</a> · <a href="#what-it-is--how-it-differs">What it is</a> · <a href="#architecture">Architecture</a> · <a href="#interface-languages">Interface languages</a> · <a href="#quick-start">Quick start</a> · <a href="docs/">Documentation</a></p>
+<p align="center"><b>Links:</b> <a href="https://liruilongs.github.io/crawlagi/">Website</a> · <a href="#what-it-is--how-it-differs">What it is</a> · <a href="#architecture">Architecture</a> · <a href="#interface-languages">Interface languages</a> · <a href="#quick-start">Quick start</a> · <a href="docs/">Documentation</a></p>
 
 ---
 
