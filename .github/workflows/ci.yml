@@ -77,6 +77,10 @@ jobs:
         working-directory: frontend
         run: pnpm run typescript
 
+      - name: Frontend - Locale parity
+        working-directory: frontend
+        run: pnpm run i18n:check
+
       # Only when a codegen input moved. The lockfile is included on purpose: a codegen
       # version bump can change the output, and skipping it there would let types.ts go
       # stale and fail the next schema push for something its author did not do.
