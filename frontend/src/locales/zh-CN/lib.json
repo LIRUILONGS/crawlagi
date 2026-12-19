@@ -17,5 +17,8 @@
     "lib.oauth.closing": "认证完成，正在关闭窗口…",
     "lib.oauth.directOpen": "认证窗口被直接打开，正在跳转到登录页…",
     "lib.oauth.openerError": "与父窗口通信出错，几秒后关闭…",
-    "lib.report.noTasks": "该会话暂无可用的任务。"
+    "lib.report.noTasks": "该采集任务暂无可用的采集结果。",
+    "lib.uploadValidation.fileTooLarge": "文件“{{name}}”超过 {{size}} MB",
+    "lib.uploadValidation.tooManyFiles": "文件过多：每次最多上传 {{max}} 个",
+    "lib.uploadValidation.totalTooLarge": "上传总大小超过 {{max}} MB 上限"
 }

@@ -23,6 +23,7 @@ import {
     useFormState,
     useWatch,
 } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -74,6 +75,7 @@ import {
 } from '@/graphql/types';
 import { useAppForm } from '@/hooks/use-app-form';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
+import i18n from '@/lib/i18n';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
@@ -193,6 +195,7 @@ function FormComboboxItem<T extends FieldValues = FieldValues>({
     options,
     placeholder,
 }: FormComboboxItemProps<T>) {
+    const { t } = useTranslation();
     const { field, fieldState } = useController({
         control,
         defaultValue: undefined,
@@ -240,13 +243,15 @@ function FormComboboxItem<T extends FieldValues = FieldValues>({
                             <CommandInput
                                 className="h-9"
                                 onValueChange={setSearch}
-                                placeholder={`Search ${label.toLowerCase()}...`}
+                                placeholder={t('settings.providers.searchPlaceholder', { label: label.toLowerCase() })}
                                 value={search}
                             />
                             <CommandList>
                                 <CommandEmpty>
                                     <div className="py-2 text-center">
-                                        <p className="text-muted-foreground text-sm">No {label.toLowerCase()} found.</p>
+                                        <p className="text-muted-foreground text-sm">
+                                            {t('settings.providers.noResults', { label: label.toLowerCase() })}
+                                        </p>
                                         {search.trim() && allowCustom && (
                                             <Button
                                                 className="mt-2"
@@ -258,7 +263,7 @@ function FormComboboxItem<T extends FieldValues = FieldValues>({
                                                 size="sm"
                                                 variant="ghost"
                                             >
-                                                Use "{search}" as custom {label.toLowerCase()}
+                                                {t('settings.providers.useCustom', { label: label.toLowerCase(), search })}
                                             </Button>
                                         )}
                                     </div>
@@ -395,6 +400,7 @@ function FormModelComboboxItem<T extends FieldValues = FieldValues>({
     options,
     placeholder,
 }: FormModelComboboxItemProps<T>) {
+    const { t } = useTranslation();
     const { field, fieldState } = useController({
         control,
         defaultValue: undefined,
@@ -467,7 +473,7 @@ function FormModelComboboxItem<T extends FieldValues = FieldValues>({
                         <InputGroupAddon align="inline-end">
                             <PopoverTrigger asChild>
                                 <InputGroupButton
-                                    aria-label={`Open ${label.toLowerCase()} list`}
+                                    aria-label={t('settings.providers.openList', { label: label.toLowerCase() })}
                                     disabled={disabled}
                                     size="icon-sm"
                                 >
@@ -484,13 +490,15 @@ function FormModelComboboxItem<T extends FieldValues = FieldValues>({
                             <CommandInput
                                 className="h-9"
                                 onValueChange={setSearch}
-                                placeholder={`Search ${label.toLowerCase()}...`}
+                                placeholder={t('settings.providers.searchPlaceholder', { label: label.toLowerCase() })}
                                 value={search}
                             />
                             <CommandList>
                                 <CommandEmpty>
                                     <div className="py-2 text-center">
-                                        <p className="text-muted-foreground text-sm">No {label.toLowerCase()} found.</p>
+                                        <p className="text-muted-foreground text-sm">
+                                            {t('settings.providers.noResults', { label: label.toLowerCase() })}
+                                        </p>
                                         {search.trim() && allowCustom && (
                                             <Button
                                                 className="mt-2"
@@ -503,7 +511,7 @@ function FormModelComboboxItem<T extends FieldValues = FieldValues>({
                                                 size="sm"
                                                 variant="ghost"
                                             >
-                                                Use "{search}" as custom {label.toLowerCase()}
+                                                {t('settings.providers.useCustom', { label: label.toLowerCase(), search })}
                                             </Button>
                                         )}
                                     </div>
@@ -601,7 +609,7 @@ export const optionalJsonObject = z
                 return false;
             }
         },
-        { message: 'Must be a valid JSON object' },
+        { message: i18n.t('settings.providers.validation.jsonObject') },
     );
 
 const requiredString = (message: string) =>
@@ -623,8 +631,10 @@ export const agentConfigSchema = z
         maxTokens: optionalNumber,
         minLength: optionalNumber,
         minP: optionalNumber,
-        model: requiredString('Model is required').pipe(
-            z.string().refine((value) => value.trim().length > 0, 'Model is required'),
+        model: requiredString(i18n.t('settings.providers.validation.modelRequired')).pipe(
+            z
+                .string()
+                .refine((value) => value.trim().length > 0, i18n.t('settings.providers.validation.modelRequired')),
         ),
         n: optionalNumber,
         presencePenalty: optionalNumber,
@@ -652,11 +662,11 @@ export const agentConfigSchema = z
         topP: optionalNumber,
     })
     .refine((data) => data.minLength == null || data.maxLength == null || data.minLength <= data.maxLength, {
-        message: 'Min length must not exceed max length',
+        message: i18n.t('settings.providers.validation.minLengthMax'),
         path: ['minLength'],
     })
     .refine((data) => data.reasoning?.maxTokens == null || data.reasoning.maxTokens <= MAX_REASONING_TOKENS, {
-        message: `Maximum ${MAX_REASONING_TOKENS} tokens`,
+        message: i18n.t('settings.providers.validation.maxReasoningTokens', { max: MAX_REASONING_TOKENS }),
         path: ['reasoning', 'maxTokens'],
     })
     .refine(
@@ -664,7 +674,7 @@ export const agentConfigSchema = z
             data.reasoning?.mode !== ReasoningMode.Budget ||
             (data.reasoning.maxTokens != null && data.reasoning.maxTokens > 0),
         {
-            message: 'Budget mode requires a token budget',
+            message: i18n.t('settings.providers.validation.budgetTokensRequired'),
             path: ['reasoning', 'maxTokens'],
         },
     )
@@ -672,13 +682,13 @@ export const agentConfigSchema = z
 
 const formSchema = z.object({
     agents: z.record(z.string(), agentConfigSchema).optional(),
-    name: requiredString('Provider name is required').pipe(
+    name: requiredString(i18n.t('settings.providers.validation.providerNameRequired')).pipe(
         z
             .string()
-            .refine((value) => value.trim().length > 0, 'Provider name is required')
-            .refine((value) => [...value.trim()].length <= 50, 'Maximum 50 characters allowed'),
+            .refine((value) => value.trim().length > 0, i18n.t('settings.providers.validation.providerNameRequired'))
+            .refine((value) => [...value.trim()].length <= 50, i18n.t('settings.providers.validation.providerNameMax')),
     ),
-    type: requiredString('Provider type is required'),
+    type: requiredString(i18n.t('settings.providers.validation.providerTypeRequired')),
 });
 
 type FormAgents = FormInput['agents'];
@@ -754,13 +764,13 @@ const isNonReasoningOption = (option: ModelOption | undefined): boolean =>
 const refusesLevel = (agentKey: string, capability: ModelOption['reasoning'] | undefined): boolean =>
     capability?.rejectsEffortWithTools === true && !agentsCallingWithoutTools.has(agentKey);
 
-const reasoningEffortLabel: Record<ReasoningEffort, string> = {
-    [ReasoningEffort.High]: 'High',
-    [ReasoningEffort.Low]: 'Low',
-    [ReasoningEffort.Max]: 'Max',
-    [ReasoningEffort.Medium]: 'Medium',
-    [ReasoningEffort.Minimal]: 'Minimal',
-    [ReasoningEffort.Xhigh]: 'Extra High',
+const reasoningEffortLabelKey: Record<ReasoningEffort, string> = {
+    [ReasoningEffort.High]: 'settings.providers.reasoning.effort.high',
+    [ReasoningEffort.Low]: 'settings.providers.reasoning.effort.low',
+    [ReasoningEffort.Max]: 'settings.providers.reasoning.effort.max',
+    [ReasoningEffort.Medium]: 'settings.providers.reasoning.effort.medium',
+    [ReasoningEffort.Minimal]: 'settings.providers.reasoning.effort.minimal',
+    [ReasoningEffort.Xhigh]: 'settings.providers.reasoning.effort.xhigh',
 };
 
 const isJsonObject = (value: unknown): value is Record<string, unknown> =>
@@ -802,15 +812,20 @@ function MaxTokensField({
     isLoading: boolean;
     models: ModelOption[];
 }) {
+    const { t } = useTranslation();
     const selectedModel = useWatch({ control, name: `agents.${agentKey}.model` });
     const ceiling = models.find((model) => model.name === selectedModel)?.maxOutputTokens ?? null;
 
     return (
         <FormInputNumberItem
             control={control}
-            description={ceiling == null ? undefined : `Model ceiling: ${ceiling.toLocaleString('en-US')} tokens`}
+            description={
+                ceiling == null
+                    ? undefined
+                    : t('settings.providers.modelCeiling', { ceiling: ceiling.toLocaleString('en-US') })
+            }
             disabled={isLoading}
-            label="Max Tokens"
+            label={t('settings.providers.field.maxTokens')}
             max={ceiling == null ? undefined : String(ceiling)}
             min="1"
             name={`agents.${agentKey}.maxTokens`}
@@ -834,6 +849,7 @@ function ReasoningFields({
     models: ModelOption[];
     setValue: UseFormSetValue<FormInput>;
 }) {
+    const { t } = useTranslation();
     const selectedModel = useWatch({ control, name: `agents.${agentKey}.model` });
     const reasoningMode = useWatch({ control, name: `agents.${agentKey}.reasoning.mode` });
     const reasoningEffort = useWatch({ control, name: `agents.${agentKey}.reasoning.effort` });
@@ -923,9 +939,9 @@ function ReasoningFields({
         savedReasoning?.mode === ReasoningMode.Off
             ? null
             : savedEffort != null
-              ? `Reasoning Effort was ${reasoningEffortLabel[savedEffort]}`
+              ? t('settings.providers.reasoning.savedLevel', { level: t(reasoningEffortLabelKey[savedEffort]) })
               : savedReasoning?.maxTokens != null
-                ? `Reasoning Max Tokens was ${savedReasoning.maxTokens}`
+                ? t('settings.providers.reasoning.savedMaxTokens', { maxTokens: savedReasoning.maxTokens })
                 : null;
     const droppedLevel = isLevelRefused && reasoningEffort == null && reasoningMaxTokens == null ? savedLevel : null;
     const droppedBudget =
@@ -936,15 +952,15 @@ function ReasoningFields({
     return (
         <div className="col-span-full p-px">
             <div className="mt-6 flex flex-col gap-4">
-                <h4 className="text-sm font-medium">Reasoning Configuration</h4>
+                <h4 className="text-sm font-medium">{t('settings.providers.reasoning.title')}</h4>
                 {isSavedOffDropped && (
                     <p
                         className="text-muted-foreground text-sm"
                         role="status"
                     >
                         {isNonReasoning
-                            ? `Reasoning Mode was Off, but ${selectedModel} does not reason, so it was reset. Save to keep the change.`
-                            : `Reasoning Mode was Off, which ${selectedModel} cannot disable, so it was reset. Save to keep the change.`}
+                            ? t('settings.providers.reasoning.offResetNonReasoning', { model: selectedModel })
+                            : t('settings.providers.reasoning.offResetCannotDisable', { model: selectedModel })}
                     </p>
                 )}
                 {droppedLevel && (
@@ -952,7 +968,7 @@ function ReasoningFields({
                         className="text-muted-foreground text-sm"
                         role="status"
                     >
-                        {`${droppedLevel}, which ${selectedModel} refuses on requests with function tools, so it was reset. Save to keep the change.`}
+                        {t('settings.providers.reasoning.levelDropped', { level: droppedLevel, model: selectedModel })}
                     </p>
                 )}
                 {droppedBudget != null && (
@@ -960,12 +976,15 @@ function ReasoningFields({
                         className="text-muted-foreground text-sm"
                         role="status"
                     >
-                        {`Reasoning Max Tokens was ${droppedBudget}, which ${selectedModel} does not take, so it was reset. Save to keep the change.`}
+                        {t('settings.providers.reasoning.maxTokensDropped', {
+                            maxTokens: droppedBudget,
+                            model: selectedModel,
+                        })}
                     </p>
                 )}
                 {isNonReasoning && (
                     <p className="text-muted-foreground text-sm">
-                        {`${selectedModel} does not reason, so it has no reasoning settings.`}
+                        {t('settings.providers.reasoning.nonReasoningNoSettings', { model: selectedModel })}
                     </p>
                 )}
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -975,7 +994,7 @@ function ReasoningFields({
                             name={`agents.${agentKey}.reasoning.mode`}
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Reasoning Mode</FormLabel>
+                                    <FormLabel>{t('settings.providers.reasoning.mode')}</FormLabel>
                                     <Select
                                         disabled={isLoading || (isAdaptiveOnly && !canDisable)}
                                         onValueChange={(value) => {
@@ -990,32 +1009,48 @@ function ReasoningFields({
                                     >
                                         <FormControl>
                                             <SelectTrigger>
-                                                <SelectValue placeholder="Select reasoning mode" />
+                                                <SelectValue
+                                                    placeholder={t('settings.providers.reasoning.modePlaceholder')}
+                                                />
                                             </SelectTrigger>
                                         </FormControl>
                                         <SelectContent>
-                                            {!isAdaptiveOnly && <SelectItem value="none">Not selected</SelectItem>}
+                                            {!isAdaptiveOnly && (
+                                                <SelectItem value="none">
+                                                    {t('settings.providers.reasoning.notSelected')}
+                                                </SelectItem>
+                                            )}
                                             {supportsAdaptive && (
-                                                <SelectItem value={ReasoningMode.Adaptive}>Adaptive</SelectItem>
+                                                <SelectItem value={ReasoningMode.Adaptive}>
+                                                    {t('settings.providers.reasoning.adaptive')}
+                                                </SelectItem>
                                             )}
                                             {isBudgetOffered && (
-                                                <SelectItem value={ReasoningMode.Budget}>Budget</SelectItem>
+                                                <SelectItem value={ReasoningMode.Budget}>
+                                                    {t('settings.providers.reasoning.budget')}
+                                                </SelectItem>
                                             )}
                                             {canDisable && (
-                                                <SelectItem value={ReasoningMode.Off}>Off (no thinking)</SelectItem>
+                                                <SelectItem value={ReasoningMode.Off}>
+                                                    {t('settings.providers.reasoning.off')}
+                                                </SelectItem>
                                             )}
                                         </SelectContent>
                                     </Select>
                                     <FormDescription>
                                         {pinnedThinking
-                                            ? `Extra Body sets "${pinnedThinking}" for this agent, which overwrites this choice in the request.`
+                                            ? t('settings.providers.reasoning.pinnedThinkingHint', {
+                                                  key: pinnedThinking,
+                                              })
                                             : isLevelRefused
-                                              ? `${selectedModel} refuses a reasoning effort or budget on requests with function tools, which this agent sends: leave the mode unset or choose Off.`
+                                              ? t('settings.providers.reasoning.levelRefusedHint', {
+                                                    model: selectedModel,
+                                                })
                                               : isAdaptiveOnly
                                                 ? canDisable
-                                                    ? 'This model thinks adaptively; choose Off to disable thinking.'
-                                                    : 'This model supports only adaptive thinking and cannot be disabled.'
-                                                : 'Adaptive lets the model decide how much to think; budget uses a fixed token budget; off disables thinking.'}
+                                                    ? t('settings.providers.reasoning.adaptiveHint')
+                                                    : t('settings.providers.reasoning.adaptiveOnlyHint')
+                                                : t('settings.providers.reasoning.modeHint')}
                                     </FormDescription>
                                     <FormMessage />
                                 </FormItem>
@@ -1029,7 +1064,7 @@ function ReasoningFields({
                             name={`agents.${agentKey}.reasoning.effort`}
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Reasoning Effort</FormLabel>
+                                    <FormLabel>{t('settings.providers.reasoning.effort')}</FormLabel>
                                     <Select
                                         disabled={isLoading || isOff}
                                         onValueChange={(value) => {
@@ -1058,17 +1093,21 @@ function ReasoningFields({
                                     >
                                         <FormControl>
                                             <SelectTrigger>
-                                                <SelectValue placeholder="Select effort level (optional)" />
+                                                <SelectValue
+                                                    placeholder={t('settings.providers.reasoning.effortPlaceholder')}
+                                                />
                                             </SelectTrigger>
                                         </FormControl>
                                         <SelectContent>
-                                            <SelectItem value="none">Not selected</SelectItem>
+                                            <SelectItem value="none">
+                                                {t('settings.providers.reasoning.notSelected')}
+                                            </SelectItem>
                                             {allowedEfforts.map((effort) => (
                                                 <SelectItem
                                                     key={effort}
                                                     value={effort}
                                                 >
-                                                    {reasoningEffortLabel[effort]}
+                                                    {t(reasoningEffortLabelKey[effort])}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
@@ -1083,7 +1122,7 @@ function ReasoningFields({
                         <FormInputNumberItem
                             control={control}
                             disabled={isLoading || shownMode !== ReasoningMode.Budget}
-                            label="Reasoning Max Tokens"
+                            label={t('settings.providers.reasoning.maxTokens')}
                             min="1"
                             name={`agents.${agentKey}.reasoning.maxTokens`}
                             placeholder="1000"
@@ -1204,6 +1243,8 @@ interface TestResultsDialogProps {
 }
 
 function TestResultsDialog({ handleOpenChange, isOpen, results }: TestResultsDialogProps) {
+    const { t } = useTranslation();
+
     if (!results) {
         return null;
     }
@@ -1234,7 +1275,7 @@ function TestResultsDialog({ handleOpenChange, isOpen, results }: TestResultsDia
                     className="shrink-0"
                     variant="green"
                 >
-                    Success
+                    {t('settings.providers.testResult.success')}
                 </Badge>
             );
         }
@@ -1245,7 +1286,7 @@ function TestResultsDialog({ handleOpenChange, isOpen, results }: TestResultsDia
                     className="shrink-0"
                     variant="destructive"
                 >
-                    Failed
+                    {t('settings.providers.testResult.failure')}
                 </Badge>
             );
         }
@@ -1255,7 +1296,7 @@ function TestResultsDialog({ handleOpenChange, isOpen, results }: TestResultsDia
                 className="shrink-0"
                 variant="secondary"
             >
-                Unknown
+                {t('settings.providers.testResult.unknown')}
             </Badge>
         );
     };
@@ -1267,7 +1308,7 @@ function TestResultsDialog({ handleOpenChange, isOpen, results }: TestResultsDia
         >
             <DialogContent className="flex max-h-[80vh] flex-col sm:max-w-3xl">
                 <DialogHeader className="shrink-0">
-                    <DialogTitle>Provider Test Results</DialogTitle>
+                    <DialogTitle>{t('settings.providers.testResult.title')}</DialogTitle>
                 </DialogHeader>
                 <div className="flex flex-1 flex-col overflow-y-auto">
                     <Accordion
@@ -1296,7 +1337,10 @@ function TestResultsDialog({ handleOpenChange, isOpen, results }: TestResultsDia
                                                     isNonePassed ? 'destructive' : isAllPassed ? 'green' : 'secondary'
                                                 }
                                             >
-                                                {successTestsCount}/{testsCount} passed
+                                                {t('settings.providers.testResult.passedCount', {
+                                                    success: successTestsCount,
+                                                    total: testsCount,
+                                                })}
                                             </Badge>
                                         </div>
                                     </AccordionTrigger>
@@ -1329,16 +1373,28 @@ function TestResultsDialog({ handleOpenChange, isOpen, results }: TestResultsDia
                                                         <div className="mt-2 flex flex-wrap gap-1.5">
                                                             {test.reasoning !== undefined && (
                                                                 <Badge variant="outline">
-                                                                    Reasoning: {test.reasoning ? 'Yes' : 'No'}
+                                                                    {t('settings.providers.testResult.reasoning', {
+                                                                        value: test.reasoning
+                                                                            ? t('settings.providers.testResult.yes')
+                                                                            : t('settings.providers.testResult.no'),
+                                                                    })}
                                                                 </Badge>
                                                             )}
                                                             {test.streaming !== undefined && (
                                                                 <Badge variant="outline">
-                                                                    Streaming: {test.streaming ? 'Yes' : 'No'}
+                                                                    {t('settings.providers.testResult.streaming', {
+                                                                        value: test.streaming
+                                                                            ? t('settings.providers.testResult.yes')
+                                                                            : t('settings.providers.testResult.no'),
+                                                                    })}
                                                                 </Badge>
                                                             )}
                                                             {Boolean(test.latency) && (
-                                                                <Badge variant="outline">{test.latency} ms</Badge>
+                                                                <Badge variant="outline">
+                                                                    {t('settings.providers.testResult.latency', {
+                                                                        value: test.latency,
+                                                                    })}
+                                                                </Badge>
                                                             )}
                                                         </div>
                                                     )}
@@ -1353,7 +1409,7 @@ function TestResultsDialog({ handleOpenChange, isOpen, results }: TestResultsDia
                                             ))}
                                             {tests.length === 0 && (
                                                 <div className="text-muted-foreground py-4 text-center text-sm">
-                                                    No tests available for this agent
+                                                    {t('settings.providers.testResult.noTests')}
                                                 </div>
                                             )}
                                         </div>
@@ -1406,17 +1462,18 @@ interface DeleteProviderDialogProps extends Pick<
 
 // Don't hoist this useWatch to the parent — a name keystroke would re-render the whole form.
 function DeleteProviderDialog({ control, handleConfirm, handleOpenChange, isOpen }: DeleteProviderDialogProps) {
+    const { t } = useTranslation();
     const providerName = useWatch({ control, name: 'name' });
 
     return (
         <ConfirmationDialog
-            cancelText="Cancel"
-            confirmText="Delete"
+            cancelText={t('settings.providers.cancel')}
+            confirmText={t('settings.providers.delete')}
             handleConfirm={handleConfirm}
             handleOpenChange={handleOpenChange}
             isOpen={isOpen}
             itemName={providerName}
-            itemType="provider"
+            itemType={t('settings.providers.entityProvider')}
         />
     );
 }
@@ -1424,6 +1481,7 @@ function DeleteProviderDialog({ control, handleConfirm, handleOpenChange, isOpen
 function SettingsProvider() {
     const { providerId } = useParams<{ providerId: string }>();
     const navigate = useNavigate();
+    const { t } = useTranslation();
     const [searchParams, setSearchParams] = useSearchParams();
     const { data, error, loading, refetch } = useQuery(SettingsProvidersDocument);
     const [createProvider, { loading: isCreateLoading }] = useMutation(CreateProviderDocument);
@@ -1622,7 +1680,7 @@ function SettingsProvider() {
             // unknown or disabled type would otherwise create a dead provider or dump a raw
             // zod error on submit. Bounce it to the list. (Clone-by-id is gated separately below.)
             if (!queryId && queryType && !providers.enabled[queryType as keyof typeof providers.enabled]) {
-                toast.error(`Provider type "${queryType}" is not available`);
+                toast.error(t('settings.providers.typeUnavailable', { type: queryType }));
                 navigate(routes.settings.providers, { replace: true });
 
                 return;
@@ -1637,7 +1695,7 @@ function SettingsProvider() {
                     // Cloning a provider whose type is now disabled would only make
                     // another dead one — gate it the same as the ?type= path.
                     if (sourceType && !providers.enabled[sourceType as keyof typeof providers.enabled]) {
-                        toast.error(`Provider type "${sourceType}" is not available`);
+                        toast.error(t('settings.providers.typeUnavailable', { type: sourceType }));
                         navigate(routes.settings.providers, { replace: true });
 
                         return;
@@ -1645,7 +1703,7 @@ function SettingsProvider() {
 
                     reset({
                         agents: agents ? (normalizeGraphQLData(agents) as FormAgents) : {},
-                        name: `${name} (Copy)`,
+                        name: t('settings.providers.cloneName', { name }),
                         type: sourceType ?? undefined,
                     });
 
@@ -1720,7 +1778,7 @@ function SettingsProvider() {
             return true;
         } catch (error) {
             console.error('Submit error:', error);
-            setSubmitError(error instanceof Error ? error.message : 'An error occurred while saving');
+            setSubmitError(error instanceof Error ? error.message : t('settings.providers.saveFailed'));
 
             return false;
         }
@@ -1728,7 +1786,9 @@ function SettingsProvider() {
 
     const reportInvalid = (errors: FieldErrors<FormInput>) => {
         setSubmitError(
-            `Please fix the following validation errors:\n\n${formatFormErrors(errors as Record<string, unknown>)}`,
+            t('settings.providers.validation.summary', {
+                errors: formatFormErrors(errors as Record<string, unknown>),
+            }),
         );
     };
 
@@ -1821,7 +1881,7 @@ function SettingsProvider() {
             navigate(routes.settings.providers);
         } catch (error) {
             console.error('Delete error:', error);
-            setSubmitError(error instanceof Error ? error.message : 'An error occurred while deleting');
+            setSubmitError(error instanceof Error ? error.message : t('settings.providers.deleteFailed'));
         }
     };
 
@@ -1848,7 +1908,7 @@ function SettingsProvider() {
             setIsTestDialogOpen(true);
         } catch (error) {
             console.error('Test error:', error);
-            setSubmitError(error instanceof Error ? error.message : 'An error occurred while testing');
+            setSubmitError(error instanceof Error ? error.message : t('settings.providers.testFailed'));
         }
     };
 
@@ -1883,7 +1943,7 @@ function SettingsProvider() {
             return;
         } catch (error) {
             console.error('Test error:', error);
-            setSubmitError(error instanceof Error ? error.message : 'An error occurred while testing');
+            setSubmitError(error instanceof Error ? error.message : t('settings.providers.testFailed'));
             setCurrentAgentKey(null);
         }
     };
@@ -1894,14 +1954,14 @@ function SettingsProvider() {
                 <AppHeader>
                     <AppHeaderContent>
                         <AppHeaderTitle icon={<Plug className="size-4 shrink-0" />}>
-                            {isNew ? 'Create Provider' : 'Edit Provider'}
+                            {isNew ? t('settings.providers.newProvider') : t('settings.providers.editProvider')}
                         </AppHeaderTitle>
                     </AppHeaderContent>
                 </AppHeader>
                 <div className="flex flex-1 items-center justify-center p-4">
                     <LoadingState
-                        description="Please wait while we fetch provider configuration"
-                        title="Loading provider data..."
+                        description={t('settings.providers.loadingConfig')}
+                        title={t('settings.providers.loadingDetail')}
                     />
                 </div>
             </>
@@ -1914,7 +1974,7 @@ function SettingsProvider() {
                 <AppHeader>
                     <AppHeaderContent>
                         <AppHeaderTitle icon={<Plug className="size-4 shrink-0" />}>
-                            {isNew ? 'Create Provider' : 'Edit Provider'}
+                            {isNew ? t('settings.providers.newProvider') : t('settings.providers.editProvider')}
                         </AppHeaderTitle>
                     </AppHeaderContent>
                 </AppHeader>
@@ -1922,7 +1982,7 @@ function SettingsProvider() {
                     <ErrorState
                         message={error.message}
                         onRetry={refetch}
-                        title="Error loading provider data"
+                        title={t('settings.providers.configLoadFailed')}
                     />
                 </div>
             </>
@@ -1936,30 +1996,32 @@ function SettingsProvider() {
     const metaFields = (
         <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-2 text-center">
-                <h2 className="text-2xl font-semibold">{isNew ? 'Create a new provider' : 'Edit provider'}</h2>
+                <h2 className="text-2xl font-semibold">
+                    {isNew ? t('settings.providers.newProviderTitle') : t('settings.providers.editProviderTitle')}
+                </h2>
                 <p className="text-muted-foreground">
-                    {isNew ? 'Configure a new language model provider' : 'Update provider settings and configuration'}
+                    {isNew ? t('settings.providers.createDescription') : t('settings.providers.editDescription')}
                 </p>
             </div>
 
             <FormComboboxItem
                 allowCustom={false}
                 control={control}
-                description="The type of language model provider"
+                description={t('settings.providers.typeFieldDescription')}
                 disabled={isLoading || !!selectedType}
-                label="Type"
+                label={t('settings.providers.type')}
                 name="type"
                 options={providers}
-                placeholder="Select provider"
+                placeholder={t('settings.providers.providerPlaceholder')}
             />
 
             <FormInputStringItem
                 control={control}
-                description="A unique name for your provider configuration"
+                description={t('settings.providers.nameFieldDescription')}
                 disabled={isLoading}
-                label="Name"
+                label={t('settings.providers.name')}
                 name="name"
-                placeholder="Enter provider name"
+                placeholder={t('settings.providers.namePlaceholder')}
             />
         </div>
     );
@@ -2018,7 +2080,9 @@ function SettingsProvider() {
                                         <Play />
                                     )}
                                     <span className="no-underline! hover:no-underline!">
-                                        {isAgentTestLoading && currentAgentKey === agentKey ? 'Testing...' : 'Test'}
+                                        {isAgentTestLoading && currentAgentKey === agentKey
+                                            ? t('settings.providers.testing')
+                                            : t('settings.providers.test')}
                                     </span>
                                 </span>
                             </Button>
@@ -2029,7 +2093,7 @@ function SettingsProvider() {
                             <FormModelComboboxItem
                                 control={control}
                                 disabled={isLoading}
-                                label="Model"
+                                label={t('settings.providers.field.model')}
                                 name={`agents.${agentKey}.model`}
                                 onOptionSelect={(option) => {
                                     const price = option?.price;
@@ -2063,13 +2127,13 @@ function SettingsProvider() {
                                     }
                                 }}
                                 options={availableModels}
-                                placeholder="Select or enter model name"
+                                placeholder={t('settings.providers.modelPlaceholder')}
                             />
 
                             <FormInputNumberItem
                                 control={control}
                                 disabled={isLoading}
-                                label="Temperature"
+                                label={t('settings.providers.field.temperature')}
                                 max="2"
                                 min="0"
                                 name={`agents.${agentKey}.temperature`}
@@ -2087,7 +2151,7 @@ function SettingsProvider() {
                             <FormInputNumberItem
                                 control={control}
                                 disabled={isLoading}
-                                label="Top P"
+                                label={t('settings.providers.field.topP')}
                                 max="1"
                                 min="0"
                                 name={`agents.${agentKey}.topP`}
@@ -2098,7 +2162,7 @@ function SettingsProvider() {
                             <FormInputNumberItem
                                 control={control}
                                 disabled={isLoading}
-                                label="Top K"
+                                label={t('settings.providers.field.topK')}
                                 min="1"
                                 name={`agents.${agentKey}.topK`}
                                 placeholder="40"
@@ -2108,7 +2172,7 @@ function SettingsProvider() {
                             <FormInputNumberItem
                                 control={control}
                                 disabled={isLoading}
-                                label="Min Length"
+                                label={t('settings.providers.minLength')}
                                 min="0"
                                 name={`agents.${agentKey}.minLength`}
                                 placeholder="0"
@@ -2118,7 +2182,7 @@ function SettingsProvider() {
                             <FormInputNumberItem
                                 control={control}
                                 disabled={isLoading}
-                                label="Max Length"
+                                label={t('settings.providers.maxLength')}
                                 min="1"
                                 name={`agents.${agentKey}.maxLength`}
                                 placeholder="2000"
@@ -2128,7 +2192,7 @@ function SettingsProvider() {
                             <FormInputNumberItem
                                 control={control}
                                 disabled={isLoading}
-                                label="Repetition Penalty"
+                                label={t('settings.providers.repetitionPenalty')}
                                 max="2"
                                 min="0"
                                 name={`agents.${agentKey}.repetitionPenalty`}
@@ -2139,7 +2203,7 @@ function SettingsProvider() {
                             <FormInputNumberItem
                                 control={control}
                                 disabled={isLoading}
-                                label="Frequency Penalty"
+                                label={t('settings.providers.frequencyPenalty')}
                                 max="2"
                                 min="0"
                                 name={`agents.${agentKey}.frequencyPenalty`}
@@ -2150,7 +2214,7 @@ function SettingsProvider() {
                             <FormInputNumberItem
                                 control={control}
                                 disabled={isLoading}
-                                label="Presence Penalty"
+                                label={t('settings.providers.presencePenalty')}
                                 max="2"
                                 min="0"
                                 name={`agents.${agentKey}.presencePenalty`}
@@ -2169,13 +2233,13 @@ function SettingsProvider() {
 
                         <div className="col-span-full p-px">
                             <div className="mt-6 flex flex-col gap-4">
-                                <h4 className="text-sm font-medium">Price Configuration</h4>
+                                <h4 className="text-sm font-medium">{t('settings.providers.price.title')}</h4>
                                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                                     <FormInputNumberItem
                                         control={control}
-                                        description="Price per 1M input tokens"
+                                        description={t('settings.providers.price.inputDescription')}
                                         disabled={isLoading}
-                                        label="Input Price"
+                                        label={t('settings.providers.price.input')}
                                         min="0"
                                         name={`agents.${agentKey}.price.input`}
                                         placeholder="0.001"
@@ -2184,9 +2248,9 @@ function SettingsProvider() {
 
                                     <FormInputNumberItem
                                         control={control}
-                                        description="Price per 1M output tokens"
+                                        description={t('settings.providers.price.outputDescription')}
                                         disabled={isLoading}
-                                        label="Output Price"
+                                        label={t('settings.providers.price.output')}
                                         min="0"
                                         name={`agents.${agentKey}.price.output`}
                                         placeholder="0.002"
@@ -2195,9 +2259,9 @@ function SettingsProvider() {
 
                                     <FormInputNumberItem
                                         control={control}
-                                        description="Price per 1M cached read tokens"
+                                        description={t('settings.providers.price.cacheReadDescription')}
                                         disabled={isLoading}
-                                        label="Cache Read Price"
+                                        label={t('settings.providers.price.cacheRead')}
                                         min="0"
                                         name={`agents.${agentKey}.price.cacheRead`}
                                         placeholder="0.0001"
@@ -2206,9 +2270,9 @@ function SettingsProvider() {
 
                                     <FormInputNumberItem
                                         control={control}
-                                        description="Price per 1M cache write tokens"
+                                        description={t('settings.providers.price.cacheWriteDescription')}
                                         disabled={isLoading}
-                                        label="Cache Write Price"
+                                        label={t('settings.providers.price.cacheWrite')}
                                         min="0"
                                         name={`agents.${agentKey}.price.cacheWrite`}
                                         placeholder="0.00015"
@@ -2220,12 +2284,12 @@ function SettingsProvider() {
 
                         <div className="col-span-full p-px">
                             <div className="mt-6 flex flex-col gap-4">
-                                <h4 className="text-sm font-medium">Extra Body</h4>
+                                <h4 className="text-sm font-medium">{t('settings.providers.extraBody.title')}</h4>
                                 <FormTextareaItem
                                     control={control}
-                                    description="Provider-specific request body fields as a JSON object, merged into every call (e.g. vLLM chat_template_kwargs)."
+                                    description={t('settings.providers.extraBody.description')}
                                     disabled={isLoading}
-                                    label="Extra Body (JSON)"
+                                    label={t('settings.providers.extraBody.label')}
                                     name={`agents.${agentKey}.extraBody`}
                                     placeholder={'{\n    "chat_template_kwargs": { "enable_thinking": false }\n}'}
                                 />
@@ -2242,14 +2306,14 @@ function SettingsProvider() {
             <AppHeader>
                 <AppHeaderContent>
                     <AppHeaderTitle icon={<Plug className="size-4 shrink-0" />}>
-                        {isNew ? 'Create Provider' : 'Edit Provider'}
+                        {isNew ? t('settings.providers.newProvider') : t('settings.providers.editProvider')}
                     </AppHeaderTitle>
                 </AppHeaderContent>
                 <AppHeaderActions>
                     <AppHeaderAction
                         disabled={isLoading || isTestLoading || isAgentTestLoading}
                         icon={isTestLoading ? <Spinner variant="circle" /> : <Play />}
-                        label={isTestLoading ? 'Testing...' : 'Test'}
+                        label={isTestLoading ? t('settings.providers.testing') : t('settings.providers.test')}
                         onClick={() => handleTest()}
                         type="button"
                         variant="outline"
@@ -2257,7 +2321,7 @@ function SettingsProvider() {
                     <AppHeaderAction
                         form="provider-form"
                         icon={<Save />}
-                        label={isNew ? 'Create' : 'Save'}
+                        label={isNew ? t('settings.providers.create') : t('settings.providers.save')}
                         loading={isLoading}
                         type="submit"
                     />
@@ -2265,7 +2329,7 @@ function SettingsProvider() {
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button
-                                    aria-label="Provider actions"
+                                    aria-label={t('settings.providers.providerActions')}
                                     className="size-8 p-0"
                                     type="button"
                                     variant="ghost"
@@ -2282,7 +2346,9 @@ function SettingsProvider() {
                                     onClick={handleDelete}
                                 >
                                     {isDeleteLoading ? <Spinner variant="circle" /> : <Trash2 />}
-                                    {isDeleteLoading ? 'Deleting...' : 'Delete'}
+                                    {isDeleteLoading
+                                        ? t('settings.providers.deleting')
+                                        : t('settings.providers.delete')}
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>

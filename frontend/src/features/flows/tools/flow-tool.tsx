@@ -1,5 +1,6 @@
 import { Copy, Hammer } from 'lucide-react';
 import { memo, useCallback, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { SearchLogFragmentFragment } from '@/graphql/types';
 
@@ -16,6 +17,7 @@ interface FlowToolProps {
 }
 
 function FlowTool({ log, searchValue = '' }: FlowToolProps) {
+    const { t } = useTranslation();
     const { createdAt, engine, executor, initiator, query, result, subtaskId, taskId } = log;
 
     const searchChecks = useMemo(() => {
@@ -69,7 +71,7 @@ function FlowTool({ log, searchValue = '' }: FlowToolProps) {
                                     <span>{formatName(engine)}</span>
                                 </span>
                             </TooltipTrigger>
-                            <TooltipContent>Tool name</TooltipContent>
+                            <TooltipContent>{t('flows.ops.tool.name')}</TooltipContent>
                         </Tooltip>
                     </div>
 
@@ -86,7 +88,9 @@ function FlowTool({ log, searchValue = '' }: FlowToolProps) {
                             className="cursor-pointer"
                             onClick={() => setIsDetailsVisible(!isDetailsVisible)}
                         >
-                            {isDetailsVisible ? 'Hide details' : 'Show details'}
+                            {isDetailsVisible
+                                ? t('flows.messages.details.collapse')
+                                : t('flows.messages.details.expand')}
                         </div>
                         {isDetailsVisible && (
                             <>
@@ -121,19 +125,21 @@ function FlowTool({ log, searchValue = '' }: FlowToolProps) {
                             onClick={handleCopy}
                         />
                     </TooltipTrigger>
-                    <TooltipContent>Copy</TooltipContent>
+                    <TooltipContent>{t('flows.ops.action.copy')}</TooltipContent>
                 </Tooltip>
                 <span className="text-muted-foreground/50">{formatDate(new Date(createdAt))}</span>
                 {taskId && (
                     <>
                         <span className="text-muted-foreground/50">|</span>
-                        <span className="text-muted-foreground/50">Task ID: {taskId}</span>
+                        <span className="text-muted-foreground/50">{t('flows.messages.task.id', { id: taskId })}</span>
                     </>
                 )}
                 {subtaskId && (
                     <>
                         <span className="text-muted-foreground/50">|</span>
-                        <span className="text-muted-foreground/50">Subtask ID: {subtaskId}</span>
+                        <span className="text-muted-foreground/50">
+                            {t('flows.messages.subtask.id', { id: subtaskId })}
+                        </span>
                     </>
                 )}
             </div>

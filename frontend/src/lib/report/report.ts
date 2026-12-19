@@ -4,6 +4,7 @@ import GithubSlugger from 'github-slugger';
 import type { FlowFragmentFragment, TaskFragmentFragment } from '@/graphql/types';
 
 import { StatusType } from '@/graphql/types';
+import i18n from '@/lib/i18n';
 import { Log } from '@/lib/log';
 
 const getStatusEmoji = (status: StatusType): string => {
@@ -90,13 +91,15 @@ const generateTableOfContents = (tasks: TaskFragmentFragment[], flow?: FlowFragm
 
 export const generateReport = (tasks: TaskFragmentFragment[], flow?: FlowFragmentFragment | null): string => {
     if (!tasks || tasks.length === 0) {
+        const noTasks = i18n.t('lib.report.noTasks');
+
         if (flow) {
             const flowEmoji = getStatusEmoji(flow.status);
 
-            return `# ${flowEmoji} ${flow.id}. ${flow.title}\n\nNo collection results are available for this campaign yet.`;
+            return `# ${flowEmoji} ${flow.id}. ${flow.title}\n\n${noTasks}`;
         }
 
-        return 'No collection results are available for this campaign yet.';
+        return noTasks;
     }
 
     const sortedTasks = [...tasks].sort((a, b) => +a.id - +b.id);

@@ -1,5 +1,6 @@
 import { ListCheck, ListTodo } from 'lucide-react';
 import { memo, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { SubtaskFragmentFragment } from '@/graphql/types';
 
@@ -15,6 +16,7 @@ interface FlowSubtaskProps {
 }
 
 function FlowSubtask({ searchValue = '', subtask }: FlowSubtaskProps) {
+    const { t } = useTranslation();
     const { description, id, result, status, title } = subtask;
     const [isDetailsVisible, setIsDetailsVisible] = useState(false);
     const hasDetails = description || result;
@@ -57,7 +59,7 @@ function FlowSubtask({ searchValue = '', subtask }: FlowSubtaskProps) {
             <FlowTaskStatusIcon
                 className="bg-background ring-border ring-background relative z-1 mt-px rounded-full ring-3"
                 status={status}
-                tooltip={`Subtask ID: ${id}`}
+                tooltip={t('flows.messages.subtask.id', { id })}
             />
             <div className="flex flex-1 flex-col gap-2">
                 <div className="text-sm">
@@ -75,7 +77,9 @@ function FlowSubtask({ searchValue = '', subtask }: FlowSubtaskProps) {
                             className="cursor-pointer hover:underline"
                             onClick={() => setIsDetailsVisible(!isDetailsVisible)}
                         >
-                            {isDetailsVisible ? 'Hide details' : 'Show details'}
+                            {isDetailsVisible
+                                ? t('flows.messages.details.collapse')
+                                : t('flows.messages.details.expand')}
                         </div>
                         {isDetailsVisible && (
                             <div className="mt-4 flex flex-col gap-4">

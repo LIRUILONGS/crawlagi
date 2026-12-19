@@ -1,5 +1,6 @@
 import { Copy, Database, Download, ListFilter, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,7 @@ const recordsFileName = (flowId: null | string, extension: 'csv' | 'json'): stri
     `${flowId || 'flow'}-records.${extension}`;
 
 function FlowData() {
+    const { t } = useTranslation();
     const { flowData, flowId } = useFlow();
     const [filter, setFilter] = useState('');
 
@@ -60,9 +62,9 @@ function FlowData() {
         const copied = await copyToClipboard(json);
 
         if (copied) {
-            toast.success(`Copied ${visibleRecords.length} record${visibleRecords.length === 1 ? '' : 's'} as JSON`);
+            toast.success(t('flows.data.copySuccess', { count: visibleRecords.length }));
         } else {
-            toast.error('Could not copy records to the clipboard');
+            toast.error(t('flows.data.copyFailed'));
         }
     };
 
@@ -74,7 +76,7 @@ function FlowData() {
                 extension === 'json' ? 'application/json; charset=UTF-8' : 'text/csv; charset=UTF-8',
             );
         } catch {
-            toast.error('Could not download records');
+            toast.error(t('flows.data.downloadFailed'));
         }
     };
 
@@ -86,17 +88,17 @@ function FlowData() {
                         <Search />
                     </InputGroupAddon>
                     <InputGroupInput
-                        aria-label="Filter records"
+                        aria-label={t('flows.data.filterAria')}
                         autoComplete="off"
                         onChange={(event) => setFilter(event.target.value)}
-                        placeholder="Filter records..."
+                        placeholder={t('flows.data.filterPlaceholder')}
                         type="text"
                         value={filter}
                     />
                     {filter && (
                         <InputGroupAddon align="inline-end">
                             <InputGroupButton
-                                aria-label="Clear record filter"
+                                aria-label={t('flows.data.clearFilterAria')}
                                 onClick={() => setFilter('')}
                                 size="icon-xs"
                                 type="button"
@@ -114,7 +116,7 @@ function FlowData() {
                         variant="outline"
                     >
                         <Copy />
-                        Copy JSON
+                        {t('flows.data.copyJson')}
                     </Button>
                     <Button
                         disabled={visibleRecords.length === 0}
@@ -123,7 +125,7 @@ function FlowData() {
                         variant="outline"
                     >
                         <Download />
-                        Download JSON
+                        {t('flows.data.downloadJson')}
                     </Button>
                     <Button
                         disabled={visibleRecords.length === 0}
@@ -132,24 +134,27 @@ function FlowData() {
                         variant="outline"
                     >
                         <Download />
-                        Download CSV
+                        {t('flows.data.downloadCsv')}
                     </Button>
                 </div>
             </div>
 
             <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                <span>{records.length} records</span>
+                <span>{t('flows.data.recordCount', { count: records.length })}</span>
                 {filter && (
                     <>
                         <span aria-hidden>·</span>
-                        <span>{visibleRecords.length} match the filter</span>
+                        <span>{t('flows.data.matchCount', { count: visibleRecords.length })}</span>
                     </>
                 )}
                 {totalColumns > columns.length && (
                     <>
                         <span aria-hidden>·</span>
                         <span>
-                            showing the first {columns.length} of {totalColumns} columns
+                            {t('flows.data.columnLimit', {
+                                shown: columns.length,
+                                total: totalColumns,
+                            })}
                         </span>
                     </>
                 )}
@@ -161,9 +166,7 @@ function FlowData() {
                         <EmptyMedia variant="icon">
                             <Database />
                         </EmptyMedia>
-                        <EmptyTitle>
-                            No structured records yet — the crawler has not returned a records payload.
-                        </EmptyTitle>
+                        <EmptyTitle>{t('flows.data.emptyTitle')}</EmptyTitle>
                     </EmptyHeader>
                 </Empty>
             ) : visibleRecords.length === 0 ? (
@@ -172,8 +175,8 @@ function FlowData() {
                         <EmptyMedia variant="icon">
                             <ListFilter />
                         </EmptyMedia>
-                        <EmptyTitle>No records match this filter</EmptyTitle>
-                        <EmptyDescription>Try a different value from the table.</EmptyDescription>
+                        <EmptyTitle>{t('flows.data.noMatchTitle')}</EmptyTitle>
+                        <EmptyDescription>{t('flows.data.noMatchDescription')}</EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent>
                         <Button
@@ -182,12 +185,12 @@ function FlowData() {
                             variant="outline"
                         >
                             <X />
-                            Clear filter
+                            {t('flows.filter.clear')}
                         </Button>
                     </EmptyContent>
                 </Empty>
             ) : (
-                <Table aria-label="Structured records">
+                <Table aria-label={t('flows.data.tableAria')}>
                     <TableHeader>
                         <TableRow>
                             {columns.map((column) => (

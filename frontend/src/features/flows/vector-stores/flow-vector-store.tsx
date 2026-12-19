@@ -1,5 +1,8 @@
+import type { TFunction } from 'i18next';
+
 import { Copy } from 'lucide-react';
 import { memo, useCallback, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { VectorStoreLogFragmentFragment } from '@/graphql/types';
 
@@ -13,7 +16,7 @@ import { formatDate } from '@/lib/utils/format';
 
 import FlowVectorStoreActionIcon from './flow-vector-store-action-icon';
 
-const getDescription = (log: VectorStoreLogFragmentFragment) => {
+const getDescription = (log: VectorStoreLogFragmentFragment, t: TFunction) => {
     const { action, filter } = log;
     const {
         answer_type: answerType,
@@ -24,31 +27,55 @@ const getDescription = (log: VectorStoreLogFragmentFragment) => {
     } = JSON.parse(filter) || {};
 
     let description = '';
-    const prefix = action === VectorStoreAction.Store ? 'Stored' : 'Retrieved';
-    const preposition = action === VectorStoreAction.Store ? 'in' : 'from';
 
     if (docType) {
         if (docType === 'memory') {
-            description += `${prefix} ${preposition} memory`;
+            description =
+                action === VectorStoreAction.Store
+                    ? t('flows.messages.vectorStore.description.storedMemory')
+                    : t('flows.messages.vectorStore.description.retrievedMemory');
         } else {
-            description += `${prefix} ${docType}`;
+            description =
+                action === VectorStoreAction.Store
+                    ? t('flows.messages.vectorStore.description.storedType', { type: docType })
+                    : t('flows.messages.vectorStore.description.retrievedType', { type: docType });
         }
     }
 
     if (codeLang) {
-        description += `${description ? ' on' : 'On'} ${codeLang} language`;
+        description = description
+            ? t('flows.messages.vectorStore.description.withLanguage', {
+                  description,
+                  language: codeLang,
+              })
+            : t('flows.messages.vectorStore.description.language', { language: codeLang });
     }
 
     if (toolName) {
-        description += `${description ? ' by' : 'By'} ${toolName} tool`;
+        description = description
+            ? t('flows.messages.vectorStore.description.withTool', {
+                  description,
+                  toolName,
+              })
+            : t('flows.messages.vectorStore.description.tool', { toolName });
     }
 
     if (guideType) {
-        description += `${description ? ' about' : 'About'} ${guideType}`;
+        description = description
+            ? t('flows.messages.vectorStore.description.withGuide', {
+                  description,
+                  guide: guideType,
+              })
+            : t('flows.messages.vectorStore.description.guide', { guide: guideType });
     }
 
     if (answerType) {
-        description += `${description ? ' as' : 'As'} a ${answerType}`;
+        description = description
+            ? t('flows.messages.vectorStore.description.withAnswer', {
+                  answerType,
+                  description,
+              })
+            : t('flows.messages.vectorStore.description.answer', { answerType });
     }
 
     return description;
@@ -60,6 +87,7 @@ interface FlowVectorStoreProps {
 }
 
 function FlowVectorStore({ log, searchValue = '' }: FlowVectorStoreProps) {
+    const { t } = useTranslation();
     const { action, createdAt, executor, initiator, query, result, subtaskId, taskId } = log;
 
     const searchChecks = useMemo(() => {
@@ -94,7 +122,7 @@ function FlowVectorStore({ log, searchValue = '' }: FlowVectorStoreProps) {
         }
     }
 
-    const description = getDescription(log);
+    const description = getDescription(log, t);
 
     const handleCopy = useCallback(async () => {
         await copyMessageToClipboard({
@@ -127,7 +155,9 @@ function FlowVectorStore({ log, searchValue = '' }: FlowVectorStoreProps) {
                             className="cursor-pointer"
                             onClick={() => setIsDetailsVisible(!isDetailsVisible)}
                         >
-                            {isDetailsVisible ? 'Hide details' : 'Show details'}
+                            {isDetailsVisible
+                                ? t('flows.messages.details.collapse')
+                                : t('flows.messages.details.expand')}
                         </div>
                         {isDetailsVisible && (
                             <>
@@ -162,19 +192,21 @@ function FlowVectorStore({ log, searchValue = '' }: FlowVectorStoreProps) {
                             onClick={handleCopy}
                         />
                     </TooltipTrigger>
-                    <TooltipContent>Copy</TooltipContent>
+                    <TooltipContent>{t('flows.ops.action.copy')}</TooltipContent>
                 </Tooltip>
                 <span className="text-muted-foreground/50">{formatDate(new Date(createdAt))}</span>
                 {taskId && (
                     <>
                         <span className="text-muted-foreground/50">|</span>
-                        <span className="text-muted-foreground/50">Task ID: {taskId}</span>
+                        <span className="text-muted-foreground/50">{t('flows.messages.task.id', { id: taskId })}</span>
                     </>
                 )}
                 {subtaskId && (
                     <>
                         <span className="text-muted-foreground/50">|</span>
-                        <span className="text-muted-foreground/50">Subtask ID: {subtaskId}</span>
+                        <span className="text-muted-foreground/50">
+                            {t('flows.messages.subtask.id', { id: subtaskId })}
+                        </span>
                     </>
                 )}
             </div>

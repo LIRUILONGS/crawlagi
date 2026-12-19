@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CrawlAGI — 多 Agent 自主网页采集与热点分析平台</title>
+<meta name="description" content="CrawlAGI 是自托管的多 Agent 网页采集与热点分析平台：智能体自己规划 campaign、在隔离的 Docker 沙箱里采集、提取关键词与加权热点信号，交回带出处的报告和结构化数据集。" />
+<meta name="theme-color" content="#0a0a13" />
+<meta property="og:title" content="CrawlAGI — 多 Agent 自主网页采集与热点分析平台" />
+<meta property="og:description" content="自主规划、隔离采集、可复核的记录。开源自托管，MIT 许可。" />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="zh_CN" />
+<meta property="og:site_name" content="CrawlAGI" />
+<meta property="og:url" content="https://liruiongs.github.io/crawlagi/" />
+<meta property="og:image" content="https://liruiongs.github.io/crawlagi/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="canonical" href="https://liruiongs.github.io/crawlagi/" />
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+<script>document.documentElement.classList.add("js");</script>
+<link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+
+<a class="skip-link" href="#product">跳到主要内容</a>
+
+<header class="site-header" id="top">
+  <div class="container">
+    <nav class="nav" aria-label="主导航">
+      <a class="brand" href="#top" aria-label="CrawlAGI 首页">
+        <img src="assets/logo.svg" alt="CrawlAGI" width="34" height="34" />
+        <span class="brand-word"><span class="brand-accent">Crawl</span>AGI</span>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="#how">工作原理</a>
+        <a href="#tour">界面</a>
+        <a href="#roles">角色</a>
+        <a href="#capabilities">能力</a>
+        <a href="#boundaries">边界</a>
+        <a href="#install">快速开始</a>
+      </div>
+      <div class="nav-right">
+        <a class="gh-link" href="https://github.com/LIRUILONGS/crawlagi" target="_blank" rel="noopener" aria-label="在 GitHub 查看 CrawlAGI">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          <span class="count" data-stars>GitHub</span>
+        </a>
+        <a class="btn btn-primary btn-sm" href="#install">开始使用</a>
+        <button class="nav-toggle" id="navToggle" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="navLinks">☰</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- HERO -->
+  <section class="hero" id="product">
+    <div class="container">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <span class="pill"><span class="dot"></span>CrawlAGI · 多 Agent 自主网页采集与热点分析平台</span>
+          <h1>多 Agent<br /><span class="accent">自主网页采集</span><br />与热点分析平台</h1>
+          <p class="hero-tagline">Plans the campaign. Crawls the sites. Shows the receipts.</p>
+          <p class="lede">
+            CrawlAGI 是一个<strong>自托管</strong>的采集平台：你写下目标站点和要回答的问题，一支分工明确的智能体团队自己规划范围、在隔离沙箱里逐页读取、提取关键词与热点信号，最后交回<strong>每条结论都能追回出处</strong>的报告和一份结构化数据集。
+          </p>
+          <ul class="hero-points">
+            <li><span class="tick">✓</span><span><strong>自己规划 campaign。</strong><code>primary_agent</code> 拆目标，<code>generator</code> 生成子任务，<code>refiner</code> 每次完成后重排剩余计划。</span></li>
+            <li><span class="tick">✓</span><span><strong>采集发生在沙箱里。</strong>每次 campaign 独占一个 Docker 沙箱，<code>crawl</code>、<code>browser</code>、<code>terminal</code> 与 <code>file</code> 都不碰宿主机。</span></li>
+            <li><span class="tick">✓</span><span><strong>交付物带出处。</strong>记录带 <code>source_url</code>，关键词与带权重的热点信号一并交回；权重由出现位置与新鲜度解释。</span></li>
+          </ul>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#install">快速开始</a>
+            <a class="btn btn-ghost" href="https://github.com/LIRUILONGS/crawlagi" target="_blank" rel="noopener">在 GitHub 查看</a>
+          </div>
+          <div class="hero-stats">
+            <div class="stat"><b data-stars>—</b><span>GitHub stars</span></div>
+            <div class="stat"><b data-forks>—</b><span>Forks</span></div>
+            <div class="stat"><b>MIT</b><span>开源许可</span></div>
+            <div class="stat"><b>自托管</b><span>数据留在你的栈里</span></div>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <div class="hero-glow" aria-hidden="true"></div>
+          <div class="hero-shot">
+            <img src="assets/screenshots/hero.webp" alt="CrawlAGI 的 Flows 列表：每个 campaign 的目标、状态与时间" width="1200" height="750" />
+          </div>
+          <div class="float-card">
+            <span class="badge-ok">✓</span>
+            <div>
+              <b>collect_result 已校验</b>
+              <small>records 带 source_url · 关键词与热点信号落库</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROVIDERS -->
+  <div class="providers">
+    <div class="container">
+      <p class="label">十三个模型入口，适配你已经在用的端点</p>
+      <div class="chips">
+        <span class="chip"><span class="dot"></span>OpenAI</span>
+        <span class="chip"><span class="dot"></span>Anthropic</span>
+        <span class="chip"><span class="dot"></span>Google Gemini</span>
+        <span class="chip"><span class="dot"></span>AWS Bedrock</span>
+        <span class="chip"><span class="dot"></span>Ollama</span>
+        <span class="chip"><span class="dot"></span>DeepSeek</span>
+        <span class="chip"><span class="dot"></span>智谱 GLM</span>
+        <span class="chip"><span class="dot"></span>Kimi</span>
+        <span class="chip"><span class="dot"></span>Qwen</span>
+        <span class="chip"><span class="dot"></span>MiniMax</span>
+        <span class="chip"><span class="dot"></span>Mistral</span>
+        <span class="chip"><span class="dot"></span>xAI</span>
+        <span class="chip custom"><span class="dot"></span>任意 OpenAI 兼容端点</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW -->
+  <section class="block" id="how">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">How it works</span>
+        <h2>一次 campaign，从目标站点到可复核的数据</h2>
+        <p>每条 flow 都走同一条路径：人给目标，智能体自己拆解、自己采集、自己整理。阶段之间用类型化回执交接，而不是靠聊天上下文。</p>
+      </div>
+      <div class="steps reveal">
+        <div class="step">
+          <span class="n">1</span>
+          <h3>目标</h3>
+          <p>用自然语言写清目标站点和要回答的问题。campaign 记下目标集与语言；它是一次有明确目标的采集，不是常驻爬虫。</p>
+          <span class="role">operator → flow</span>
+        </div>
+        <div class="step">
+          <span class="n">2</span>
+          <h3>规划</h3>
+          <p><code>primary_agent</code> 把目标拆成任务，<code>generator</code> 为每个任务生成子任务，<code>refiner</code> 在每次完成后重排剩余部分。</p>
+          <span class="role">primary_agent · generator · refiner</span>
+        </div>
+        <div class="step">
+          <span class="n">3</span>
+          <h3>委派与采集</h3>
+          <p>子任务逐个执行，分派给 <code>crawler</code>、<code>searcher</code>、<code>coder</code>、<code>memorist</code> 等 specialist。<code>crawl</code> 走站点，<code>browser</code> 读单页，<code>web_search</code> 找来源，<code>terminal</code> / <code>file</code> 解析已抓内容。</p>
+          <span class="role">crawl · browser · web_search</span>
+        </div>
+        <div class="step">
+          <span class="n">4</span>
+          <h3>结构化回执</h3>
+          <p>每个 specialist 以 barrier 工具结束。<code>collect_result</code> 交回 <code>records</code>、<code>keywords</code>、<code>hot_signals</code>、<code>content_hash</code>、<code>evidence</code> 与诚实计数；字段由代码校验，不合格会被拒绝。</p>
+          <span class="role">collect_result</span>
+        </div>
+        <div class="step">
+          <span class="n">5</span>
+          <h3>成稿与整理</h3>
+          <p><code>reporter</code> 用团队记录写报告；报告写完后，<code>dataset_curator</code> 把该任务的 <code>collect_result.records</code> 归一成一份数据集，字段、分组、统计与备注都在里面。</p>
+          <span class="role">reporter · dataset_curator</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOUR -->
+  <section class="block" id="tour">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Product tour</span>
+        <h2>从采集记录到成稿，每一步都留得下来</h2>
+        <p>计划、抓取、跳过原因、结构化数据与成稿都在同一个界面里。下面按页面看一遍。</p>
+      </div>
+      <div class="reveal">
+        <div class="tour-tabs" role="tablist" aria-label="界面预览">
+          <button class="tour-tab active" type="button" role="tab" aria-selected="true" data-shot="collection">采集记录</button>
+          <button class="tour-tab" type="button" role="tab" aria-selected="false" data-shot="keywords">关键词</button>
+          <button class="tour-tab" type="button" role="tab" aria-selected="false" data-shot="data">数据</button>
+          <button class="tour-tab" type="button" role="tab" aria-selected="false" data-shot="report">报告</button>
+          <button class="tour-tab" type="button" role="tab" aria-selected="false" data-shot="roles">角色</button>
+        </div>
+        <div class="tour-frame">
+          <div class="tour-bar" aria-hidden="true">
+            <i></i><i></i><i></i>
+            <span class="url">https://localhost:8443/flows</span>
+          </div>
+          <div class="tour-stage">
+            <img class="active" data-key="collection" src="assets/screenshots/flow-collection.webp" alt="采集记录页：每次 crawl 的抓取数、跳过数与跳过原因" width="1200" height="750" />
+            <img data-key="keywords" src="assets/screenshots/flow-keywords.webp" alt="关键词页：术语、权重、来源数与最佳来源" width="1200" height="750" />
+            <img data-key="data" src="assets/screenshots/flow-data.webp" alt="Data 页：ECharts 图表、数据集字段与下载入口" width="1200" height="750" />
+            <img data-key="report" src="assets/screenshots/flow-report.webp" alt="报告页：campaign 成稿、覆盖情况与导出" width="1200" height="750" />
+            <img data-key="roles" src="assets/screenshots/flow-roles-dark.png" alt="角色视图：十六个角色及各自的职责" width="1200" height="750" />
+          </div>
+        </div>
+        <p class="tour-caption" id="tourCaption" aria-live="polite"><b>采集记录。</b>每次 crawl 的抓取数、跳过数、页数预算与耗时都逐条列出；robots、重复、离站、二进制等跳过原因逐条标出，不用猜它为什么少采了。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROLES -->
+  <section class="block" id="roles">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">The team</span>
+        <h2>十六个角色，各管一个环节</h2>
+        <p>角色之间靠结构化回执交接：任务与子任务清单、一次带问题的委派、一个经过校验的 barrier payload。调用者的提示词描述它该收到什么，schema 决定它实际能收到什么。</p>
+      </div>
+      <div class="role-grid reveal">
+        <div class="role-card feature">
+          <span class="tag">primary_agent</span>
+          <h3>战役指挥</h3>
+          <p>拆解目标、委派 specialist，并保留操作员日志。</p>
+          <span class="out">→ done</span>
+        </div>
+        <div class="role-card">
+          <span class="tag">generator</span>
+          <h3>任务规划</h3>
+          <p>把 campaign 目标拆成任务与子任务，交回结构化的子任务清单。</p>
+          <span class="out">→ subtask_list</span>
+        </div>
+        <div class="role-card">
+          <span class="tag">refiner</span>
+          <h3>计划修订</h3>
+          <p>在每次子任务完成后重排剩余计划，补上遗漏、砍掉多余。</p>
+          <span class="out">→ subtask_patch</span>
+        </div>
+        <div class="role-card">
+          <span class="tag">reflector</span>
+          <h3>纠偏</h3>
+          <p>审视失败或跑偏的子任务，提出修正方案。</p>
+          <span class="out">→ done</span>
+        </div>
+        <div class="role-card">
+          <span class="tag">enricher</span>
+          <h3>上下文补全</h3>
+          <p>补充缺失的上下文：站点结构、发布节奏、语言。</p>
+          <span class="out">→ enricher_result</span>
+        </div>
+        <div class="role-card">
+          <span class="tag">crawler</span>
+          <h3>采集执行</h3>
+          <p>用 <code>crawl</code> 走站点、用 <code>browser</code> 读单页，抽取带权重的关键词与热点信号。</p>
+          <span class="out">→ collect_result</span>
+        </div>
+        <div class="role-card">
+          <span class="tag">searcher</span>
+          <h3>来源发现</h3>
+          <p>跨搜索后端寻找来源与候选关键词，记下覆盖与缺口。</p>
+          <span class="out">→ search_result</span>
+        </div>
+        <div class="role-card">
+          <span class="tag">coder</span>
+          <h3>脚本解析</h3>
+          <p>在沙箱里编写并运行解析、清洗、合并与频次脚本。</p>
+          <span class="out">→ code_result</span>
+        </div>
+        <div class="role-card">
+          <span class="tag">installer</span>
+          <h3>工具安装</h3>
+          <p>在沙箱里安装缺失的工具，并验证它确实可用。</p>
+          <span class="out">→ maintenance_result</span>
+        </div>
+        <div class="role-card">
+          <span class="tag">memorist</span>
+          <h3>记忆召回</h3>
+          <p>回忆早先子任务已经学到的东西。</p>
+          <span class="out">→ memorist_result</span>
+        </div>
+        <div class="role-card">
+          <span class="tag">adviser</span>
+          <h3>资深顾问</h3>
+          <p>给卡住的子任务写建议；只返回文本，不调用工具。</p>
+          <span class="out">advice（文本）</span>
+        </div>
+        <div class="role-card">
+          <span class="tag">reporter</span>
+          <h3>报告撰写</h3>
+          <p>用团队记录写成 campaign 报告，证据逐条点名来源。</p>
+          <span class="out">→ report_result</span>
+        </div>
+        <div class="role-card">
+          <span class="tag">dataset_curator</span>
+          <h3>数据集整理</h3>
+          <p>把任务的 <code>collect_result.records</code> 归一成一份有 schema 的数据集。</p>
+          <span class="out">→ dataset_result</span>
+        </div>
+        <div class="role-card">
+          <span class="tag">summarizer</span>
+          <h3>链摘要</h3>
+          <p>按需压缩长链上下文，让长流程留在窗口内。</p>
+          <span class="out">— 内部</span>
+        </div>
+        <div class="role-card">
+          <span class="tag">tool_call_fixer</span>
+          <h3>调用修复</h3>
+          <p>修复格式错误的工具调用。</p>
+          <span class="out">— 内部</span>
+        </div>
+        <div class="role-card">
+          <span class="tag">assistant</span>
+          <h3>交互助手</h3>
+          <p>挂在 campaign 上的对话式助手，供操作员随时提问。</p>
+          <span class="out">— chat</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CAPABILITIES -->
+  <section class="block" id="capabilities">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Capabilities</span>
+        <h2>一套自托管平台，覆盖采集与分析需要的每一环</h2>
+        <p>从规划、采集到报告与数据集都在同一个界面里；引擎只保留失控保护，不替智能体做采集决定。</p>
+      </div>
+      <div class="cap-grid reveal">
+        <div class="cap-card">
+          <div class="cap-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6.4 7.7l4.2 8.6M17.6 7.7l-4.2 8.6"/></svg>
+          </div>
+          <h3>自主规划 campaign</h3>
+          <p>判断留在智能体手里：范围、来源偏好、样本是否够大、哪个词算热点，都是 agent 写下并执行的决定。</p>
+          <ul>
+            <li><code>primary_agent</code> 拆任务，<code>generator</code> 写子任务</li>
+            <li><code>refiner</code> 每次完成后重排剩余计划</li>
+            <li>子任务逐个执行，每个都有明确的 barrier 出口</li>
+          </ul>
+        </div>
+        <div class="cap-card">
+          <div class="cap-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg>
+          </div>
+          <h3>隔离的 Docker 沙箱</h3>
+          <p>每次 campaign 独占一个容器，来自采集工具箱镜像；agent 的 shell 工作和 <code>coder</code> 写的解析脚本都在里面跑。</p>
+          <ul>
+            <li>Python + trafilatura / readability-lxml / jieba / pandas</li>
+            <li>curl / jq / ripgrep / sqlite3 与 Node 运行时</li>
+            <li>agent shell 与脚本只在沙箱里执行，不落在宿主机</li>
+          </ul>
+        </div>
+        <div class="cap-card">
+          <div class="cap-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H7a2 2 0 0 0-2 2v3a2 2 0 0 1-2 2 2 2 0 0 1 2 2v3a2 2 0 0 0 2 2h2M15 4h2a2 2 0 0 1 2 2v3a2 2 0 0 0 2 2 2 2 0 0 0-2 2v3a2 2 0 0 1-2 2h-2"/></svg>
+          </div>
+          <h3>结构化 JSON 记录</h3>
+          <p><code>collect_result.records</code> 是结构化交付：每个条目一个扁平 JSON 对象，每条都落到 canonical <code>source_url</code>；报告只是叙述。</p>
+          <ul>
+            <li>每条记录都落到 <code>source_url</code>（<code>url</code> / <code>page_url</code> / <code>from_url</code> 可作别名）；URL 字段按 http(s) 校验</li>
+            <li>单次提交上限 200 行 / 256 KiB，重复行与空字段被拒绝</li>
+            <li>没匹配上期望清单的 id 标 <code>out_of_scope</code>，而不是编造</li>
+          </ul>
+        </div>
+        <div class="cap-card hot">
+          <div class="cap-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.3"/><path d="M17.5 3.2v3.2M15.9 4.8h3.2"/></svg>
+          </div>
+          <h3>关键词与热点信号</h3>
+          <p>关键词小写、自由形式：热点信号带 0–1 权重，必须由它在页面里的位置与新鲜度解释。</p>
+          <ul>
+            <li><code>keywords</code> 与 <code>hot_signals[].term</code> / <code>weight</code> / <code>source</code></li>
+            <li>标题、导语、小标题与正文出现次数都进判断</li>
+            <li>关键词页可筛选、复制为 CSV；Data 页用 ECharts 绘制权重图与分组</li>
+          </ul>
+        </div>
+        <div class="cap-card">
+          <div class="cap-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+          </div>
+          <h3>报告</h3>
+          <p><code>reporter</code> 把团队记录整理成 campaign 报告；覆盖、证据与关键词都来自已落库的结果。</p>
+          <ul>
+            <li>每条结论能追回 URL、状态、内容哈希、摘录或截图</li>
+            <li>报告页带覆盖、证据与关键词视图</li>
+            <li>支持复制、下载 Markdown 与 PDF</li>
+          </ul>
+        </div>
+        <div class="cap-card">
+          <div class="cap-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6"/><path d="M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6"/></svg>
+          </div>
+          <h3>数据集整理</h3>
+          <p><code>dataset_curator</code> 在报告完成后运行，把该任务的 <code>collect_result.records</code> 归一成一份有 schema 的数据集。</p>
+          <ul>
+            <li>声明 <code>fields</code>，按身份合并 <code>items</code>，统计 <code>groups</code> 与 <code>stats</code></li>
+            <li>保留 <code>source_url</code>，缺失值留 <code>null</code> / <code>未知</code></li>
+            <li>best-effort：失败只记警告，不改变任务结果</li>
+          </ul>
+        </div>
+        <div class="cap-card">
+          <div class="cap-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3Z"/></svg>
+          </div>
+          <h3>五种界面语言</h3>
+          <p>界面提供 English、Español、日本語、한국어 与简体中文；campaign 日志使用操作员选择的语言，技术通道保持英文。</p>
+          <ul>
+            <li>English · Español · 日本語 · 한국어 · 简体中文</li>
+            <li>campaign 日志随操作员设定的语言</li>
+            <li>technical channel 保持英文，标识符不翻译</li>
+          </ul>
+        </div>
+        <div class="cap-card">
+          <div class="cap-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h5M11 16.5h5"/></svg>
+          </div>
+          <h3>自托管的完整栈</h3>
+          <p>Docker Compose 起 <code>crawlagi</code>、<code>pgvector</code>、<code>pgexporter</code> 与 <code>scraper</code>；数据、API token 与运行状态都在你自己的栈里。</p>
+          <ul>
+            <li>PostgreSQL + pgvector 保存状态与记忆</li>
+            <li>REST 与 GraphQL；GraphQL subscription 推送进度</li>
+            <li>可选叠加 Langfuse、Graphiti 与 observability 配置</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOUNDARIES -->
+  <section class="block" id="boundaries">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Boundaries</span>
+        <h2>自主，但不是没有边界</h2>
+        <p>智能体决定采什么、怎么采，但预算、robots 与记录格式由代码兜底；一次 campaign 的边界也写在架构里。</p>
+      </div>
+      <div class="safe-grid reveal">
+        <div class="safe-card">
+          <span class="idx">01</span>
+          <div>
+            <h3>预算由代码兜底</h3>
+            <p>引擎广度优先、按 canonical URL 去重、同一主机一次只发一个请求。<code>max_depth</code> 默认 3（上限 10），<code>max_pages</code> 默认 100（上限 1000），<code>delay_ms</code> 默认 1000（下限 500）。越界请求被 clamp，并在回执里标 <code>clamped</code>。</p>
+          </div>
+        </div>
+        <div class="safe-card">
+          <span class="idx">02</span>
+          <div>
+            <h3>不做常驻采集</h3>
+            <p>没有调度器、没有周期性重采、没有跨 campaign 去重、没有持久化的热榜。一次 campaign 就是操作员的一次刻意动作；需要节奏，就在平台外用 REST API 驱动。</p>
+          </div>
+        </div>
+        <div class="safe-card">
+          <span class="idx">03</span>
+          <div>
+            <h3>robots 与越界都有记录</h3>
+            <p><code>crawl</code> 默认检查 robots.txt，被禁止的路径以 <code>robots</code> 记入跳过原因；<code>ignore_robots</code> 是工具参数，只有在操作员授权时才应开启。离站、重复、二进制与预算等跳过同样留有记录。</p>
+          </div>
+        </div>
+        <div class="safe-card">
+          <span class="idx">04</span>
+          <div>
+            <h3>记录要么有出处，要么不交</h3>
+            <p>每条记录必须能落到 <code>source_url</code>；单次 <code>records</code> 最多 200 行或 256 KiB，URL 字段、重复行与超长字符串由代码拒绝。未匹配清单的 id 标 <code>out_of_scope</code>，缺失值保持 <code>null</code> / <code>未知</code>。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSTALL -->
+  <section class="block" id="install">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Install</span>
+        <h2>几分钟起一套能用的栈</h2>
+        <p>需要一个带 pgvector 的 PostgreSQL（Compose 已含）、至少一个模型端点；要启动沙箱，还需要 Docker 宿主机的 socket。</p>
+      </div>
+      <div class="install-grid reveal">
+        <div class="install-copy">
+          <h3>Docker Compose 起基础栈</h3>
+          <p>复制环境模板，填好数据库凭据与至少一个模型 key，先构建一次采集沙箱镜像，再拉起四个服务。</p>
+          <ul class="req-list">
+            <li><span class="k">1</span><span>Docker 与 Compose v2</span></li>
+            <li><span class="k">2</span><span>2 vCPU / 4 GB 内存 / 约 20 GB 磁盘</span></li>
+            <li><span class="k">3</span><span>至少一个 LLM provider 的 key；或指向任意 OpenAI 兼容端点的 <code>LLM_SERVER_URL</code> / <code>LLM_SERVER_KEY</code></span></li>
+            <li><span class="k">4</span><span>宿主机 Docker socket 会被挂载，供每个 campaign 启动自己的沙箱</span></li>
+          </ul>
+        </div>
+        <div class="code-card">
+          <div class="code-head">
+            <span class="file">bash · 快速开始</span>
+            <button class="copy-btn" type="button" data-copy="install-code">复制</button>
+          </div>
+          <pre class="code" id="install-code"><span class="c"># 1. 准备环境变量</span>
+cp .env.example .env
+<span class="c"># 填数据库凭据和至少一个模型 key</span>
+<span class="c"># 把 COOKIE_SIGNING_SALT 改成随机值</span>
+
+<span class="c"># 2. 构建沙箱镜像（只需一次）</span>
+bash scripts/build-sandbox.sh
+
+<span class="c"># 3. 拉起栈</span>
+docker compose up -d
+
+<span class="c"># 4. 打开界面（自签证书）</span>
+<span class="p">https</span>://localhost:8443
+<span class="c"># 首次登录：admin@crawlagi.com</span>
+<span class="c"># 初始密码：admin（首次登录需改密）</span></pre>
+          <div class="code-foot">可选叠加层：docker-compose-observability.yml · docker-compose-langfuse.yml · docker-compose-graphiti.yml<br />自建应用镜像：./scripts/build-image.sh，然后在 .env 里设置 CRAWLAGI_IMAGE 指向它。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOCS -->
+  <section class="block" id="docs">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Documentation</span>
+        <h2>再往下拆一层</h2>
+        <p>分层边界、角色契约、工具面与部署细节，都写在仓库里。</p>
+      </div>
+      <div class="doc-grid reveal">
+        <a class="doc-card" href="https://github.com/LIRUILONGS/crawlagi/blob/main/docs/architecture.md" target="_blank" rel="noopener">
+          <span class="t">架构</span>
+          <span class="d">四层模型与硬边界：为什么判断归 L3、强制执行归 L1。</span>
+          <span class="arrow">阅读 →</span>
+        </a>
+        <a class="doc-card" href="https://github.com/LIRUILONGS/crawlagi/blob/main/docs/agents.md" target="_blank" rel="noopener">
+          <span class="t">角色与契约</span>
+          <span class="d">十六个角色的职责、委派图与每份 barrier payload 的字段。</span>
+          <span class="arrow">阅读 →</span>
+        </a>
+        <a class="doc-card" href="https://github.com/LIRUILONGS/crawlagi/blob/main/docs/tools.md" target="_blank" rel="noopener">
+          <span class="t">工具面</span>
+          <span class="d">crawl、browser、web_search、沙箱工具与控制工具的参数。</span>
+          <span class="arrow">阅读 →</span>
+        </a>
+        <a class="doc-card" href="https://github.com/LIRUILONGS/crawlagi/blob/main/docs/deployment.md" target="_blank" rel="noopener">
+          <span class="t">部署</span>
+          <span class="d">前提、.env 最小值、Compose 栈、证书与沙箱镜像。</span>
+          <span class="arrow">阅读 →</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="block cta-section">
+    <div class="container">
+      <div class="cta-band reveal">
+        <h2>把下一个选题，交给一支会自己找证据的团队</h2>
+        <p>开源自托管，MIT 许可。从一个目标站点和一句问题开始，看看报告里的每一句能不能追回它来自哪一页。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#install">快速开始</a>
+          <a class="btn btn-ghost" href="https://github.com/LIRUILONGS/crawlagi" target="_blank" rel="noopener">在 GitHub 查看</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="#top" aria-label="CrawlAGI 首页"><img src="assets/logo.svg" alt="CrawlAGI" width="30" height="30" /><span class="brand-word"><span class="brand-accent">Crawl</span>AGI</span></a>
+        <p>自托管的多 Agent 网页采集与热点分析平台。fork 自 PentAGI（MIT），把渗透测试的执行骨架改成采集与分析的证据链。</p>
+      </div>
+      <div class="foot-links">
+        <div class="foot-col">
+          <h4>产品</h4>
+          <a href="#how">工作原理</a>
+          <a href="#tour">界面</a>
+          <a href="#capabilities">能力</a>
+          <a href="#boundaries">边界</a>
+        </div>
+        <div class="foot-col">
+          <h4>开发</h4>
+          <a href="https://github.com/LIRUILONGS/crawlagi" target="_blank" rel="noopener">GitHub 仓库</a>
+          <a href="https://github.com/LIRUILONGS/crawlagi/issues" target="_blank" rel="noopener">问题反馈</a>
+          <a href="https://github.com/LIRUILONGS/crawlagi/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">贡献指南</a>
+          <a href="https://github.com/LIRUILONGS/crawlagi/blob/main/LICENSE" target="_blank" rel="noopener">MIT 许可证</a>
+        </div>
+        <div class="foot-col">
+          <h4>文档</h4>
+          <a href="https://github.com/LIRUILONGS/crawlagi/blob/main/README.md" target="_blank" rel="noopener">README</a>
+          <a href="https://github.com/LIRUILONGS/crawlagi/blob/main/docs/architecture.md" target="_blank" rel="noopener">架构</a>
+          <a href="https://github.com/LIRUILONGS/crawlagi/blob/main/docs/agents.md" target="_blank" rel="noopener">角色</a>
+          <a href="https://github.com/LIRUILONGS/crawlagi/blob/main/docs/tools.md" target="_blank" rel="noopener">工具</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span id="year">2026</span> CrawlAGI · MIT License</span>
+      <span>fork of vxcontrol/pentagi · 仅用于合法、获授权的网页采集</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/main.js"></script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 import { useQuery } from '@apollo/client/react';
 import { Activity, CircleDollarSign, Cpu, GitFork } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import type { UsageStatsFragmentFragment } from '@/graphql/types';
 
@@ -19,6 +20,7 @@ import {
 import { formatCost, formatDuration, formatNumber, formatTokenCount } from '@/lib/utils/format';
 
 export function DashboardOverview() {
+    const { t } = useTranslation();
     const {
         data: usageTotalData,
         error: usageTotalError,
@@ -83,43 +85,49 @@ export function DashboardOverview() {
         <div className="flex flex-col gap-6">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <MetricCard
-                    description={`Tasks: ${flowsTotal?.totalTasksCount ?? 0} · Subtasks: ${flowsTotal?.totalSubtasksCount ?? 0} · Assistants: ${flowsTotal?.totalAssistantsCount ?? 0}`}
+                    description={t('dashboard.overview.flows.description', {
+                        assistants: flowsTotal?.totalAssistantsCount ?? 0,
+                        subtasks: flowsTotal?.totalSubtasksCount ?? 0,
+                        tasks: flowsTotal?.totalTasksCount ?? 0,
+                    })}
                     error={!!flowsTotalError && !flowsTotalData}
                     icon={<GitFork className="text-muted-foreground size-4" />}
                     loading={flowsTotalLoading && !flowsTotalData}
-                    title="Total Campaigns"
+                    title={t('dashboard.overview.flows.title')}
                     value={flowsTotal ? formatNumber(flowsTotal.totalFlowsCount) : '0'}
                 />
                 <MetricCard
-                    description={`Total duration: ${toolcallsTotal ? formatDuration(toolcallsTotal.totalDurationSeconds) : '—'}`}
+                    description={t('dashboard.overview.toolcalls.description', {
+                        duration: toolcallsTotal ? formatDuration(toolcallsTotal.totalDurationSeconds) : '—',
+                    })}
                     error={!!toolcallsTotalError && !toolcallsTotalData}
                     icon={<Activity className="text-muted-foreground size-4" />}
                     loading={toolcallsTotalLoading && !toolcallsTotalData}
-                    title="Tool Calls"
+                    title={t('dashboard.toolcalls')}
                     value={toolcallsTotal ? formatNumber(toolcallsTotal.totalCount) : '0'}
                 />
                 <MetricCard
-                    description="Input + Output tokens processed"
+                    description={t('dashboard.overview.tokens.description')}
                     error={!!usageTotalError && !usageTotalData}
                     icon={<Cpu className="text-muted-foreground size-4" />}
                     loading={usageTotalLoading && !usageTotalData}
-                    title="Total Tokens"
+                    title={t('dashboard.overview.tokens.title')}
                     value={formatTokenCount(totalTokens)}
                 />
                 <MetricCard
-                    description="Total LLM spending across all providers"
+                    description={t('dashboard.overview.cost.description')}
                     error={!!usageTotalError && !usageTotalData}
                     icon={<CircleDollarSign className="text-muted-foreground size-4" />}
                     loading={usageTotalLoading && !usageTotalData}
-                    title="Total Cost"
+                    title={t('dashboard.totalCost')}
                     value={formatCost(totalCost)}
                 />
             </div>
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Usage by Provider</CardTitle>
-                    <CardDescription>LLM token usage and costs grouped by provider</CardDescription>
+                    <CardTitle>{t('dashboard.providerUsage.title')}</CardTitle>
+                    <CardDescription>{t('dashboard.providerUsage.description')}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     {usageByProviderLoading && !usageByProviderData ? (
@@ -128,7 +136,7 @@ export function DashboardOverview() {
                         <ErrorTable />
                     ) : (
                         <UsageStatsTable
-                            label="Usage by Provider"
+                            label={t('dashboard.providerUsage.title')}
                             rows={providerRows}
                         />
                     )}
@@ -137,8 +145,8 @@ export function DashboardOverview() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Usage by Model</CardTitle>
-                    <CardDescription>LLM token usage and costs grouped by model</CardDescription>
+                    <CardTitle>{t('dashboard.modelUsage.title')}</CardTitle>
+                    <CardDescription>{t('dashboard.modelUsage.description')}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     {usageByModelLoading && !usageByModelData ? (
@@ -147,7 +155,7 @@ export function DashboardOverview() {
                         <ErrorTable />
                     ) : (
                         <UsageStatsTable
-                            label="Usage by Model"
+                            label={t('dashboard.modelUsage.title')}
                             rows={modelRows}
                         />
                     )}
@@ -156,8 +164,8 @@ export function DashboardOverview() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Usage by Agent Type</CardTitle>
-                    <CardDescription>LLM token usage and costs grouped by agent type</CardDescription>
+                    <CardTitle>{t('dashboard.agentUsage.title')}</CardTitle>
+                    <CardDescription>{t('dashboard.agentUsage.description')}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     {usageByAgentTypeLoading && !usageByAgentTypeData ? (
@@ -166,7 +174,7 @@ export function DashboardOverview() {
                         <ErrorTable />
                     ) : (
                         <UsageStatsTable
-                            label="Usage by Agent Type"
+                            label={t('dashboard.agentUsage.title')}
                             rows={agentTypeRows}
                         />
                     )}
@@ -175,8 +183,8 @@ export function DashboardOverview() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Tool Calls by Function</CardTitle>
-                    <CardDescription>Execution statistics for each tool function</CardDescription>
+                    <CardTitle>{t('dashboard.toolUsage.title')}</CardTitle>
+                    <CardDescription>{t('dashboard.toolUsage.description')}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     {toolcallsByFunctionLoading && !toolcallsByFunctionData ? (
@@ -184,14 +192,20 @@ export function DashboardOverview() {
                     ) : toolcallsByFunctionError && !toolcallsByFunctionData ? (
                         <ErrorTable />
                     ) : (
-                        <Table aria-label="Tool Calls by Function">
+                        <Table aria-label={t('dashboard.toolUsage.title')}>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="whitespace-nowrap">Function</TableHead>
-                                    <TableHead className="whitespace-nowrap">Type</TableHead>
-                                    <TableHead className="text-right whitespace-nowrap">Count</TableHead>
-                                    <TableHead className="text-right whitespace-nowrap">Total Duration</TableHead>
-                                    <TableHead className="text-right whitespace-nowrap">Avg Duration</TableHead>
+                                    <TableHead className="whitespace-nowrap">{t('dashboard.table.function')}</TableHead>
+                                    <TableHead className="whitespace-nowrap">{t('dashboard.table.type')}</TableHead>
+                                    <TableHead className="text-right whitespace-nowrap">
+                                        {t('dashboard.table.count')}
+                                    </TableHead>
+                                    <TableHead className="text-right whitespace-nowrap">
+                                        {t('dashboard.table.totalDuration')}
+                                    </TableHead>
+                                    <TableHead className="text-right whitespace-nowrap">
+                                        {t('dashboard.table.avgDuration')}
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -200,7 +214,7 @@ export function DashboardOverview() {
                                         <TableCell className="font-medium">{item.functionName}</TableCell>
                                         <TableCell>
                                             <Badge variant={item.isAgent ? 'secondary' : 'outline'}>
-                                                {item.isAgent ? 'Agent' : 'Tool'}
+                                                {item.isAgent ? t('dashboard.agent') : t('dashboard.tool')}
                                             </Badge>
                                         </TableCell>
                                         <TableCell className="text-right">{formatNumber(item.totalCount)}</TableCell>
@@ -232,18 +246,20 @@ function UsageStatsTable({
     label: string;
     rows: Array<{ label: string; stats: UsageStatsFragmentFragment }>;
 }) {
+    const { t } = useTranslation();
+
     return (
         <Table aria-label={label}>
             <TableHeader>
                 <TableRow>
-                    <TableHead className="whitespace-nowrap">Name</TableHead>
-                    <TableHead className="text-right whitespace-nowrap">Tokens In</TableHead>
-                    <TableHead className="text-right whitespace-nowrap">Tokens Out</TableHead>
-                    <TableHead className="text-right whitespace-nowrap">Cache In</TableHead>
-                    <TableHead className="text-right whitespace-nowrap">Cache Out</TableHead>
-                    <TableHead className="text-right whitespace-nowrap">Cost In</TableHead>
-                    <TableHead className="text-right whitespace-nowrap">Cost Out</TableHead>
-                    <TableHead className="text-right whitespace-nowrap">Total Cost</TableHead>
+                    <TableHead className="whitespace-nowrap">{t('dashboard.table.name')}</TableHead>
+                    <TableHead className="text-right whitespace-nowrap">{t('dashboard.tokensIn')}</TableHead>
+                    <TableHead className="text-right whitespace-nowrap">{t('dashboard.tokensOut')}</TableHead>
+                    <TableHead className="text-right whitespace-nowrap">{t('dashboard.table.cacheRead')}</TableHead>
+                    <TableHead className="text-right whitespace-nowrap">{t('dashboard.table.cacheWrite')}</TableHead>
+                    <TableHead className="text-right whitespace-nowrap">{t('dashboard.table.costIn')}</TableHead>
+                    <TableHead className="text-right whitespace-nowrap">{t('dashboard.table.costOut')}</TableHead>
+                    <TableHead className="text-right whitespace-nowrap">{t('dashboard.totalCost')}</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>

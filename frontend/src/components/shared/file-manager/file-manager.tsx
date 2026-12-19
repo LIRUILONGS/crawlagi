@@ -8,6 +8,7 @@ import {
     useRef,
     useState,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -19,6 +20,7 @@ import {
     ContextMenuTrigger,
 } from '@/components/ui/context-menu';
 import { useLatestRef } from '@/hooks/use-latest-ref';
+import i18n from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 import type { FileManagerRowDisplay, FileManagerRowHandlers } from './file-manager-row';
@@ -56,27 +58,33 @@ const EMPTY_ACTIONS: readonly FileManagerAction[] = Object.freeze([]);
 const EMPTY_BULK_ACTIONS: readonly FileManagerBulkAction[] = Object.freeze([]);
 const EMPTY_AREA_ACTIONS: readonly FileManagerEmptyAreaAction[] = Object.freeze([]);
 
-const COLUMN_LABEL_FOR_ARIA: Record<FileManagerSortColumn, string> = {
-    modified: 'modified date',
-    name: 'name',
-    size: 'size',
+const columnLabelForAria = (column: FileManagerSortColumn): string => {
+    switch (column) {
+        case 'modified':
+            return i18n.t('shared.fileManager.columnModifiedAria');
+        case 'size':
+            return i18n.t('shared.fileManager.columnSizeAria');
+        case 'name':
+        default:
+            return i18n.t('shared.fileManager.columnNameAria');
+    }
 };
 
 const defaultSortHeaderAriaLabel = (
     column: FileManagerSortColumn,
     direction: FileManagerSortDirection | null,
 ): string => {
-    const label = COLUMN_LABEL_FOR_ARIA[column];
+    const label = columnLabelForAria(column);
 
     if (direction === 'asc') {
-        return `Sort by ${label} (descending)`;
+        return i18n.t('shared.fileManager.sortDesc', { column: label });
     }
 
     if (direction === 'desc') {
-        return `Clear sorting on ${label}`;
+        return i18n.t('shared.fileManager.sortClear', { column: label });
     }
 
-    return `Sort by ${label} (ascending)`;
+    return i18n.t('shared.fileManager.sortAsc', { column: label });
 };
 
 const renderEmptyAreaItems = (items: readonly FileManagerEmptyAreaAction[]): ReactNode[] => {
@@ -127,6 +135,7 @@ export function FileManager({
     rootGroups,
     search,
 }: FileManagerProps) {
+    const { t } = useTranslation();
     const effectiveBulkActions = bulkActions ?? EMPTY_BULK_ACTIONS;
     const hasBulkActions = effectiveBulkActions.length > 0;
     const isCheckboxVisible = enableSelection ?? hasBulkActions;
@@ -412,7 +421,7 @@ export function FileManager({
     // clicks outside any row, which is the entire point.
     const treeBody = (
         <div
-            aria-label="File tree"
+            aria-label={t('shared.fileManager.tree')}
             aria-multiselectable={isCheckboxVisible || undefined}
             className={cn(
                 'flex flex-1 flex-col overflow-y-auto py-1 transition-colors',
@@ -472,7 +481,7 @@ export function FileManager({
             >
                 {isCheckboxVisible ? (
                     <Checkbox
-                        aria-label={effectiveLabels.selectAllAriaLabel ?? 'Select all'}
+                        aria-label={effectiveLabels.selectAllAriaLabel ?? t('shared.fileManager.selectAll')}
                         checked={getCheckboxState(isAllSelected, isSomeSelected)}
                         onCheckedChange={toggleSelectAll}
                     />
@@ -488,10 +497,10 @@ export function FileManager({
                             aria-expanded={isAllExpanded}
                             aria-label={
                                 isAllExpanded
-                                    ? (effectiveLabels.collapseAllAriaLabel ?? 'Collapse all')
-                                    : (effectiveLabels.expandAllAriaLabel ?? 'Expand all')
+                                    ? (effectiveLabels.collapseAllAriaLabel ?? t('shared.fileManager.collapseAll'))
+                                    : (effectiveLabels.expandAllAriaLabel ?? t('shared.fileManager.expandAll'))
                             }
-                            className="text-muted-foreground hover:bg-muted -mx-0.5 size-4 shrink-0 rounded hover:text-blue-400"
+                            className="text-muted-foreground hover:bg-muted hover:text-primary -mx-0.5 size-4 shrink-0 rounded"
                             onClick={toggleExpandAll}
                             size="icon-xs"
                             variant="ghost"
@@ -504,11 +513,24 @@ export function FileManager({
                             className="-mx-0.5 size-4 shrink-0"
                         />
                     )}
-                    {renderSortableHeader('name', effectiveLabels.columnName ?? 'Name', isNameSortable)}
+                    {renderSortableHeader(
+                        'name',
+                        effectiveLabels.columnName ?? t('shared.fileManager.columnName'),
+                        isNameSortable,
+                    )}
                 </div>
-                {isSizeVisible && renderSortableHeader('size', effectiveLabels.columnSize ?? 'Size', isSizeSortable)}
+                {isSizeVisible &&
+                    renderSortableHeader(
+                        'size',
+                        effectiveLabels.columnSize ?? t('shared.fileManager.columnSize'),
+                        isSizeSortable,
+                    )}
                 {isModifiedVisible &&
-                    renderSortableHeader('modified', effectiveLabels.columnModified ?? 'Modified', isModifiedSortable)}
+                    renderSortableHeader(
+                        'modified',
+                        effectiveLabels.columnModified ?? t('shared.fileManager.columnModified'),
+                        isModifiedSortable,
+                    )}
                 {hasActions && (
                     <span
                         aria-hidden="true"

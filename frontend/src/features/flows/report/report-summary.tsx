@@ -1,4 +1,5 @@
 import { type ReactNode, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { StatusType, ToolCallLogFragmentFragment } from '@/graphql/types';
 
@@ -8,7 +9,7 @@ import { aggregateKeywords, crawlStats } from '@/features/flows/collection/keywo
 import { formatNumber } from '@/lib/utils/format';
 
 import { targetHosts } from './report-data';
-import { STATUS_LABEL, STATUS_VARIANT } from './report-status';
+import { STATUS_LABEL_KEY, STATUS_VARIANT } from './report-status';
 
 interface ReportSummaryProps {
     status: StatusType;
@@ -16,6 +17,7 @@ interface ReportSummaryProps {
 }
 
 function ReportSummary({ status, toolCalls }: ReportSummaryProps) {
+    const { t } = useTranslation();
     const stats = useMemo(() => {
         try {
             return crawlStats(toolCalls);
@@ -48,33 +50,35 @@ function ReportSummary({ status, toolCalls }: ReportSummaryProps) {
                 className="mb-3 text-lg font-semibold tracking-tight"
                 id="report-summary-heading"
             >
-                Summary
+                {t('flows.report.sections.summary')}
             </h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <SummaryTile
-                    label="Targets"
+                    label={t('flows.report.targets')}
                     value={formatNumber(targets)}
                 />
                 <SummaryTile
-                    label="Pages fetched"
+                    label={t('flows.collection.pagesFetched')}
                     value={formatNumber(totals.fetched)}
                 />
                 <SummaryTile
-                    label="Pages skipped"
+                    label={t('flows.collection.pagesSkipped')}
                     value={formatNumber(totals.skipped)}
                 />
                 <SummaryTile
-                    label="Distinct keywords"
+                    label={t('flows.report.distinctKeywords')}
                     value={formatNumber(keywordCount)}
                 />
                 <SummaryTile
-                    label="Crawl calls"
+                    label={t('flows.collection.crawlCalls')}
                     value={formatNumber(stats.length)}
                 />
                 <SummaryTile
-                    label="Campaign status"
+                    label={t('flows.report.campaignStatus')}
                     value={
-                        <Badge variant={STATUS_VARIANT[status] ?? 'outline'}>{STATUS_LABEL[status] ?? status}</Badge>
+                        <Badge variant={STATUS_VARIANT[status] ?? 'outline'}>
+                            {t(STATUS_LABEL_KEY[status] ?? status)}
+                        </Badge>
                     }
                 />
             </div>

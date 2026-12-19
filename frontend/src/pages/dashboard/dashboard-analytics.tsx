@@ -2,6 +2,7 @@ import { useQuery } from '@apollo/client/react';
 import { format } from 'date-fns';
 import { ChevronRight, Clock, Wrench } from 'lucide-react';
 import { memo, useDeferredValue, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts';
 
 import type { FlowFragmentFragment, UsageStatsPeriod } from '@/graphql/types';
@@ -62,6 +63,7 @@ type FlowExecution = {
 };
 
 export function DashboardAnalytics({ period }: { period: UsageStatsPeriod }) {
+    const { t } = useTranslation();
     const timezone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', []);
 
     const {
@@ -154,12 +156,12 @@ export function DashboardAnalytics({ period }: { period: UsageStatsPeriod }) {
     return (
         <div className="flex flex-col gap-6">
             <ChartCard
-                description="Campaigns, tasks, and subtasks created per day"
+                description={t('dashboard.analytics.flows.description')}
                 empty={isSeriesEmpty(flowsChartData)}
                 error={!!flowsByPeriodError && !flowsByPeriodData}
                 height={320}
                 loading={flowsByPeriodLoading && !flowsByPeriodData}
-                title="Campaigns Activity Over Time"
+                title={t('dashboard.analytics.flows.title')}
             >
                 <BarChart
                     data={flowsChartData}
@@ -194,7 +196,7 @@ export function DashboardAnalytics({ period }: { period: UsageStatsPeriod }) {
                     <Bar
                         dataKey="flows"
                         fill={CHART_COLORS.area1}
-                        name="Campaigns"
+                        name="Flows"
                         radius={[4, 4, 0, 0]}
                     />
                     <Bar
@@ -214,11 +216,11 @@ export function DashboardAnalytics({ period }: { period: UsageStatsPeriod }) {
 
             <div className="grid gap-6 lg:grid-cols-2">
                 <ChartCard
-                    description="Number of tool executions per day"
+                    description={t('dashboard.analytics.toolcalls.description')}
                     empty={isSeriesEmpty(toolcallsChartData)}
                     error={!!toolcallsByPeriodError && !toolcallsByPeriodData}
                     loading={toolcallsByPeriodLoading && !toolcallsByPeriodData}
-                    title="Tool Calls Over Time"
+                    title={t('dashboard.analytics.toolcalls.title')}
                 >
                     <BarChart
                         data={toolcallsChartData}
@@ -253,18 +255,18 @@ export function DashboardAnalytics({ period }: { period: UsageStatsPeriod }) {
                         <Bar
                             dataKey="count"
                             fill={CHART_COLORS.bar1}
-                            name="Tool Calls"
+                            name={t('dashboard.toolcalls')}
                             radius={[4, 4, 0, 0]}
                         />
                     </BarChart>
                 </ChartCard>
 
                 <ChartCard
-                    description="Input and output tokens processed daily"
+                    description={t('dashboard.analytics.tokens.description')}
                     empty={isSeriesEmpty(usageChartData)}
                     error={!!usageByPeriodError && !usageByPeriodData}
                     loading={usageByPeriodLoading && !usageByPeriodData}
-                    title="Token Usage Over Time"
+                    title={t('dashboard.analytics.tokens.title')}
                 >
                     <AreaChart
                         data={usageChartData}
@@ -301,7 +303,7 @@ export function DashboardAnalytics({ period }: { period: UsageStatsPeriod }) {
                             dataKey="tokensIn"
                             fill={CHART_COLORS.area1}
                             fillOpacity={0.3}
-                            name="Tokens In"
+                            name={t('dashboard.tokensIn')}
                             stroke={CHART_COLORS.area1}
                             type="monotone"
                         />
@@ -309,7 +311,7 @@ export function DashboardAnalytics({ period }: { period: UsageStatsPeriod }) {
                             dataKey="tokensOut"
                             fill={CHART_COLORS.area2}
                             fillOpacity={0.3}
-                            name="Tokens Out"
+                            name={t('dashboard.tokensOut')}
                             stroke={CHART_COLORS.area2}
                             type="monotone"
                         />
@@ -318,12 +320,12 @@ export function DashboardAnalytics({ period }: { period: UsageStatsPeriod }) {
             </div>
 
             <ChartCard
-                description="LLM spending per day. May stay near zero when using local engines — this is expected."
+                description={t('dashboard.analytics.cost.description')}
                 empty={isSeriesEmpty(usageChartData)}
                 error={!!usageByPeriodError && !usageByPeriodData}
                 height={240}
                 loading={usageByPeriodLoading && !usageByPeriodData}
-                title="Cost Over Time"
+                title={t('dashboard.analytics.cost.title')}
             >
                 <AreaChart
                     data={usageChartData}
@@ -360,7 +362,7 @@ export function DashboardAnalytics({ period }: { period: UsageStatsPeriod }) {
                         dataKey="costIn"
                         fill={CHART_COLORS.area1}
                         fillOpacity={0.3}
-                        name="Cost In"
+                        name={t('dashboard.costIn')}
                         stroke={CHART_COLORS.area1}
                         type="monotone"
                     />
@@ -368,7 +370,7 @@ export function DashboardAnalytics({ period }: { period: UsageStatsPeriod }) {
                         dataKey="costOut"
                         fill={CHART_COLORS.area3}
                         fillOpacity={0.3}
-                        name="Cost Out"
+                        name={t('dashboard.costOut')}
                         stroke={CHART_COLORS.area3}
                         type="monotone"
                     />
@@ -377,8 +379,8 @@ export function DashboardAnalytics({ period }: { period: UsageStatsPeriod }) {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Campaign Execution Details</CardTitle>
-                    <CardDescription>Execution time and tool calls breakdown per campaign</CardDescription>
+                    <CardTitle>{t('dashboard.analytics.execution.title')}</CardTitle>
+                    <CardDescription>{t('dashboard.analytics.execution.description')}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     {executionStatsLoading && !executionStatsData ? (
@@ -392,7 +394,7 @@ export function DashboardAnalytics({ period }: { period: UsageStatsPeriod }) {
                         <DashboardError className="py-8" />
                     ) : !deferredExecutionStats.length ? (
                         <p className="text-muted-foreground py-8 text-center text-sm">
-                            No campaign executions in this period
+                            {t('dashboard.analytics.execution.empty')}
                         </p>
                     ) : (
                         <div
@@ -423,6 +425,7 @@ const FlowExecutionItem = memo(function FlowExecutionItem({
     flow: FlowExecution;
     flowMeta?: FlowFragmentFragment;
 }) {
+    const { t } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
     const taskCount = flow.tasks.length;
     const subtaskCount = flow.tasks.reduce((sum, task) => sum + task.subtasks.length, 0);
@@ -440,15 +443,17 @@ const FlowExecutionItem = memo(function FlowExecutionItem({
                 <ChevronRight className={`mt-1 size-4 shrink-0 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                        <span className="truncate font-medium">{flow.flowTitle || `Campaign #${flow.flowId}`}</span>
+                        <span className="truncate font-medium">
+                            {flow.flowTitle || t('dashboard.analytics.flowLabel', { id: flow.flowId })}
+                        </span>
                         {flowMeta?.status && <FlowStatusBadge status={flowMeta.status} />}
                         {flowMeta?.provider?.name && <Badge variant="secondary">{flowMeta.provider.name}</Badge>}
                     </div>
                     <div className="text-muted-foreground mt-0.5 text-xs">
-                        {taskCount} {taskCount === 1 ? 'task' : 'tasks'}
-                        {subtaskCount > 0 && ` · ${subtaskCount} ${subtaskCount === 1 ? 'subtask' : 'subtasks'}`}
+                        {t('dashboard.analytics.taskCount', { count: taskCount })}
+                        {subtaskCount > 0 && ` · ${t('dashboard.analytics.subtaskCount', { count: subtaskCount })}`}
                         {flow.totalAssistantsCount > 0 &&
-                            ` · ${flow.totalAssistantsCount} ${flow.totalAssistantsCount === 1 ? 'assistant' : 'assistants'}`}
+                            ` · ${t('dashboard.analytics.assistantCount', { count: flow.totalAssistantsCount })}`}
                     </div>
                 </div>
                 <div className="text-muted-foreground flex shrink-0 items-center gap-4 pt-1 text-sm">
@@ -477,6 +482,7 @@ const FlowExecutionItem = memo(function FlowExecutionItem({
 });
 
 const TaskExecutionItem = memo(function TaskExecutionItem({ task }: { task: FlowExecution['tasks'][number] }) {
+    const { t } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
     const hasSubtasks = task.subtasks.length > 0;
 
@@ -494,7 +500,9 @@ const TaskExecutionItem = memo(function TaskExecutionItem({ task }: { task: Flow
                 ) : (
                     <span className="size-3 shrink-0" />
                 )}
-                <div className="text-muted-foreground flex-1 truncate">{task.taskTitle || `Task #${task.taskId}`}</div>
+                <div className="text-muted-foreground flex-1 truncate">
+                    {task.taskTitle || t('dashboard.analytics.taskLabel', { id: task.taskId })}
+                </div>
                 <div className="text-muted-foreground flex items-center gap-4 text-xs">
                     <span className="flex items-center gap-1">
                         <Clock className="size-3" />
@@ -515,7 +523,8 @@ const TaskExecutionItem = memo(function TaskExecutionItem({ task }: { task: Flow
                                 key={subtask.subtaskId}
                             >
                                 <div className="flex-1 truncate">
-                                    {subtask.subtaskTitle || `Subtask #${subtask.subtaskId}`}
+                                    {subtask.subtaskTitle ||
+                                        t('dashboard.analytics.subtaskLabel', { id: subtask.subtaskId })}
                                 </div>
                                 <div className="flex items-center gap-4">
                                     <span className="flex items-center gap-1">

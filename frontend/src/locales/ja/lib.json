@@ -17,5 +17,8 @@
     "lib.oauth.closing": "認証が完了しました。ウィンドウを閉じています…",
     "lib.oauth.directOpen": "認証ウィンドウが直接開かれました。ログインページに移動しています…",
     "lib.oauth.openerError": "親ウィンドウとの通信でエラーが発生しました。数秒後に閉じます…",
-    "lib.report.noTasks": "このセッションには利用可能なタスクがありません。"
+    "lib.report.noTasks": "このキャンペーンにはまだ利用可能な収集結果がありません。",
+    "lib.uploadValidation.fileTooLarge": "ファイル「{{name}}」は {{size}} MB を超えています",
+    "lib.uploadValidation.tooManyFiles": "ファイルが多すぎます。1 回のアップロードは最大 {{max}} 個までです",
+    "lib.uploadValidation.totalTooLarge": "アップロードの合計サイズが {{max}} MB の上限を超えています"
 }

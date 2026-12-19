@@ -1,6 +1,8 @@
 import { Replace } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import ConfirmationDialog from '@/components/shared/confirmation-dialog';
+import i18n from '@/lib/i18n';
 
 export interface OverwriteConflict {
     destination: string;
@@ -11,7 +13,7 @@ export interface OverwriteConflict {
 interface OverwriteDialogProps {
     /**
      * Overrides the auto-generated confirm button label. Defaults to
-     * `"Replace"` for a single conflict and `"Replace all"` for a batch.
+     * `"替换"` for a single conflict and `"全部替换"` for a batch.
      */
     confirmText?: string;
     /**
@@ -36,17 +38,18 @@ const buildDefaultDescription = (conflicts: OverwriteConflict[]): string | undef
     const single = conflicts.length === 1 ? conflicts[0] : undefined;
 
     if (single) {
-        return `An item named "${single.destinationName}" already exists at /${single.destination}. Do you want to replace it?`;
+        return i18n.t('shared.overwrite.single', { destination: single.destination, name: single.destinationName });
     }
 
     if (conflicts.length > 1) {
-        return `${conflicts.length} items already exist at the destination. Do you want to replace all of them?`;
+        return i18n.t('shared.overwrite.multiple', { count: conflicts.length });
     }
 
     return undefined;
 };
 
-const buildDefaultConfirmText = (count: number): string => (count > 1 ? 'Replace all' : 'Replace');
+const buildDefaultConfirmText = (count: number): string =>
+    count > 1 ? i18n.t('shared.action.replaceAll') : i18n.t('shared.action.replace');
 
 /**
  * Shared "Replace or cancel" confirmation for destructive overwrite flows
@@ -63,11 +66,13 @@ export function OverwriteDialog({
     description,
     onCancel,
     onReplaceAll,
-    title = 'Replace existing item?',
+    title,
 }: OverwriteDialogProps) {
+    const { t } = useTranslation();
+
     return (
         <ConfirmationDialog
-            cancelText="Cancel"
+            cancelText={t('shared.action.cancel')}
             confirmIcon={<Replace />}
             confirmText={confirmText ?? buildDefaultConfirmText(conflicts.length)}
             confirmVariant="destructive"
@@ -81,7 +86,7 @@ export function OverwriteDialog({
                 }
             }}
             isOpen={conflicts.length > 0}
-            title={title}
+            title={title ?? t('shared.overwrite.title')}
         />
     );
 }

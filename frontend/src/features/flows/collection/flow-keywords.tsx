@@ -1,5 +1,6 @@
 import { Copy, ListFilter, Search, Tags, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -29,6 +30,7 @@ export const formatKeywordsCsv = (rows: Array<KeywordRow>): string => {
 const clampWeight = (weight: number): number => Math.max(0, Math.min(1, weight));
 
 function FlowKeywords() {
+    const { t } = useTranslation();
     const { flowData, flowId } = useFlow();
     const [filter, setFilter] = useState('');
 
@@ -85,9 +87,9 @@ function FlowKeywords() {
         const copied = await copyToClipboard(formatKeywordsCsv(visibleRows));
 
         if (copied) {
-            toast.success(`Copied ${visibleRows.length} keyword${visibleRows.length === 1 ? '' : 's'} as CSV`);
+            toast.success(t('flows.keywords.copySuccess', { count: visibleRows.length }));
         } else {
-            toast.error('Could not copy keywords to the clipboard');
+            toast.error(t('flows.keywords.copyFailed'));
         }
     };
 
@@ -99,17 +101,17 @@ function FlowKeywords() {
                         <Search />
                     </InputGroupAddon>
                     <InputGroupInput
-                        aria-label="Filter keywords"
+                        aria-label={t('flows.keywords.filterAria')}
                         autoComplete="off"
                         onChange={(event) => setFilter(event.target.value)}
-                        placeholder="Filter keywords..."
+                        placeholder={t('flows.keywords.filterPlaceholder')}
                         type="text"
                         value={filter}
                     />
                     {filter && (
                         <InputGroupAddon align="inline-end">
                             <InputGroupButton
-                                aria-label="Clear keyword filter"
+                                aria-label={t('flows.keywords.clearFilterAria')}
                                 onClick={() => setFilter('')}
                                 size="icon-xs"
                                 type="button"
@@ -126,18 +128,25 @@ function FlowKeywords() {
                     variant="outline"
                 >
                     <Copy />
-                    Copy as CSV
+                    {t('flows.keywords.copyCsv')}
                 </Button>
             </div>
 
             <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                 <span>
-                    Pages collected{' '}
-                    <span className="text-foreground font-medium tabular-nums">{formatNumber(coverage.collected)}</span>
+                    <Trans
+                        components={{ amount: <span className="text-foreground font-medium tabular-nums" /> }}
+                        i18nKey="flows.keywords.pagesCollected"
+                        values={{ count: formatNumber(coverage.collected) }}
+                    />
                 </span>
                 <span aria-hidden>·</span>
                 <span>
-                    skipped <span className="text-foreground font-medium tabular-nums">{formatNumber(coverage.skipped)}</span>
+                    <Trans
+                        components={{ amount: <span className="text-foreground font-medium tabular-nums" /> }}
+                        i18nKey="flows.keywords.skipped"
+                        values={{ count: formatNumber(coverage.skipped) }}
+                    />
                 </span>
                 {flowId && (
                     <>
@@ -146,7 +155,7 @@ function FlowKeywords() {
                             className="text-foreground underline underline-offset-2 hover:no-underline"
                             to={routes.flowReport(flowId)}
                         >
-                            View flow report
+                            {t('flows.keywords.viewReport')}
                         </Link>
                     </>
                 )}
@@ -158,9 +167,7 @@ function FlowKeywords() {
                         <EmptyMedia variant="icon">
                             <Tags />
                         </EmptyMedia>
-                        <EmptyTitle>
-                            No keywords collected yet — the crawler has not returned a collect_result payload.
-                        </EmptyTitle>
+                        <EmptyTitle>{t('flows.keywords.emptyTitle')}</EmptyTitle>
                     </EmptyHeader>
                 </Empty>
             ) : visibleRows.length === 0 ? (
@@ -169,8 +176,8 @@ function FlowKeywords() {
                         <EmptyMedia variant="icon">
                             <ListFilter />
                         </EmptyMedia>
-                        <EmptyTitle>No keywords match this filter</EmptyTitle>
-                        <EmptyDescription>Try a different term, placement, or URL.</EmptyDescription>
+                        <EmptyTitle>{t('flows.keywords.noMatchTitle')}</EmptyTitle>
+                        <EmptyDescription>{t('flows.keywords.noMatchDescription')}</EmptyDescription>
                     </EmptyHeader>
                     <EmptyContent>
                         <Button
@@ -179,26 +186,28 @@ function FlowKeywords() {
                             variant="outline"
                         >
                             <X />
-                            Clear filter
+                            {t('flows.filter.clear')}
                         </Button>
                     </EmptyContent>
                 </Empty>
             ) : (
-                <Table aria-label="Collected keywords">
+                <Table aria-label={t('flows.keywords.tableAria')}>
                     <TableHeader>
                         <TableRow>
                             <TableHead className="w-12 text-right">#</TableHead>
-                            <TableHead>Term</TableHead>
-                            <TableHead className="w-44">Weight</TableHead>
-                            <TableHead className="w-24 text-right">Sources</TableHead>
-                            <TableHead>Strongest placement</TableHead>
-                            <TableHead>Supporting URL</TableHead>
+                            <TableHead>{t('flows.keywords.term')}</TableHead>
+                            <TableHead className="w-44">{t('flows.keywords.weight')}</TableHead>
+                            <TableHead className="w-24 text-right">{t('flows.keywords.sources')}</TableHead>
+                            <TableHead>{t('flows.keywords.strongestPlacement')}</TableHead>
+                            <TableHead>{t('flows.keywords.supportingUrl')}</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {visibleRows.map((row) => (
                             <TableRow key={`${row.rank}-${row.term}`}>
-                                <TableCell className="text-muted-foreground text-right tabular-nums">{row.rank}</TableCell>
+                                <TableCell className="text-muted-foreground text-right tabular-nums">
+                                    {row.rank}
+                                </TableCell>
                                 <TableCell className="font-medium">{row.term}</TableCell>
                                 <TableCell>
                                     <div className="flex items-center gap-2">

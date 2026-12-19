@@ -17,7 +17,8 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { MessageLogType } from '@/graphql/types';
 import { cn } from '@/lib/utils';
-import { formatName } from '@/lib/utils/format';
+
+import { formatMessageType } from './message-type-labels';
 
 interface MessageTypeIconProps {
     className?: string;
@@ -51,7 +52,7 @@ function FlowMessageTypeIcon({ className, type, tooltip = type }: MessageTypeIco
     return (
         <Tooltip>
             <TooltipTrigger asChild>{iconElement}</TooltipTrigger>
-            <TooltipContent>{formatName(tooltip)}</TooltipContent>
+            <TooltipContent>{formatMessageType(tooltip)}</TooltipContent>
         </Tooltip>
     );
 }

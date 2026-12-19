@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import * as z from 'zod';
 
@@ -9,24 +10,25 @@ import { Input } from '@/components/ui/input';
 import { InputPassword } from '@/components/ui/input-password';
 import { useAppForm } from '@/hooks/use-app-form';
 import { api, resolveApiErrorMessage } from '@/lib/axios';
+import i18n from '@/lib/i18n';
 import { useUser } from '@/providers/user-provider';
 
 const emailChangeFormSchema = z.object({
-    currentPassword: z.string().min(1, { message: 'Current password is required' }),
+    currentPassword: z.string().min(1, { message: i18n.t('auth.field.currentPasswordPlaceholder') }),
     newEmail: z
         .string()
         .trim()
         .toLowerCase()
-        .min(1, { message: 'Email is required' })
-        .email({ message: 'Invalid email address' })
-        .max(50, { message: 'Email must not exceed 50 characters' }),
+        .min(1, { message: i18n.t('auth.email.required') })
+        .email({ message: i18n.t('auth.email.invalid') })
+        .max(50, { message: i18n.t('auth.email.maxLength', { max: 50 }) }),
 });
 
 const ERROR_BY_CODE: Record<string, string> = {
-    'Users.ChangeEmailCurrentUser.EmailAlreadyExists': 'Email address is already in use',
-    'Users.ChangeEmailCurrentUser.InvalidCurrentPassword': 'Current password is incorrect',
-    'Users.ChangeEmailCurrentUser.InvalidEmail': 'New email does not meet requirements',
-    'Users.NotFound': 'User not found',
+    'Users.ChangeEmailCurrentUser.EmailAlreadyExists': i18n.t('auth.email.taken'),
+    'Users.ChangeEmailCurrentUser.InvalidCurrentPassword': i18n.t('auth.error.invalidCurrentPassword'),
+    'Users.ChangeEmailCurrentUser.InvalidEmail': i18n.t('auth.email.invalidNew'),
+    'Users.NotFound': i18n.t('auth.error.userNotFound'),
 };
 
 interface EmailChangeFormProps {
@@ -37,6 +39,7 @@ interface EmailChangeFormProps {
 type EmailChangeFormValues = z.infer<typeof emailChangeFormSchema>;
 
 export function EmailChangeForm({ onCancel, onSuccess }: EmailChangeFormProps) {
+    const { t } = useTranslation();
     const [error, setError] = useState<null | string>(null);
     const { patchUser, refreshAuthInfo } = useUser();
 
@@ -58,14 +61,14 @@ export function EmailChangeForm({ onCancel, onSuccess }: EmailChangeFormProps) {
             });
 
             form.reset();
-            toast.success('Email successfully updated');
+            toast.success(t('auth.email.success'));
 
             patchUser({ mail: values.newEmail });
             await refreshAuthInfo();
 
             onSuccess?.();
         } catch (err: unknown) {
-            setError(resolveApiErrorMessage(err, ERROR_BY_CODE, 'Failed to update email'));
+            setError(resolveApiErrorMessage(err, ERROR_BY_CODE, t('auth.email.failed')));
         }
     };
 
@@ -83,11 +86,11 @@ export function EmailChangeForm({ onCancel, onSuccess }: EmailChangeFormProps) {
                     name="currentPassword"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Current Password</FormLabel>
+                            <FormLabel>{t('auth.field.currentPassword')}</FormLabel>
                             <FormControl>
                                 <InputPassword
                                     {...field}
-                                    placeholder="Enter your current password"
+                                    placeholder={t('auth.field.currentPasswordPlaceholder')}
                                 />
                             </FormControl>
                             <FormMessage />
@@ -100,11 +103,11 @@ export function EmailChangeForm({ onCancel, onSuccess }: EmailChangeFormProps) {
                     name="newEmail"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel>New Email</FormLabel>
+                            <FormLabel>{t('auth.email.newLabel')}</FormLabel>
                             <FormControl>
                                 <Input
                                     {...field}
-                                    placeholder="Enter your new email address"
+                                    placeholder={t('auth.email.newPlaceholder')}
                                     type="email"
                                 />
                             </FormControl>
@@ -123,11 +126,11 @@ export function EmailChangeForm({ onCancel, onSuccess }: EmailChangeFormProps) {
                             type="button"
                             variant="outline"
                         >
-                            Cancel
+                            {t('auth.action.cancel')}
                         </Button>
                     )}
                     <FormSubmitButton size="sm">
-                        <span>Update Email</span>
+                        <span>{t('auth.email.update')}</span>
                     </FormSubmitButton>
                 </div>
             </form>

@@ -1,9 +1,10 @@
 import { format, isValid } from 'date-fns';
-import { enUS } from 'date-fns/locale';
 import { Lock, Mail, User } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { AppHeader, AppHeaderContent, AppHeaderTitle } from '@/components/layouts/app/app-header';
+import { LanguageList } from '@/components/shared/language-switcher';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,6 +17,7 @@ import { useUser } from '@/providers/user-provider';
 type EditingSection = 'email' | 'name' | 'password';
 
 function SettingsAccount() {
+    const { t } = useTranslation();
     const { authInfo } = useUser();
     const user = authInfo?.user;
     const [editingSections, setEditingSections] = useState<Set<EditingSection>>(new Set());
@@ -37,14 +39,16 @@ function SettingsAccount() {
     const displayName = user.name?.trim() || user.mail;
     const initial = ([...(displayName || '?')][0] ?? '?').toUpperCase();
     const createdAt = user.created_at ? new Date(user.created_at) : null;
-    const memberSince = createdAt && isValid(createdAt) ? format(createdAt, 'MMMM yyyy', { locale: enUS }) : null;
-    const accountLabel = isLocal ? 'Local account' : (formatAccountProvider(user.provider) ?? 'OAuth account');
+    const memberSince = createdAt && isValid(createdAt) ? format(createdAt, t('misc.account.memberSinceFormat')) : null;
+    const accountLabel = isLocal
+        ? t('misc.account.localAccount')
+        : (formatAccountProvider(user.provider) ?? t('misc.account.oauthAccount'));
 
     return (
         <>
             <AppHeader>
                 <AppHeaderContent>
-                    <AppHeaderTitle icon={<User className="size-4 shrink-0" />}>Account</AppHeaderTitle>
+                    <AppHeaderTitle icon={<User className="size-4 shrink-0" />}>{t('misc.nav.account')}</AppHeaderTitle>
                 </AppHeaderContent>
             </AppHeader>
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
@@ -56,7 +60,9 @@ function SettingsAccount() {
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                             <CardTitle className="truncate">{displayName}</CardTitle>
                             {memberSince && (
-                                <CardDescription className="truncate">Member since {memberSince}</CardDescription>
+                                <CardDescription className="truncate">
+                                    {t('misc.account.memberSince', { date: memberSince })}
+                                </CardDescription>
                             )}
                         </div>
                         <Badge
@@ -69,10 +75,20 @@ function SettingsAccount() {
                 </Card>
 
                 <Card>
+                    <CardHeader>
+                        <CardTitle>{t('language.title')}</CardTitle>
+                        <CardDescription>{t('language.description')}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <LanguageList />
+                    </CardContent>
+                </Card>
+
+                <Card>
                     <CardHeader className="flex-row items-start justify-between gap-4">
                         <div className="grid gap-1.5">
-                            <CardTitle>Display name</CardTitle>
-                            <CardDescription>The name shown across the app.</CardDescription>
+                            <CardTitle>{t('misc.account.displayName')}</CardTitle>
+                            <CardDescription>{t('misc.account.displayNameDescription')}</CardDescription>
                         </div>
                         {!editingSections.has('name') && (
                             <Button
@@ -80,7 +96,7 @@ function SettingsAccount() {
                                 size="sm"
                                 variant="outline"
                             >
-                                Change
+                                {t('misc.action.change')}
                             </Button>
                         )}
                     </CardHeader>
@@ -102,9 +118,11 @@ function SettingsAccount() {
                 <Card>
                     <CardHeader className="flex-row items-start justify-between gap-4">
                         <div className="grid gap-1.5">
-                            <CardTitle>Email address</CardTitle>
+                            <CardTitle>{t('misc.account.email')}</CardTitle>
                             <CardDescription>
-                                {isLocal ? 'The email you use to sign in.' : `Linked from your ${accountLabel}.`}
+                                {isLocal
+                                    ? t('misc.account.emailLocalDescription')
+                                    : t('misc.account.emailOauthDescription', { provider: accountLabel })}
                             </CardDescription>
                         </div>
                         {isLocal && !editingSections.has('email') && (
@@ -113,7 +131,7 @@ function SettingsAccount() {
                                 size="sm"
                                 variant="outline"
                             >
-                                Change
+                                {t('misc.action.change')}
                             </Button>
                         )}
                     </CardHeader>
@@ -136,8 +154,8 @@ function SettingsAccount() {
                     <Card>
                         <CardHeader className="flex-row items-start justify-between gap-4">
                             <div className="grid gap-1.5">
-                                <CardTitle>Password</CardTitle>
-                                <CardDescription>Change your account password.</CardDescription>
+                                <CardTitle>{t('misc.account.password')}</CardTitle>
+                                <CardDescription>{t('misc.account.passwordDescription')}</CardDescription>
                             </div>
                             {!editingSections.has('password') && (
                                 <Button
@@ -145,7 +163,7 @@ function SettingsAccount() {
                                     size="sm"
                                     variant="outline"
                                 >
-                                    Change
+                                    {t('misc.action.change')}
                                 </Button>
                             )}
                         </CardHeader>

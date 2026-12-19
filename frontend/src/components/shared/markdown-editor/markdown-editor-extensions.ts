@@ -23,6 +23,8 @@ import { findWrapping, liftTarget } from '@tiptap/pm/transform';
 import StarterKit from '@tiptap/starter-kit';
 import { common, createLowlight } from 'lowlight';
 
+import i18n from '@/lib/i18n';
+
 import { HeadingAutoformat } from './markdown-editor-heading-autoformat';
 import {
     blankLineOf,
@@ -998,7 +1000,9 @@ export const createMarkdownExtensions = (placeholder?: string) => [
     TaskItem.configure({
         a11y: {
             checkboxLabel: (node) =>
-                `Task item checkbox for ${node.firstChild?.textContent.trim() || 'empty task item'}`,
+                i18n.t('shared.markdownEditor.taskItemCheckboxLabel', {
+                    item: node.firstChild?.textContent.trim() || i18n.t('shared.markdownEditor.emptyTaskItem'),
+                }),
         },
         nested: true,
     }),

@@ -1,5 +1,6 @@
 import { FolderPlus } from 'lucide-react';
 import { useEffect } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -48,6 +49,7 @@ export function ResourcesMkdirDialog({ defaultParentPath = '', isOpen, onClose }
 }
 
 function ResourcesMkdirDialogForm({ defaultParentPath, onClose }: ResourcesMkdirDialogFormProps) {
+    const { t } = useTranslation();
     const { isCreating, mkdir } = useResourcesMkdir();
 
     const form = useAppForm<ResourcesMkdirFormValues>({
@@ -72,12 +74,9 @@ function ResourcesMkdirDialogForm({ defaultParentPath, onClose }: ResourcesMkdir
             <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                     <FolderPlus className="size-4" />
-                    Create directory
+                    {t('resources.mkdirDialog.title')}
                 </DialogTitle>
-                <DialogDescription>
-                    Create a virtual directory inside your resource library. Existing parent directories are reused
-                    automatically.
-                </DialogDescription>
+                <DialogDescription>{t('resources.mkdirDialog.description')}</DialogDescription>
             </DialogHeader>
 
             <Form {...form}>
@@ -91,7 +90,7 @@ function ResourcesMkdirDialogForm({ defaultParentPath, onClose }: ResourcesMkdir
                         name="path"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Path</FormLabel>
+                                <FormLabel>{t('resources.mkdirDialog.pathLabel')}</FormLabel>
                                 <FormControl>
                                     <Input
                                         {...field}
@@ -102,7 +101,10 @@ function ResourcesMkdirDialogForm({ defaultParentPath, onClose }: ResourcesMkdir
                                     />
                                 </FormControl>
                                 <FormDescription>
-                                    Relative path. Use <code>/</code> to nest into subdirectories.
+                                    <Trans
+                                        components={{ code: <code /> }}
+                                        i18nKey="resources.mkdirDialog.descriptionPath"
+                                    />
                                 </FormDescription>
                                 <FormMessage />
                             </FormItem>
@@ -116,9 +118,9 @@ function ResourcesMkdirDialogForm({ defaultParentPath, onClose }: ResourcesMkdir
                             type="button"
                             variant="outline"
                         >
-                            Cancel
+                            {t('resources.common.cancel')}
                         </Button>
-                        <FormSubmitButton icon={<FolderPlus />}>Create</FormSubmitButton>
+                        <FormSubmitButton icon={<FolderPlus />}>{t('resources.mkdirDialog.submit')}</FormSubmitButton>
                     </div>
                 </form>
             </Form>

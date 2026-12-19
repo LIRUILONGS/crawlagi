@@ -17,5 +17,8 @@
     "lib.oauth.closing": "Autenticación completada. Cerrando la ventana…",
     "lib.oauth.directOpen": "La ventana de autenticación se ha abierto directamente. Redirigiendo a la página de inicio de sesión…",
     "lib.oauth.openerError": "Error al comunicarse con la ventana principal. Se cerrará en unos segundos…",
-    "lib.report.noTasks": "Esta sesión no tiene tareas disponibles."
+    "lib.report.noTasks": "Esta campaña aún no tiene resultados de recolección disponibles.",
+    "lib.uploadValidation.fileTooLarge": "El archivo «{{name}}» supera los {{size}} MB",
+    "lib.uploadValidation.tooManyFiles": "Demasiados archivos: máximo {{max}} por carga",
+    "lib.uploadValidation.totalTooLarge": "El tamaño total de la carga supera el límite de {{max}} MB"
 }

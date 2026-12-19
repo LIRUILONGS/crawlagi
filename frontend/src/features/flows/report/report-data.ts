@@ -1,5 +1,7 @@
 import type { CrawlStat } from '@/features/flows/collection/keywords';
 
+import i18n from '@/lib/i18n';
+
 export interface HostCoverageRow {
     crawlCalls: number;
     entirelyRefused: boolean;
@@ -8,8 +10,6 @@ export interface HostCoverageRow {
     skipped: number;
     skipReasons: Record<string, number>;
 }
-
-const UNKNOWN_HOST = '(unknown host)';
 
 export const hostOf = (seed: string): string => {
     const trimmed = seed.trim();
@@ -60,7 +60,7 @@ export const hostCoverageRows = (stats: Array<CrawlStat>): Array<HostCoverageRow
     for (const stat of stats) {
         const hosts = [...new Set(stat.seeds.map(hostOf).filter((host) => host !== ''))];
 
-        for (const host of hosts.length > 0 ? hosts : [UNKNOWN_HOST]) {
+        for (const host of hosts.length > 0 ? hosts : [i18n.t('flows.report.unknownHost')]) {
             const held = rows.get(host) ?? { crawlCalls: 0, fetched: 0, refusedCalls: 0, skipped: 0, skipReasons: {} };
 
             held.crawlCalls += 1;

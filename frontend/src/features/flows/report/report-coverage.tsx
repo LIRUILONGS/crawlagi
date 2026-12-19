@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 
 import type { ToolCallLogFragmentFragment } from '@/graphql/types';
 
@@ -14,6 +15,7 @@ interface ReportCoverageProps {
 }
 
 function ReportCoverage({ toolCalls }: ReportCoverageProps) {
+    const { t } = useTranslation();
     const rows = useMemo(() => {
         try {
             return hostCoverageRows(crawlStats(toolCalls));
@@ -30,19 +32,19 @@ function ReportCoverage({ toolCalls }: ReportCoverageProps) {
                 className="mb-3 text-lg font-semibold tracking-tight"
                 id="report-coverage-heading"
             >
-                Coverage (computed)
+                {t('flows.report.sections.coverage')}
             </h2>
             {rows.length === 0 ? (
-                <p className="text-muted-foreground text-sm">No crawl calls yet.</p>
+                <p className="text-muted-foreground text-sm">{t('flows.report.coverageEmpty')}</p>
             ) : (
-                <Table aria-label="Host coverage">
+                <Table aria-label={t('flows.report.hostCoverageAria')}>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Host</TableHead>
-                            <TableHead className="text-right">Crawl calls</TableHead>
-                            <TableHead className="text-right">Fetched</TableHead>
-                            <TableHead className="text-right">Skipped</TableHead>
-                            <TableHead>Skip reasons</TableHead>
+                            <TableHead>{t('flows.report.host')}</TableHead>
+                            <TableHead className="text-right">{t('flows.collection.crawlCalls')}</TableHead>
+                            <TableHead className="text-right">{t('flows.report.fetched')}</TableHead>
+                            <TableHead className="text-right">{t('flows.report.skipped')}</TableHead>
+                            <TableHead>{t('flows.report.skipReasons')}</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -81,8 +83,11 @@ function ReportCoverage({ toolCalls }: ReportCoverageProps) {
             )}
             {refused.length > 0 && (
                 <p className="text-muted-foreground mt-3 text-sm">
-                    Entirely refused by robots:{' '}
-                    <span className="text-foreground font-medium">{refused.join(', ')}</span>.
+                    <Trans
+                        components={{ list: <span className="text-foreground font-medium" /> }}
+                        i18nKey="flows.report.refusedRobots"
+                        values={{ hosts: refused.join(', ') }}
+                    />
                 </p>
             )}
         </section>

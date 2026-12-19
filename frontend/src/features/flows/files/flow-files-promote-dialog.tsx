@@ -1,5 +1,6 @@
 import { BookmarkPlus } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 
 import type { FileNode } from '@/components/shared/file-manager';
 import type { OverwriteConflict } from '@/components/shared/overwrite';
@@ -134,6 +135,7 @@ export function FlowFilesPromoteDialog({ files, flowId, onClose }: FlowFilesProm
 }
 
 function FlowFilesPromoteDialogForm({ files, flowId, onClose }: FlowFilesPromoteDialogFormProps) {
+    const { t } = useTranslation();
     const { isPromoting, promote } = useFlowFilesPromote({ flowId });
     const { resources } = useResources();
     const isMulti = files.length > 1;
@@ -182,8 +184,12 @@ function FlowFilesPromoteDialogForm({ files, flowId, onClose }: FlowFilesPromote
     // Convention: stay enabled until the first submit, then reflect validity (so an invalid submit surfaces
     // errors instead of a silently-dead button). Mirrors FormSubmitButton's requireValid gate.
     const isSubmitDisabled = form.formState.isSubmitted && !form.formState.isValid;
-    const titleText = isMulti ? `Save ${files.length} items as resources` : 'Save as resource';
-    const overwriteCtaLabel = isMulti ? `Save ${files.length} with overwrite` : 'Save with overwrite';
+    const titleText = isMulti
+        ? t('flows.files.promote.titleMulti', { count: files.length })
+        : t('flows.files.saveAsResource');
+    const overwriteCtaLabel = isMulti
+        ? t('flows.files.promote.overwriteMulti', { count: files.length })
+        : t('flows.files.promote.overwriteSingle');
 
     return (
         <>
@@ -195,15 +201,13 @@ function FlowFilesPromoteDialogForm({ files, flowId, onClose }: FlowFilesPromote
                     </DialogTitle>
                     <DialogDescription>
                         {isMulti ? (
-                            <>
-                                Promote every selected entry from this campaign into your global resource library so you can
-                                reuse them in other campaigns.
-                            </>
+                            <>{t('flows.files.promote.descriptionMulti')}</>
                         ) : (
-                            <>
-                                Promote <code>{files[0].path}</code> from this campaign into your global resource library so
-                                you can reuse it in other campaigns.
-                            </>
+                            <Trans
+                                components={{ code: <code /> }}
+                                i18nKey="flows.files.promote.descriptionSingle"
+                                values={{ path: files[0].path }}
+                            />
                         )}
                     </DialogDescription>
                 </DialogHeader>
@@ -219,7 +223,11 @@ function FlowFilesPromoteDialogForm({ files, flowId, onClose }: FlowFilesPromote
                             name="destination"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>{isMulti ? 'Destination directory' : 'Destination path'}</FormLabel>
+                                    <FormLabel>
+                                        {isMulti
+                                            ? t('flows.files.promote.destinationMulti')
+                                            : t('flows.files.promote.destinationSingle')}
+                                    </FormLabel>
                                     <FormControl>
                                         <Input
                                             {...field}
@@ -228,22 +236,19 @@ function FlowFilesPromoteDialogForm({ files, flowId, onClose }: FlowFilesPromote
                                             disabled={isPromoting}
                                             placeholder={
                                                 isMulti
-                                                    ? 'Leave empty to save into the library root'
-                                                    : 'results/collected-pages.csv'
+                                                    ? t('flows.files.promote.placeholderMulti')
+                                                    : t('flows.files.promote.placeholderSingle')
                                             }
                                         />
                                     </FormControl>
                                     <FormDescription>
                                         {isMulti ? (
-                                            <>
-                                                Relative directory inside your resource library. Leave empty for the
-                                                root. Each item keeps its current filename.
-                                            </>
+                                            <>{t('flows.files.promote.descriptionDirMulti')}</>
                                         ) : (
-                                            <>
-                                                Relative path inside your resource library. Use <code>/</code> to nest
-                                                into subdirectories.
-                                            </>
+                                            <Trans
+                                                components={{ code: <code /> }}
+                                                i18nKey="flows.files.promote.descriptionDirSingle"
+                                            />
                                         )}
                                     </FormDescription>
                                     <FormMessage />
@@ -258,7 +263,7 @@ function FlowFilesPromoteDialogForm({ files, flowId, onClose }: FlowFilesPromote
                                 type="button"
                                 variant="outline"
                             >
-                                Cancel
+                                {t('flows.files.common.cancel')}
                             </Button>
                             <OverwriteButtons
                                 isDisabled={isSubmitDisabled}
@@ -268,7 +273,7 @@ function FlowFilesPromoteDialogForm({ files, flowId, onClose }: FlowFilesPromote
                                 }}
                                 overwriteLabel={overwriteCtaLabel}
                                 primaryIcon={BookmarkPlus}
-                                primaryLabel="Save"
+                                primaryLabel={t('flows.files.promote.primary')}
                                 primaryType="submit"
                             />
                         </div>

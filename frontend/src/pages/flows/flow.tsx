@@ -16,6 +16,7 @@ import {
     Trash,
 } from 'lucide-react';
 import { startTransition, useCallback, useEffect, useOptimistic, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -51,6 +52,7 @@ import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { FLOW_TAB_VALUES, useFlowSideTab, useFlowTabDetection } from '@/hooks/use-flow-tab-detection';
 import { useIsOwnFlow } from '@/hooks/use-is-own-flow';
 import { copyToClipboard } from '@/lib/clipboard';
+import i18n from '@/lib/i18n';
 import { Log } from '@/lib/log';
 import { downloadTextFile, generateFileName, generateReport } from '@/lib/report';
 import { routes } from '@/lib/routes';
@@ -69,7 +71,7 @@ const renderFlowItem = (item: FlowItem, isCurrent: boolean): ReactNode => (
             status={item.status}
         />
         <span className={cn('min-w-0 flex-1 truncate', isCurrent && 'font-medium')}>
-            {item.title || `Campaign #${item.id}`}
+            {item.title || i18n.t('flows.campaign.number', { id: item.id })}
         </span>
         <Badge
             className="ml-auto shrink-0 font-mono text-[10px]"
@@ -81,6 +83,7 @@ const renderFlowItem = (item: FlowItem, isCurrent: boolean): ReactNode => (
 );
 
 function Flow() {
+    const { t } = useTranslation();
     const { isDesktop, isMobile } = useBreakpoint();
     const navigate = useNavigate();
 
@@ -141,15 +144,15 @@ function Flow() {
                 });
 
                 if (data?.renameFlow === ResultType.Success) {
-                    toast.success('Campaign renamed successfully');
+                    toast.success(t('flows.renameSuccess'));
                     handleFlowRenameCancel();
                 }
             } catch (error) {
-                const errorMessage = error instanceof Error ? error.message : 'Failed to rename campaign';
+                const errorMessage = error instanceof Error ? error.message : t('flows.renameFailed');
                 toast.error(errorMessage);
             }
         });
-    }, [editingInputRef, flowId, handleFlowRenameCancel, renameFlowMutation, setOptimisticFlowTitle]);
+    }, [editingInputRef, flowId, handleFlowRenameCancel, renameFlowMutation, setOptimisticFlowTitle, t]);
 
     const handleFlowFinish = useCallback(async () => {
         if (!flow) {
@@ -197,7 +200,7 @@ function Flow() {
                         <Breadcrumb className="min-w-0 flex-1">
                             <BreadcrumbList className="min-w-0 flex-nowrap">
                                 <BreadcrumbItem className="min-w-0">
-                                    <BreadcrumbPage>Campaign</BreadcrumbPage>
+                                    <BreadcrumbPage>{t('flows.campaign.breadcrumb')}</BreadcrumbPage>
                                 </BreadcrumbItem>
                             </BreadcrumbList>
                         </Breadcrumb>
@@ -207,7 +210,7 @@ function Flow() {
                     <ErrorState
                         message={flowLoadError.message}
                         onRetry={refetchFlow}
-                        title="Error loading campaign"
+                        title={t('flows.campaign.loadFailed')}
                     />
                 </div>
             </>
@@ -236,7 +239,9 @@ function Flow() {
                                     <>
                                         <FlowStatusIcon
                                             status={flow.status}
-                                            tooltip={formatName(flow.status)}
+                                            tooltip={t(`flows.status.${flow.status}`, {
+                                                defaultValue: formatName(flow.status),
+                                            })}
                                         />
 
                                         <ProviderIcon
@@ -244,7 +249,9 @@ function Flow() {
                                             provider={flow.provider}
                                             tooltip={
                                                 isProviderGone
-                                                    ? `${formatName(flow.provider.name)} (unavailable)`
+                                                    ? t('flows.providerUnavailable', {
+                                                          name: formatName(flow.provider.name),
+                                                      })
                                                     : formatName(flow.provider.name)
                                             }
                                         />
@@ -258,7 +265,7 @@ function Flow() {
                                         inputRef={editingInputRef}
                                         onCancel={handleFlowRenameCancel}
                                         onSave={handleFlowRenameSave}
-                                        placeholder="Campaign title"
+                                        placeholder={t('flows.titlePlaceholder')}
                                     />
                                 ) : flow ? (
                                     <Tooltip>
@@ -267,14 +274,14 @@ function Flow() {
                                                 className="max-w-64 min-w-0 cursor-text truncate select-none"
                                                 onDoubleClick={handleFlowRenameStart}
                                             >
-                                                {flowTitle || 'Select a campaign'}
+                                                {flowTitle || t('flows.selectSession')}
                                             </BreadcrumbPage>
                                         </TooltipTrigger>
-                                        <TooltipContent>Double-click to rename</TooltipContent>
+                                        <TooltipContent>{t('flows.doubleClickRename')}</TooltipContent>
                                     </Tooltip>
                                 ) : (
                                     <BreadcrumbPage className="min-w-0 truncate">
-                                        {flowTitle || 'Select a campaign'}
+                                        {flowTitle || t('flows.selectSession')}
                                     </BreadcrumbPage>
                                 )}
                             </BreadcrumbItem>
@@ -288,12 +295,12 @@ function Flow() {
                             controller={flowNav}
                             renderItem={renderFlowItem}
                             sheetIcon={<GitFork className="size-4" />}
-                            sheetTitle="Campaigns"
+                            sheetTitle={t('flows.session')}
                         />
                     )}
                     {flowId && !isMobile && isFavoriteSlotShown && (
                         <Button
-                            aria-label="Toggle favorite"
+                            aria-label={t('flows.action.toggleFavorite')}
                             aria-pressed={isFavoriteFlow(flowId)}
                             className="shrink-0"
                             disabled={!isFavoriteToggleable}
@@ -307,7 +314,7 @@ function Flow() {
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button
-                                aria-label="Campaign actions"
+                                aria-label={t('flows.action.sessionActions')}
                                 className="size-8 p-0"
                                 variant="ghost"
                             >
@@ -328,11 +335,11 @@ function Flow() {
                                         onSelect={(event) => event.preventDefault()}
                                     >
                                         <GitFork />
-                                        Campaigns
+                                        {t('flows.session')}
                                         <div className="-my-1.5 -mr-2 ml-auto flex items-center">
                                             <DetailNavigationButtons<FlowItem>
                                                 controller={flowNav}
-                                                sheetTitle="Campaigns"
+                                                sheetTitle={t('flows.session')}
                                                 size="sm"
                                             />
                                         </div>
@@ -349,7 +356,9 @@ function Flow() {
                                                         : 'size-4'
                                                 }
                                             />
-                                            {isFavoriteFlow(flowId) ? 'Remove from favorites' : 'Add to favorites'}
+                                            {isFavoriteFlow(flowId)
+                                                ? t('flows.action.removeFavorite')
+                                                : t('flows.action.addFavorite')}
                                         </DropdownMenuItem>
                                     )}
                                     <DropdownMenuSeparator />
@@ -360,7 +369,7 @@ function Flow() {
                                 onClick={handleFlowRenameStart}
                             >
                                 <PencilLine className="size-3" />
-                                Rename
+                                {t('flows.action.rename')}
                             </DropdownMenuItem>
                             {isFlowRunning && (
                                 <DropdownMenuItem
@@ -370,12 +379,12 @@ function Flow() {
                                     {isFinishing ? (
                                         <>
                                             <Spinner variant="circle" />
-                                            Finishing...
+                                            {t('flows.action.finishing')}
                                         </>
                                     ) : (
                                         <>
                                             <Pause />
-                                            Finish
+                                            {t('flows.action.finish')}
                                         </>
                                     )}
                                 </DropdownMenuItem>
@@ -388,12 +397,12 @@ function Flow() {
                                 {isDeleting ? (
                                     <>
                                         <Spinner variant="circle" />
-                                        Deleting...
+                                        {t('flows.action.deleting')}
                                     </>
                                 ) : (
                                     <>
                                         <Trash />
-                                        Delete
+                                        {t('flows.action.delete')}
                                     </>
                                 )}
                             </DropdownMenuItem>
@@ -406,7 +415,7 @@ function Flow() {
                     controller={flowNav}
                     renderItem={renderFlowItem}
                     sheetIcon={<GitFork className="size-4" />}
-                    sheetTitle="Campaigns"
+                    sheetTitle={t('flows.session')}
                 />
             )}
             <div className="relative flex h-[calc(100dvh-3rem)] w-full max-w-full flex-1">
@@ -448,19 +457,20 @@ function Flow() {
                 )}
             </div>
             <ConfirmationDialog
-                cancelText="Cancel"
-                confirmText="Delete"
+                cancelText={t('flows.confirm.cancel')}
+                confirmText={t('flows.action.delete')}
                 handleConfirm={handleFlowDelete}
                 handleOpenChange={setIsDeleteDialogOpen}
                 isOpen={isDeleteDialogOpen}
                 itemName={flow?.title}
-                itemType="campaign"
+                itemType={t('flows.campaign.itemType')}
             />
         </>
     );
 }
 
 function FlowReportDropdown() {
+    const { t } = useTranslation();
     const { flowData, flowId } = useFlow();
     const flow = flowData?.flow;
     const tasks = flowData?.tasks ?? [];
@@ -476,10 +486,10 @@ function FlowReportDropdown() {
         const success = await copyToClipboard(reportContent);
 
         if (success) {
-            toast.success('Report copied to clipboard');
+            toast.success(t('flows.report.copied'));
         } else {
             Log.error('Failed to copy report to clipboard');
-            toast.error('Failed to copy report to clipboard');
+            toast.error(t('flows.report.copyFailed'));
         }
     };
 
@@ -526,7 +536,7 @@ function FlowReportDropdown() {
                     disabled={isReportDisabled}
                     endIcon={<ChevronDown className="opacity-50" />}
                     icon={<NotepadText />}
-                    label="Report"
+                    label={t('flows.report.label')}
                     variant="ghost"
                 />
             </DropdownMenuTrigger>
@@ -537,7 +547,7 @@ function FlowReportDropdown() {
                     onClick={handleOpenWebView}
                 >
                     <ExternalLink />
-                    Open web view
+                    {t('flows.report.openInBrowser')}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                     className="flex items-center gap-2"
@@ -545,7 +555,7 @@ function FlowReportDropdown() {
                     onClick={handleCopyToClipboard}
                 >
                     <Copy />
-                    Copy to clipboard
+                    {t('flows.report.copyToClipboard')}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                     className="flex items-center gap-2"
@@ -553,7 +563,7 @@ function FlowReportDropdown() {
                     onClick={handleDownloadMD}
                 >
                     <Download />
-                    Download MD
+                    {t('flows.report.downloadMd')}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                     className="flex items-center gap-2"
@@ -561,7 +571,7 @@ function FlowReportDropdown() {
                     onClick={handleDownloadPDF}
                 >
                     <Download />
-                    Download PDF
+                    {t('flows.report.downloadPdf')}
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>

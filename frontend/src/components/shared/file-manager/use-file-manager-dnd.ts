@@ -1,6 +1,7 @@
 import { type DragEvent as ReactDragEvent, useCallback, useEffect, useRef, useState } from 'react';
 
 import { getParentDir } from '@/lib/file-paths';
+import i18n from '@/lib/i18n';
 
 import type { FileManagerInternalNode, FileNode } from './file-manager-types';
 
@@ -278,7 +279,7 @@ export function useFileManagerDnd({
             if (sources.length > 1) {
                 const badge = document.createElement('div');
 
-                badge.textContent = `${sources.length} items`;
+                badge.textContent = i18n.t('shared.fileManager.dragPreviewCount', { count: sources.length });
                 badge.style.cssText = [
                     'position: fixed',
                     // Render off-screen so we never flash it to the user — `setDragImage`

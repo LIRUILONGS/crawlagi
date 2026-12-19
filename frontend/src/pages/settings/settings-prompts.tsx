@@ -16,6 +16,7 @@ import {
     Wrench,
 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -49,11 +50,11 @@ type AgentPromptTableData = {
     displayName: string;
     hasHuman: boolean;
     hasSystem: boolean;
-    humanStatus: 'Custom' | 'Default' | 'N/A';
+    humanStatus: 'custom' | 'default' | 'notApplicable';
     humanTemplate?: string;
     humanType?: PromptType;
     name: string;
-    systemStatus: 'Custom' | 'Default' | 'N/A';
+    systemStatus: 'custom' | 'default' | 'notApplicable';
     systemTemplate: string;
     systemType?: PromptType;
 };
@@ -62,11 +63,12 @@ type ToolPromptTableData = {
     displayName: string;
     name: string;
     promptType?: PromptType;
-    status: 'Custom' | 'Default' | 'N/A';
+    status: 'custom' | 'default' | 'notApplicable';
     template: string;
 };
 
 function SettingsPrompts() {
+    const { t } = useTranslation();
     const { data, error, loading: isLoading, refetch } = useQuery(SettingsPromptsDocument);
     const [deletePrompt, { loading: isDeleteLoading }] = useMutation(DeletePromptDocument);
     const navigate = useNavigate();
@@ -189,7 +191,7 @@ function SettingsPrompts() {
 
             setResetOperation(null);
         } catch (error) {
-            toast.error('Failed to reset prompt', {
+            toast.error(t('settings.prompts.resetFailed'), {
                 description: error instanceof Error ? error.message : undefined,
             });
         }
@@ -261,11 +263,19 @@ function SettingsPrompts() {
                 displayName: formatPromptId(key),
                 hasHuman: !!(prompts as AgentPrompts)?.human,
                 hasSystem: !!(prompts as AgentPrompts)?.system,
-                humanStatus: (prompts as AgentPrompts)?.human ? (hasCustomHuman ? 'Custom' : 'Default') : 'N/A',
+                humanStatus: (prompts as AgentPrompts)?.human
+                    ? hasCustomHuman
+                        ? 'custom'
+                        : 'default'
+                    : 'notApplicable',
                 humanTemplate: (prompts as AgentPrompts)?.human?.template,
                 humanType,
                 name: key,
-                systemStatus: (prompts as AgentPrompts)?.system ? (hasCustomSystem ? 'Custom' : 'Default') : 'N/A',
+                systemStatus: (prompts as AgentPrompts)?.system
+                    ? hasCustomSystem
+                        ? 'custom'
+                        : 'default'
+                    : 'notApplicable',
                 systemTemplate: (prompts as AgentPrompts)?.system?.template || '',
                 systemType,
             };
@@ -297,7 +307,7 @@ function SettingsPrompts() {
                 displayName: formatPromptId(key),
                 name: key,
                 promptType: toolType,
-                status: (prompt as DefaultPrompt)?.template ? (hasCustomTool ? 'Custom' : 'Default') : 'N/A',
+                status: (prompt as DefaultPrompt)?.template ? (hasCustomTool ? 'custom' : 'default') : 'notApplicable',
                 template: (prompt as DefaultPrompt)?.template || '',
             };
 
@@ -325,12 +335,12 @@ function SettingsPrompts() {
                         onClick={() => handleColumnSort(column)}
                         variant="link"
                     >
-                        Agent Name
+                        {t('settings.prompts.agentName')}
                         {sorted === 'asc' ? <ArrowDown /> : sorted === 'desc' ? <ArrowUp /> : null}
                     </Button>
                 );
             },
-            meta: { columnMenuLabel: 'Agent Name', searchable: true },
+            meta: { columnMenuLabel: t('settings.prompts.agentName'), searchable: true },
         },
         {
             accessorKey: 'systemStatus',
@@ -338,13 +348,13 @@ function SettingsPrompts() {
                 const status = row.getValue('systemStatus') as string;
 
                 return (
-                    <Badge variant={status === 'Custom' ? 'default' : status === 'Default' ? 'secondary' : 'outline'}>
-                        {status}
+                    <Badge variant={status === 'custom' ? 'default' : status === 'default' ? 'secondary' : 'outline'}>
+                        {t(`settings.prompts.status.${status}`)}
                     </Badge>
                 );
             },
-            header: 'System Prompt',
-            meta: { columnMenuLabel: 'System Prompt', searchable: true },
+            header: t('settings.prompts.systemPrompt'),
+            meta: { columnMenuLabel: t('settings.prompts.systemPrompt'), searchable: true },
             size: 100,
         },
         {
@@ -353,13 +363,13 @@ function SettingsPrompts() {
                 const status = row.getValue('humanStatus') as string;
 
                 return (
-                    <Badge variant={status === 'Custom' ? 'default' : status === 'Default' ? 'secondary' : 'outline'}>
-                        {status}
+                    <Badge variant={status === 'custom' ? 'default' : status === 'default' ? 'secondary' : 'outline'}>
+                        {t(`settings.prompts.status.${status}`)}
                     </Badge>
                 );
             },
-            header: 'Human Prompt',
-            meta: { columnMenuLabel: 'Human Prompt', searchable: true },
+            header: t('settings.prompts.userPrompt'),
+            meta: { columnMenuLabel: t('settings.prompts.userPrompt'), searchable: true },
             size: 100,
         },
         {
@@ -371,7 +381,7 @@ function SettingsPrompts() {
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button
-                                    aria-label="Open menu"
+                                    aria-label={t('settings.prompts.openMenu')}
                                     className="size-8 p-0"
                                     variant="ghost"
                                 >
@@ -384,7 +394,7 @@ function SettingsPrompts() {
                             >
                                 <DropdownMenuItem onClick={() => handlePromptEdit(agent.name)}>
                                     <Pencil className="size-3" />
-                                    Edit
+                                    {t('settings.prompts.edit')}
                                 </DropdownMenuItem>
                                 {(canResetPrompt(agent.name, 'system') ||
                                     canResetPrompt(agent.name, 'human') ||
@@ -406,12 +416,12 @@ function SettingsPrompts() {
                                                     className="size-3"
                                                     variant="circle"
                                                 />
-                                                Resetting...
+                                                {t('settings.prompts.resettingInline')}
                                             </>
                                         ) : (
                                             <>
                                                 <RotateCcw className="size-3" />
-                                                Reset System
+                                                {t('settings.prompts.resetSystemPrompt')}
                                             </>
                                         )}
                                     </DropdownMenuItem>
@@ -433,12 +443,12 @@ function SettingsPrompts() {
                                                     className="size-3"
                                                     variant="circle"
                                                 />
-                                                Resetting...
+                                                {t('settings.prompts.resettingInline')}
                                             </>
                                         ) : (
                                             <>
                                                 <RotateCcw className="size-3" />
-                                                Reset Human
+                                                {t('settings.prompts.resetUserPrompt')}
                                             </>
                                         )}
                                     </DropdownMenuItem>
@@ -460,12 +470,12 @@ function SettingsPrompts() {
                                                     className="size-3"
                                                     variant="circle"
                                                 />
-                                                Resetting...
+                                                {t('settings.prompts.resettingInline')}
                                             </>
                                         ) : (
                                             <>
                                                 <Trash2 className="size-3" />
-                                                Reset All
+                                                {t('settings.prompts.resetAll')}
                                             </>
                                         )}
                                     </DropdownMenuItem>
@@ -501,12 +511,12 @@ function SettingsPrompts() {
                         onClick={() => handleColumnSort(column)}
                         variant="link"
                     >
-                        Tool Name
+                        {t('settings.prompts.toolName')}
                         {sorted === 'asc' ? <ArrowDown /> : sorted === 'desc' ? <ArrowUp /> : null}
                     </Button>
                 );
             },
-            meta: { columnMenuLabel: 'Tool Name', searchable: true },
+            meta: { columnMenuLabel: t('settings.prompts.toolName'), searchable: true },
         },
         {
             accessorKey: 'status',
@@ -514,13 +524,13 @@ function SettingsPrompts() {
                 const status = row.getValue('status') as string;
 
                 return (
-                    <Badge variant={status === 'Custom' ? 'default' : status === 'Default' ? 'secondary' : 'outline'}>
-                        {status}
+                    <Badge variant={status === 'custom' ? 'default' : status === 'default' ? 'secondary' : 'outline'}>
+                        {t(`settings.prompts.status.${status}`)}
                     </Badge>
                 );
             },
-            header: 'Prompt',
-            meta: { columnMenuLabel: 'Prompt', searchable: true },
+            header: t('settings.prompts.promptColumn'),
+            meta: { columnMenuLabel: t('settings.prompts.promptColumn'), searchable: true },
             size: 100,
         },
         {
@@ -532,7 +542,7 @@ function SettingsPrompts() {
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button
-                                    aria-label="Open menu"
+                                    aria-label={t('settings.prompts.openMenu')}
                                     className="size-8 p-0"
                                     variant="ghost"
                                 >
@@ -545,7 +555,7 @@ function SettingsPrompts() {
                             >
                                 <DropdownMenuItem onClick={() => handlePromptEdit(tool.name)}>
                                     <Pencil className="size-3" />
-                                    Edit
+                                    {t('settings.prompts.edit')}
                                 </DropdownMenuItem>
                                 {canResetPrompt(tool.name, 'tool') && (
                                     <>
@@ -566,12 +576,12 @@ function SettingsPrompts() {
                                                         className="size-3"
                                                         variant="circle"
                                                     />
-                                                    Resetting...
+                                                    {t('settings.prompts.resettingInline')}
                                                 </>
                                             ) : (
                                                 <>
                                                     <RotateCcw className="size-3" />
-                                                    Reset
+                                                    {t('settings.prompts.reset')}
                                                 </>
                                             )}
                                         </DropdownMenuItem>
@@ -601,7 +611,7 @@ function SettingsPrompts() {
 
         return (
             <div className="bg-muted/20 flex flex-col gap-4 border-t p-4">
-                <h4 className="font-medium">Prompt Templates</h4>
+                <h4 className="font-medium">{t('settings.prompts.promptTemplate')}</h4>
                 <hr className="border-muted-foreground/20" />
 
                 <div className="flex flex-col gap-4">
@@ -609,13 +619,13 @@ function SettingsPrompts() {
                         <div>
                             <h5 className="mb-2 flex items-center gap-2 text-sm font-medium">
                                 <Code className="size-3" />
-                                System Prompt
+                                {t('settings.prompts.systemPrompt')}
                                 {userSystemPrompt && (
                                     <Badge
                                         className="text-xs"
                                         variant="secondary"
                                     >
-                                        Custom
+                                        {t('settings.prompts.status.custom')}
                                     </Badge>
                                 )}
                             </h5>
@@ -629,13 +639,13 @@ function SettingsPrompts() {
                         <div>
                             <h5 className="mb-2 flex items-center gap-2 text-sm font-medium">
                                 <User className="size-3" />
-                                Human Prompt
+                                {t('settings.prompts.userPrompt')}
                                 {userHumanPrompt && (
                                     <Badge
                                         className="text-xs"
                                         variant="secondary"
                                     >
-                                        Custom
+                                        {t('settings.prompts.status.custom')}
                                     </Badge>
                                 )}
                             </h5>
@@ -659,13 +669,13 @@ function SettingsPrompts() {
         return (
             <div className="bg-muted/20 border-t p-4">
                 <div className="mb-2 flex items-center gap-2">
-                    <h5 className="text-sm font-medium">Template</h5>
+                    <h5 className="text-sm font-medium">{t('settings.prompts.template')}</h5>
                     {userToolPrompt && (
                         <Badge
                             className="text-xs"
                             variant="secondary"
                         >
-                            Custom
+                            {t('settings.prompts.status.custom')}
                         </Badge>
                     )}
                 </div>
@@ -686,7 +696,7 @@ function SettingsPrompts() {
             <>
                 <ContextMenuItem onClick={() => handlePromptEdit(agent.name)}>
                     <Pencil className="size-3" />
-                    Edit
+                    {t('settings.prompts.edit')}
                 </ContextMenuItem>
                 {hasResetOptions && <ContextMenuSeparator />}
                 {canResetPrompt(agent.name, 'system') && (
@@ -702,8 +712,8 @@ function SettingsPrompts() {
                         {isDeleteLoading &&
                         resetOperation?.promptName === agent.name &&
                         resetOperation?.type === 'system'
-                            ? 'Resetting...'
-                            : 'Reset System'}
+                            ? t('settings.prompts.resetting')
+                            : t('settings.prompts.resetSystemPrompt')}
                     </ContextMenuItem>
                 )}
                 {agent.hasHuman && canResetPrompt(agent.name, 'human') && (
@@ -719,8 +729,8 @@ function SettingsPrompts() {
                         {isDeleteLoading &&
                         resetOperation?.promptName === agent.name &&
                         resetOperation?.type === 'human'
-                            ? 'Resetting...'
-                            : 'Reset Human'}
+                            ? t('settings.prompts.resetting')
+                            : t('settings.prompts.resetUserPrompt')}
                     </ContextMenuItem>
                 )}
                 {canResetPrompt(agent.name, 'all') && (
@@ -734,8 +744,8 @@ function SettingsPrompts() {
                     >
                         <Trash2 className="size-3" />
                         {isDeleteLoading && resetOperation?.promptName === agent.name && resetOperation?.type === 'all'
-                            ? 'Resetting...'
-                            : 'Reset All'}
+                            ? t('settings.prompts.resetting')
+                            : t('settings.prompts.resetAll')}
                     </ContextMenuItem>
                 )}
             </>
@@ -746,7 +756,7 @@ function SettingsPrompts() {
         <>
             <ContextMenuItem onClick={() => handlePromptEdit(tool.name)}>
                 <Pencil />
-                Edit
+                {t('settings.prompts.edit')}
             </ContextMenuItem>
             {canResetPrompt(tool.name, 'tool') && (
                 <>
@@ -761,8 +771,8 @@ function SettingsPrompts() {
                     >
                         <RotateCcw />
                         {isDeleteLoading && resetOperation?.promptName === tool.name && resetOperation?.type === 'tool'
-                            ? 'Resetting...'
-                            : 'Reset'}
+                            ? t('settings.prompts.resetting')
+                            : t('settings.prompts.reset')}
                     </ContextMenuItem>
                 </>
             )}
@@ -772,7 +782,9 @@ function SettingsPrompts() {
     const pageHeader = (
         <AppHeader>
             <AppHeaderContent>
-                <AppHeaderTitle icon={<FileText className="size-4 shrink-0" />}>Prompts</AppHeaderTitle>
+                <AppHeaderTitle icon={<FileText className="size-4 shrink-0" />}>
+                    {t('settings.prompts.title')}
+                </AppHeaderTitle>
             </AppHeaderContent>
         </AppHeader>
     );
@@ -784,8 +796,8 @@ function SettingsPrompts() {
                 <div className="flex flex-1 flex-col gap-6 p-4">
                     <SettingsPromptsHeader />
                     <LoadingState
-                        description="Please wait while we fetch your prompt templates"
-                        title="Loading prompts..."
+                        description={t('settings.prompts.loadingDescription')}
+                        title={t('settings.prompts.loadingTitle')}
                     />
                 </div>
             </>
@@ -802,7 +814,7 @@ function SettingsPrompts() {
                     <ErrorState
                         message={error.message}
                         onRetry={refetch}
-                        title="Error loading prompts"
+                        title={t('settings.prompts.loadFailed')}
                     />
                 </div>
             </>
@@ -823,8 +835,8 @@ function SettingsPrompts() {
                             <EmptyMedia variant="icon">
                                 <Settings />
                             </EmptyMedia>
-                            <EmptyTitle>No prompts available</EmptyTitle>
-                            <EmptyDescription>Prompt templates could not be loaded</EmptyDescription>
+                            <EmptyTitle>{t('settings.prompts.emptyTitle')}</EmptyTitle>
+                            <EmptyDescription>{t('settings.prompts.emptyDescription')}</EmptyDescription>
                         </EmptyHeader>
                     </Empty>
                 </div>
@@ -842,17 +854,17 @@ function SettingsPrompts() {
                     <div className="flex flex-col gap-2">
                         <div className="flex items-center gap-2">
                             <Bot className="text-muted-foreground size-5" />
-                            <h2 className="text-lg font-semibold">Agent Prompts</h2>
+                            <h2 className="text-lg font-semibold">{t('settings.prompts.agentPrompts')}</h2>
                             <Badge variant="secondary">{agentPrompts.length}</Badge>
                         </div>
-                        <p className="text-muted-foreground text-sm">System and human prompts for AI agents</p>
+                        <p className="text-muted-foreground text-sm">{t('settings.prompts.agentPromptsDescription')}</p>
                         <DataTable<AgentPromptTableData>
                             columns={agentColumns}
                             data={agentPrompts}
-                            empty={{ entityName: 'agent prompts' }}
-                            filterPlaceholder="Filter agents..."
+                            empty={{ entityName: t('settings.prompts.agentPromptsEntity') }}
+                            filterPlaceholder={t('settings.prompts.filterAgents')}
                             initialPageSize={1000}
-                            label="Agent Prompts"
+                            label={t('settings.prompts.agentPrompts')}
                             renderRowContextMenu={renderAgentRowContextMenu}
                             renderSubComponent={renderAgentSubComponent}
                             storageKey={`${tableStorageBase}:agents`}
@@ -864,17 +876,17 @@ function SettingsPrompts() {
                     <div className="flex flex-col gap-2">
                         <div className="flex items-center gap-2">
                             <Wrench className="text-muted-foreground size-5" />
-                            <h2 className="text-lg font-semibold">Tool Prompts</h2>
+                            <h2 className="text-lg font-semibold">{t('settings.prompts.toolPrompts')}</h2>
                             <Badge variant="secondary">{toolPrompts.length}</Badge>
                         </div>
-                        <p className="text-muted-foreground text-sm">Prompt templates for system tools and utilities</p>
+                        <p className="text-muted-foreground text-sm">{t('settings.prompts.toolPromptsDescription')}</p>
                         <DataTable<ToolPromptTableData>
                             columns={toolColumns}
                             data={toolPrompts}
-                            empty={{ entityName: 'tool prompts' }}
-                            filterPlaceholder="Filter tools..."
+                            empty={{ entityName: t('settings.prompts.toolPromptsEntity') }}
+                            filterPlaceholder={t('settings.prompts.filterTools')}
                             initialPageSize={1000}
-                            label="Tool Prompts"
+                            label={t('settings.prompts.toolPrompts')}
                             renderRowContextMenu={renderToolRowContextMenu}
                             renderSubComponent={renderToolSubComponent}
                             storageKey={`${tableStorageBase}:tools`}
@@ -884,33 +896,37 @@ function SettingsPrompts() {
             </div>
 
             <ConfirmationDialog
-                cancelText="Cancel"
+                cancelText={t('settings.prompts.cancel')}
                 cancelVariant="outline"
                 confirmIcon={<RotateCcw />}
-                confirmText="Reset"
+                confirmText={t('settings.prompts.reset')}
                 confirmVariant="destructive"
                 description={
                     resetOperation?.type === 'system'
-                        ? `Are you sure you want to reset the system prompt for "${resetOperation.displayName}"? This will revert it to the default template and cannot be undone.`
+                        ? t('settings.prompts.resetSystemDescription', { name: resetOperation.displayName })
                         : resetOperation?.type === 'human'
-                          ? `Are you sure you want to reset the human prompt for "${resetOperation.displayName}"? This will revert it to the default template and cannot be undone.`
+                          ? t('settings.prompts.resetUserDescription', { name: resetOperation.displayName })
                           : resetOperation?.type === 'all'
-                            ? `Are you sure you want to reset all prompts for "${resetOperation.displayName}"? This will revert both system and human prompts to their default templates and cannot be undone.`
-                            : `Are you sure you want to reset the prompt for "${resetOperation?.displayName}"? This will revert it to the default template and cannot be undone.`
+                            ? t('settings.prompts.resetAllDescription', { name: resetOperation.displayName })
+                            : t('settings.prompts.resetDescription', { name: resetOperation?.displayName })
                 }
                 handleConfirm={handleResetPrompt}
                 handleOpenChange={setResetDialogOpen}
                 isOpen={resetDialogOpen}
-                title={`Reset ${resetOperation?.displayName || 'Prompt'}`}
+                title={t('settings.prompts.resetTitle', {
+                    name: resetOperation?.displayName || t('settings.prompts.promptColumn'),
+                })}
             />
         </>
     );
 }
 
 function SettingsPromptsHeader() {
+    const { t } = useTranslation();
+
     return (
         <div className="flex items-center justify-between">
-            <p className="text-muted-foreground">Manage system and custom prompt templates</p>
+            <p className="text-muted-foreground">{t('settings.prompts.headerDescription')}</p>
         </div>
     );
 }

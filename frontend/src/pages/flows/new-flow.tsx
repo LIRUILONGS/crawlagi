@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 import { AppHeader, AppHeaderContent, AppHeaderTitle } from '@/components/layouts/app/app-header';
@@ -11,6 +12,7 @@ import { useProviders } from '@/providers/providers-provider';
 import { useSystemSettings } from '@/providers/system-settings-provider';
 
 function NewFlow() {
+    const { t } = useTranslation();
     const navigate = useNavigate();
 
     const { selectedProvider } = useProviders();
@@ -50,17 +52,15 @@ function NewFlow() {
         <>
             <AppHeader>
                 <AppHeaderContent>
-                    <AppHeaderTitle>New campaign</AppHeaderTitle>
+                    <AppHeaderTitle>{t('flows.newSession')}</AppHeaderTitle>
                 </AppHeaderContent>
             </AppHeader>
             <div className="flex min-h-[calc(100dvh-3rem)] items-center justify-center p-4">
                 <Card className="w-full max-w-2xl">
                     <CardContent className="flex flex-col gap-4 pt-6">
                         <div className="flex flex-col gap-2 text-center">
-                            <h2 className="text-2xl font-semibold">Create a new campaign</h2>
-                            <p className="text-muted-foreground">
-                                Describe the collection goal — which sites to crawl and what to look for
-                            </p>
+                            <h2 className="text-2xl font-semibold">{t('flows.new.title')}</h2>
+                            <p className="text-muted-foreground">{t('flows.new.subtitle')}</p>
                         </div>
                         <Tabs
                             onValueChange={(value) => setFlowType(value as 'assistant' | 'automation')}
@@ -71,13 +71,13 @@ function NewFlow() {
                                     disabled={isLoading}
                                     value="automation"
                                 >
-                                    Automation
+                                    {t('flows.tabs.automation')}
                                 </TabsTrigger>
                                 <TabsTrigger
                                     disabled={isLoading}
                                     value="assistant"
                                 >
-                                    Assistant
+                                    {t('flows.tabs.assistant')}
                                 </TabsTrigger>
                             </TabsList>
                         </Tabs>
@@ -91,9 +91,9 @@ function NewFlow() {
                             placeholder={
                                 !isLoading
                                     ? flowType === 'automation'
-                                        ? 'Which AI-chip terms are trending on these three sites this month?'
-                                        : 'What would you like me to help you with?'
-                                    : 'Creating a new campaign...'
+                                        ? t('flows.new.automationPlaceholder')
+                                        : t('flows.form.assistantPlaceholder')
+                                    : t('flows.form.creating')
                             }
                             type={flowType}
                         />

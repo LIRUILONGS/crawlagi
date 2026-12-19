@@ -1,5 +1,6 @@
 import { skipToken, useMutation, useQuery, useSubscription } from '@apollo/client/react';
 import { createContext, type ReactNode, useCallback, useContext, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import {
@@ -41,6 +42,7 @@ interface TemplatesProviderProps {
 const TemplatesContext = createContext<TemplatesContextValue | undefined>(undefined);
 
 export function TemplatesProvider({ children }: TemplatesProviderProps) {
+    const { t } = useTranslation();
     const { authInfo, isAuthenticated } = useUser();
 
     const shouldFetchTemplates = Boolean(authInfo && authInfo.type !== 'guest' && isAuthenticated());
@@ -100,15 +102,15 @@ export function TemplatesProvider({ children }: TemplatesProviderProps) {
                     },
                 });
             } catch (error) {
-                const errorMessage = error instanceof Error ? error.message : 'Failed to create template';
-                toast.error('Failed to create template', {
+                const errorMessage = error instanceof Error ? error.message : t('providers.templates.createFailed');
+                toast.error(t('providers.templates.createFailed'), {
                     description: errorMessage,
                 });
                 Log.error('Error creating template:', error);
                 throw error;
             }
         },
-        [createTemplateMutation],
+        [createTemplateMutation, t],
     );
 
     const updateTemplate = useCallback(
@@ -124,15 +126,15 @@ export function TemplatesProvider({ children }: TemplatesProviderProps) {
                     },
                 });
             } catch (error) {
-                const errorMessage = error instanceof Error ? error.message : 'Failed to update template';
-                toast.error('Failed to update template', {
+                const errorMessage = error instanceof Error ? error.message : t('providers.templates.updateFailed');
+                toast.error(t('providers.templates.updateFailed'), {
                     description: errorMessage,
                 });
                 Log.error('Error updating template:', error);
                 throw error;
             }
         },
-        [updateTemplateMutation],
+        [updateTemplateMutation, t],
     );
 
     const deleteTemplate = useCallback(
@@ -144,15 +146,15 @@ export function TemplatesProvider({ children }: TemplatesProviderProps) {
                     },
                 });
             } catch (error) {
-                const errorMessage = error instanceof Error ? error.message : 'Failed to delete template';
-                toast.error('Failed to delete template', {
+                const errorMessage = error instanceof Error ? error.message : t('providers.templates.deleteFailed');
+                toast.error(t('providers.templates.deleteFailed'), {
                     description: errorMessage,
                 });
                 Log.error('Error deleting template:', error);
                 throw error;
             }
         },
-        [deleteTemplateMutation],
+        [deleteTemplateMutation, t],
     );
 
     const value = useMemo(

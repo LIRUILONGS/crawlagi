@@ -1,6 +1,7 @@
 import type { ToolCallLog } from '@/features/flows/collection/keywords';
 
 import { aggregateKeywords, crawlStats } from '@/features/flows/collection/keywords';
+import i18n from '@/lib/i18n';
 
 export const MAX_RECORD_COLUMNS = 20;
 
@@ -288,7 +289,7 @@ export const buildChartData = (toolCalls: Array<ToolCallLog>, dataset: DatasetRe
 
     return {
         crawlVolume: {
-            categories: crawls.map((_, index) => `Crawl ${index + 1}`),
+            categories: crawls.map((_, index) => i18n.t('flows.dataset.charts.crawl', { number: index + 1 })),
             fetched: crawls.map((crawl) => crawl.fetched),
             skipped: crawls.map((crawl) => crawl.skipped),
         },

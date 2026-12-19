@@ -1,5 +1,6 @@
 import { FolderInput } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 
 import type { FileNode } from '@/components/shared/file-manager';
 import type { OverwriteConflict } from '@/components/shared/overwrite';
@@ -92,6 +93,7 @@ export function ResourcesMoveDialog({ files, onClose }: ResourcesMoveDialogProps
 }
 
 function ResourcesMoveDialogForm({ files, onClose }: ResourcesMoveDialogFormProps) {
+    const { t } = useTranslation();
     const { isMoving, move } = useResourcesMove();
     const { resources } = useResources();
     const isMulti = files.length > 1;
@@ -149,11 +151,13 @@ function ResourcesMoveDialogForm({ files, onClose }: ResourcesMoveDialogFormProp
     // errors instead of a silently-dead button). Mirrors FormSubmitButton's requireValid gate.
     const isSubmitDisabled = form.formState.isSubmitted && !form.formState.isValid;
     const titleText = isMulti
-        ? `Move ${files.length} items`
+        ? t('resources.moveDialog.titleMulti', { count: files.length })
         : files[0].isDir
-          ? 'Move directory'
-          : 'Rename or move resource';
-    const overwriteCtaLabel = isMulti ? `Move ${files.length} with overwrite` : 'Move with overwrite';
+          ? t('resources.moveDialog.titleDir')
+          : t('resources.moveDialog.titleFile');
+    const overwriteCtaLabel = isMulti
+        ? t('resources.moveDialog.overwriteMulti', { count: files.length })
+        : t('resources.moveDialog.overwriteSingle');
 
     return (
         <>
@@ -165,11 +169,13 @@ function ResourcesMoveDialogForm({ files, onClose }: ResourcesMoveDialogFormProp
                     </DialogTitle>
                     <DialogDescription>
                         {isMulti ? (
-                            <>Move every selected item into the destination directory.</>
+                            <>{t('resources.moveDialog.descriptionMulti')}</>
                         ) : (
-                            <>
-                                Update the path of <code>{files[0].path}</code>.
-                            </>
+                            <Trans
+                                components={{ code: <code /> }}
+                                i18nKey="resources.moveDialog.descriptionSingle"
+                                values={{ path: files[0].path }}
+                            />
                         )}
                     </DialogDescription>
                 </DialogHeader>
@@ -185,7 +191,11 @@ function ResourcesMoveDialogForm({ files, onClose }: ResourcesMoveDialogFormProp
                             name="destination"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>{isMulti ? 'Destination directory' : 'New path'}</FormLabel>
+                                    <FormLabel>
+                                        {isMulti
+                                            ? t('resources.moveDialog.destinationMulti')
+                                            : t('resources.moveDialog.destinationSingle')}
+                                    </FormLabel>
                                     <FormControl>
                                         <Input
                                             {...field}
@@ -193,21 +203,18 @@ function ResourcesMoveDialogForm({ files, onClose }: ResourcesMoveDialogFormProp
                                             autoFocus
                                             disabled={isMoving}
                                             placeholder={
-                                                isMulti ? 'Leave empty to move into the library root' : undefined
+                                                isMulti ? t('resources.moveDialog.placeholderMulti') : undefined
                                             }
                                         />
                                     </FormControl>
                                     <FormDescription>
                                         {isMulti ? (
-                                            <>
-                                                Relative directory inside your library. Leave empty for the root. Each
-                                                item keeps its current filename.
-                                            </>
+                                            <>{t('resources.dialog.descriptionDirMulti')}</>
                                         ) : (
-                                            <>
-                                                Relative path inside your library. End with <code>/</code> to drop the
-                                                entry into that directory.
-                                            </>
+                                            <Trans
+                                                components={{ code: <code /> }}
+                                                i18nKey="resources.moveDialog.descriptionDirSingle"
+                                            />
                                         )}
                                     </FormDescription>
                                     <FormMessage />
@@ -222,7 +229,7 @@ function ResourcesMoveDialogForm({ files, onClose }: ResourcesMoveDialogFormProp
                                 type="button"
                                 variant="outline"
                             >
-                                Cancel
+                                {t('resources.common.cancel')}
                             </Button>
                             <OverwriteButtons
                                 isDisabled={isSubmitDisabled}
@@ -232,7 +239,7 @@ function ResourcesMoveDialogForm({ files, onClose }: ResourcesMoveDialogFormProp
                                 }}
                                 overwriteLabel={overwriteCtaLabel}
                                 primaryIcon={FolderInput}
-                                primaryLabel="Move"
+                                primaryLabel={t('resources.moveDialog.primary')}
                                 primaryType="submit"
                             />
                         </div>

@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { ScreenshotFragmentFragment, ToolCallLogFragmentFragment } from '@/graphql/types';
 
@@ -125,9 +126,7 @@ const parseEvidencePayload = (args: string): CollectEvidencePayload | null => {
     };
 };
 
-export const collectEvidencePayloads = (
-    toolCalls: Array<ToolCallLogFragmentFragment>,
-): Array<CollectEvidencePayload> =>
+export const collectEvidencePayloads = (toolCalls: Array<ToolCallLogFragmentFragment>): Array<CollectEvidencePayload> =>
     toolCalls
         .filter((call) => call.name === 'collect_result')
         .map((call) => parseEvidencePayload(call.args))
@@ -231,6 +230,7 @@ const buildEntries = (
 };
 
 function CapturedScreenshots({ screenshots }: { screenshots: Array<ScreenshotFragmentFragment> }) {
+    const { t } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
 
     return (
@@ -246,19 +246,19 @@ function CapturedScreenshots({ screenshots }: { screenshots: Array<ScreenshotFra
                     type="button"
                     variant="outline"
                 >
-                    <span>All captured screenshots</span>
+                    <span>{t('flows.report.allScreenshots')}</span>
                     <ChevronDown className={cn('size-4 transition-transform', isOpen && 'rotate-180')} />
                 </Button>
             </CollapsibleTrigger>
             <CollapsibleContent>
                 <Table
-                    aria-label="All captured screenshots"
+                    aria-label={t('flows.report.allScreenshots')}
                     className="mt-3"
                 >
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Name</TableHead>
-                            <TableHead>Page URL</TableHead>
+                            <TableHead>{t('dashboard.table.name')}</TableHead>
+                            <TableHead>{t('flows.report.pageUrl')}</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -290,6 +290,8 @@ function CapturedScreenshots({ screenshots }: { screenshots: Array<ScreenshotFra
 }
 
 function EvidenceCaption({ entry }: { entry: BaseEntry }) {
+    const { t } = useTranslation();
+
     return (
         <div className="mt-2 flex flex-col gap-1 text-sm">
             {entry.url !== '' && (
@@ -305,7 +307,7 @@ function EvidenceCaption({ entry }: { entry: BaseEntry }) {
             {entry.title !== '' && <span className="font-medium">{entry.title}</span>}
             {entry.terms.length > 0 && (
                 <span className="flex flex-wrap items-center gap-1">
-                    <span className="text-muted-foreground">Backs</span>
+                    <span className="text-muted-foreground">{t('flows.report.backs')}</span>
                     {entry.terms.map((term) => (
                         <Badge
                             className="font-normal"
@@ -348,6 +350,7 @@ function EvidenceTile({ entry }: { entry: Extract<EvidenceEntry, { kind: 'image'
 }
 
 function ReportEvidence({ flowId, payloads, screenshots }: ReportEvidenceProps) {
+    const { t } = useTranslation();
     const captured = useMemo(() => screenshots ?? [], [screenshots]);
     const entries = useMemo(() => buildEntries(payloads, captured, flowId), [payloads, captured, flowId]);
 
@@ -357,7 +360,7 @@ function ReportEvidence({ flowId, payloads, screenshots }: ReportEvidenceProps) 
                 className="mb-3 text-lg font-semibold tracking-tight"
                 id="report-evidence-heading"
             >
-                Evidence
+                {t('flows.report.sections.evidence')}
             </h2>
             {entries.length > 0 ? (
                 <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -379,7 +382,7 @@ function ReportEvidence({ flowId, payloads, screenshots }: ReportEvidenceProps) 
                                         data-slot="evidence-artefact"
                                     >
                                         <a
-                                            className="break-all font-medium underline underline-offset-2 hover:no-underline"
+                                            className="font-medium break-all underline underline-offset-2 hover:no-underline"
                                             href={entry.href}
                                             rel="noreferrer"
                                             target="_blank"
@@ -398,7 +401,7 @@ function ReportEvidence({ flowId, payloads, screenshots }: ReportEvidenceProps) 
                                     className="rounded-xl border border-dashed p-3 text-sm"
                                     data-slot="evidence-unresolved"
                                 >
-                                    <span className="font-medium">Unresolved evidence</span>
+                                    <span className="font-medium">{t('flows.report.unresolvedEvidence')}</span>
                                     <code className="text-muted-foreground mt-1 block break-all">{entry.path}</code>
                                     <EvidenceCaption entry={entry} />
                                 </div>
@@ -408,11 +411,10 @@ function ReportEvidence({ flowId, payloads, screenshots }: ReportEvidenceProps) 
                 </ul>
             ) : captured.length > 0 ? (
                 <p className="text-muted-foreground text-sm">
-                    No evidence was cited by the crawler; {captured.length} screenshot
-                    {captured.length === 1 ? '' : 's'} were captured but not referenced.
+                    {t('flows.report.noEvidenceCited', { count: captured.length })}
                 </p>
             ) : (
-                <p className="text-muted-foreground text-sm">No evidence was captured for this campaign.</p>
+                <p className="text-muted-foreground text-sm">{t('flows.report.noEvidenceCaptured')}</p>
             )}
             {captured.length > 0 && <CapturedScreenshots screenshots={captured} />}
         </section>

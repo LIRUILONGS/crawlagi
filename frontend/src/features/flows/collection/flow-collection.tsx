@@ -1,5 +1,8 @@
+import type { TFunction } from 'i18next';
+
 import { ChevronDown, Radar, SquareTerminal } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,10 +25,10 @@ const STATUS_VARIANT: Record<ToolCallStatus, BadgeVariant> = {
 };
 
 const STATUS_LABEL: Record<ToolCallStatus, string> = {
-    [ToolCallStatus.Failed]: 'Failed',
-    [ToolCallStatus.Finished]: 'Finished',
-    [ToolCallStatus.Received]: 'Received',
-    [ToolCallStatus.Running]: 'Running',
+    [ToolCallStatus.Failed]: 'flows.status.failed',
+    [ToolCallStatus.Finished]: 'flows.status.finished',
+    [ToolCallStatus.Received]: 'flows.status.received',
+    [ToolCallStatus.Running]: 'flows.status.running',
 };
 
 const SKIP_REASON_VARIANT: Record<string, BadgeVariant> = {
@@ -46,9 +49,14 @@ const formatWhen = (value: string): string => {
 
 const statusVariant = (status: CrawlStat['status']): BadgeVariant => STATUS_VARIANT[status] ?? 'outline';
 
-const statusLabel = (status: CrawlStat['status']): string => STATUS_LABEL[status] ?? status;
+const statusLabel = (status: CrawlStat['status'], t: TFunction): string => {
+    const key = STATUS_LABEL[status];
+
+    return key ? t(key) : status;
+};
 
 function CrawlRow({ stat }: { stat: CrawlStat }) {
+    const { t } = useTranslation();
     const skipReasons = Object.entries(stat.skipReasons);
 
     return (
@@ -56,9 +64,9 @@ function CrawlRow({ stat }: { stat: CrawlStat }) {
             <CardHeader className="flex flex-col gap-2 px-4 pb-2">
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium tabular-nums">{formatWhen(stat.at)}</span>
-                    <Badge variant={statusVariant(stat.status)}>{statusLabel(stat.status)}</Badge>
-                    {stat.truncated && <Badge variant="orange">truncated</Badge>}
-                    {stat.clamped && <Badge variant="yellow">clamped</Badge>}
+                    <Badge variant={statusVariant(stat.status)}>{statusLabel(stat.status, t)}</Badge>
+                    {stat.truncated && <Badge variant="orange">{t('flows.collection.truncated')}</Badge>}
+                    {stat.clamped && <Badge variant="yellow">{t('flows.collection.clamped')}</Badge>}
                     <span className="text-muted-foreground ml-auto text-xs tabular-nums">
                         {formatDuration(stat.durationSeconds)}
                     </span>
@@ -66,14 +74,20 @@ function CrawlRow({ stat }: { stat: CrawlStat }) {
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                     <span>
                         <span className="font-semibold tabular-nums">{formatNumber(stat.fetched)}</span>
-                        <span className="text-muted-foreground"> fetched</span>
+                        <span className="text-muted-foreground"> {t('flows.collection.fetched')}</span>
                     </span>
                     <span>
                         <span className="font-semibold tabular-nums">{formatNumber(stat.skipped)}</span>
-                        <span className="text-muted-foreground"> skipped</span>
+                        <span className="text-muted-foreground"> {t('flows.collection.skipped')}</span>
                     </span>
                     <span className="text-muted-foreground">
-                        Budget <span className="text-foreground font-medium tabular-nums">{stat.maxPages}</span> pages
+                        <Trans
+                            components={{
+                                count: <span className="text-foreground font-medium tabular-nums" />,
+                            }}
+                            i18nKey="flows.collection.budget"
+                            values={{ maxPages: stat.maxPages }}
+                        />
                     </span>
                 </div>
             </CardHeader>
@@ -112,6 +126,7 @@ function CrawlRow({ stat }: { stat: CrawlStat }) {
 }
 
 function FlowCollection() {
+    const { t } = useTranslation();
     const { flowData } = useFlow();
     const [isSandboxOpen, setIsSandboxOpen] = useState(false);
 
@@ -141,26 +156,26 @@ function FlowCollection() {
         <div className="flex h-full flex-col gap-4">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 <StatTile
-                    label="Crawl calls"
+                    label={t('flows.collection.crawlCalls')}
                     value={formatNumber(stats.length)}
                 />
                 <StatTile
-                    label="Pages fetched"
+                    label={t('flows.collection.pagesFetched')}
                     value={formatNumber(summary.fetched)}
                 />
                 <StatTile
-                    label="Pages skipped"
+                    label={t('flows.collection.pagesSkipped')}
                     value={formatNumber(summary.skipped)}
                 />
                 <StatTile
-                    label="Truncated / clamped"
+                    label={t('flows.collection.truncatedClamped')}
                     value={`${formatNumber(summary.truncated)} / ${formatNumber(summary.clamped)}`}
                 />
             </div>
 
             {stats.length > 0 ? (
                 <ol
-                    aria-label="Crawl timeline"
+                    aria-label={t('flows.collection.timelineAria')}
                     className="flex flex-col gap-3"
                 >
                     {stats.map((stat) => (
@@ -175,10 +190,8 @@ function FlowCollection() {
                         <EmptyMedia variant="icon">
                             <Radar />
                         </EmptyMedia>
-                        <EmptyTitle>No crawl has run yet</EmptyTitle>
-                        <EmptyDescription>
-                            Crawl calls and the pages they fetched will appear here once the crawler starts collecting.
-                        </EmptyDescription>
+                        <EmptyTitle>{t('flows.collection.emptyTitle')}</EmptyTitle>
+                        <EmptyDescription>{t('flows.collection.emptyDescription')}</EmptyDescription>
                     </EmptyHeader>
                 </Empty>
             )}
@@ -196,7 +209,7 @@ function FlowCollection() {
                     >
                         <span className="flex items-center gap-2">
                             <SquareTerminal className="size-4" />
-                            Sandbox output
+                            {t('flows.collection.sandbox')}
                         </span>
                         <ChevronDown className={cn('size-4 transition-transform', isSandboxOpen && 'rotate-180')} />
                     </Button>

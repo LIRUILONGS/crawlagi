@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="CrawlAGI">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#191731" />
+      <stop offset="1" stop-color="#070511" />
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="225" fill="url(#tile)" />
+  <g transform="translate(512 512) scale(7) translate(-64 -64)">
+    <circle cx="64" cy="64" r="39" fill="none" stroke="#b2aeff" stroke-width="8" />
+    <g fill="#b2aeff">
+      <circle cx="103" cy="64" r="8" />
+      <circle cx="44.5" cy="97.8" r="8" />
+      <circle cx="44.5" cy="30.2" r="8" />
+    </g>
+    <path
+      d="M68.2 16.2 A48 48 0 0 1 104.7 38.6"
+      fill="none"
+      stroke="#f7be2b"
+      stroke-width="6"
+      stroke-linecap="round"
+    />
+    <circle cx="104.7" cy="38.6" r="7.5" fill="#f7be2b" />
+  </g>
+</svg>

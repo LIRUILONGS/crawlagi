@@ -1,4 +1,5 @@
 import { type ComponentProps, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import * as z from 'zod';
 
@@ -8,18 +9,19 @@ import { FormSubmitButton } from '@/components/ui/form-submit-button';
 import { InputPassword } from '@/components/ui/input-password';
 import { useAppForm } from '@/hooks/use-app-form';
 import { api, resolveApiErrorMessage } from '@/lib/axios';
+import i18n from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 const passwordChangeFormSchema = z
     .object({
-        confirmPassword: z.string().min(1, { message: 'Confirm your password' }),
-        currentPassword: z.string().min(1, { message: 'Current password is required' }),
+        confirmPassword: z.string().min(1, { message: i18n.t('auth.password.confirmRequired') }),
+        currentPassword: z.string().min(1, { message: i18n.t('auth.field.currentPasswordPlaceholder') }),
         newPassword: z
             .string()
-            .min(8, { message: 'Password must be at least 8 characters' })
+            .min(8, { message: i18n.t('auth.password.minLength', { max: 8 }) })
             // bcrypt, which hashes it server-side, refuses anything longer than 72 bytes.
             .refine((password) => new TextEncoder().encode(password).length <= 72, {
-                message: 'Password must not exceed 72 characters',
+                message: i18n.t('auth.password.maxLength', { max: 72 }),
             })
             .refine(
                 (password) => {
@@ -38,25 +40,24 @@ const passwordChangeFormSchema = z
                     );
                 },
                 {
-                    message:
-                        'Password must be either longer than 15 characters, or at least 8 characters with a number, lowercase, uppercase, and special character (!@#$&*)',
+                    message: i18n.t('auth.password.policy'),
                 },
             ),
     })
     .refine((data) => data.newPassword === data.confirmPassword, {
-        message: "Passwords don't match",
+        message: i18n.t('auth.password.mismatch'),
         path: ['confirmPassword'],
     })
     .refine((data) => data.currentPassword !== data.newPassword, {
-        message: 'New password must be different from current password',
+        message: i18n.t('auth.password.sameAsCurrent'),
         path: ['newPassword'],
     });
 
 const ERROR_BY_CODE: Record<string, string> = {
-    'Users.ChangePasswordCurrentUser.InvalidCurrentPassword': 'Current password is incorrect',
-    'Users.ChangePasswordCurrentUser.InvalidNewPassword': 'New password does not meet requirements',
-    'Users.ChangePasswordCurrentUser.InvalidPassword': 'Password validation failed',
-    'Users.NotFound': 'User not found',
+    'Users.ChangePasswordCurrentUser.InvalidCurrentPassword': i18n.t('auth.error.invalidCurrentPassword'),
+    'Users.ChangePasswordCurrentUser.InvalidNewPassword': i18n.t('auth.password.newInvalid'),
+    'Users.ChangePasswordCurrentUser.InvalidPassword': i18n.t('auth.password.validationFailed'),
+    'Users.NotFound': i18n.t('auth.error.userNotFound'),
 };
 
 interface PasswordChangeFormProps {
@@ -76,6 +77,7 @@ export function PasswordChangeForm({
     onSkip,
     onSuccess,
 }: PasswordChangeFormProps) {
+    const { t } = useTranslation();
     const [error, setError] = useState<null | string>(null);
 
     const form = useAppForm<PasswordChangeFormValues>({
@@ -98,11 +100,11 @@ export function PasswordChangeForm({
             });
 
             form.reset();
-            toast.success('Password successfully changed');
+            toast.success(t('auth.password.success'));
 
             onSuccess?.();
         } catch (err: unknown) {
-            setError(resolveApiErrorMessage(err, ERROR_BY_CODE, 'Failed to change password'));
+            setError(resolveApiErrorMessage(err, ERROR_BY_CODE, t('auth.password.failed')));
         }
     };
 
@@ -116,7 +118,7 @@ export function PasswordChangeForm({
             type="button"
             variant="ghost"
         >
-            Skip for now
+            {t('auth.password.skip')}
         </Button>
     );
     const cancelButton = onCancel && (
@@ -127,7 +129,7 @@ export function PasswordChangeForm({
             type="button"
             variant="outline"
         >
-            Cancel
+            {t('auth.action.cancel')}
         </Button>
     );
     const submitButton = (
@@ -135,7 +137,7 @@ export function PasswordChangeForm({
             className={cn(isVertical && 'w-full')}
             size={buttonSize}
         >
-            <span>Update Password</span>
+            <span>{t('auth.password.update')}</span>
         </FormSubmitButton>
     );
 
@@ -151,11 +153,11 @@ export function PasswordChangeForm({
                     name="currentPassword"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Current Password</FormLabel>
+                            <FormLabel>{t('auth.field.currentPassword')}</FormLabel>
                             <FormControl>
                                 <InputPassword
                                     {...field}
-                                    placeholder="Enter your current password"
+                                    placeholder={t('auth.field.currentPasswordPlaceholder')}
                                 />
                             </FormControl>
                             <FormMessage />
@@ -168,17 +170,14 @@ export function PasswordChangeForm({
                     name="newPassword"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel>New Password</FormLabel>
+                            <FormLabel>{t('auth.password.newLabel')}</FormLabel>
                             <FormControl>
                                 <InputPassword
                                     {...field}
-                                    placeholder="Enter your new password"
+                                    placeholder={t('auth.password.newPlaceholder')}
                                 />
                             </FormControl>
-                            <FormDescription className="text-xs">
-                                Must be 16+ characters, or 8+ with number, lowercase, uppercase, and special character
-                                (!@#$&*)
-                            </FormDescription>
+                            <FormDescription className="text-xs">{t('auth.password.hint')}</FormDescription>
                             <FormMessage />
                         </FormItem>
                     )}
@@ -189,11 +188,11 @@ export function PasswordChangeForm({
                     name="confirmPassword"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Confirm New Password</FormLabel>
+                            <FormLabel>{t('auth.password.confirmLabel')}</FormLabel>
                             <FormControl>
                                 <InputPassword
                                     {...field}
-                                    placeholder="Confirm your new password"
+                                    placeholder={t('auth.password.confirmPlaceholder')}
                                 />
                             </FormControl>
                             <FormMessage />

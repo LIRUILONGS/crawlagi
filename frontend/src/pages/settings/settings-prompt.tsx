@@ -25,6 +25,7 @@ import {
     useFormState,
     useWatch,
 } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -84,16 +85,15 @@ import {
 import { useAppForm } from '@/hooks/use-app-form';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { composeRefs } from '@/lib/compose-refs';
+import i18n from '@/lib/i18n';
 import { formatPromptId } from '@/lib/route-titles/format-prompt-id';
 
-const VARIABLES_TITLE = 'Available variables';
-
 const systemFormSchema = z.object({
-    template: z.string().min(1, 'System template is required'),
+    template: z.string().min(1, { error: () => i18n.t('settings.prompts.systemPromptRequired') }),
 });
 
 const humanFormSchema = z.object({
-    template: z.string().min(1, 'Human template is required'),
+    template: z.string().min(1, { error: () => i18n.t('settings.prompts.humanPromptRequired') }),
 });
 
 interface FormMarkdownItemProps<T extends FieldValues> {
@@ -301,6 +301,7 @@ function SettingsPrompt() {
 
 function SettingsPromptEditor({ promptId }: { promptId?: string }) {
     const { isDesktop } = useBreakpoint();
+    const { t } = useTranslation();
 
     const { data, error, loading, refetch } = useQuery(SettingsPromptsDocument);
     const [createPrompt, { loading: isCreateLoading }] = useMutation(CreatePromptDocument);
@@ -358,7 +359,7 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
             setResetDialogOpen(false);
         } catch (error) {
             console.error('Reset error:', error);
-            setSubmitError(error instanceof Error ? error.message : 'An error occurred while resetting');
+            setSubmitError(error instanceof Error ? error.message : t('settings.prompts.resetError'));
             setResetDialogOpen(false);
         }
     };
@@ -402,7 +403,7 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
             setValidationDialogOpen(true);
         } catch (error) {
             console.error('Validation error:', error);
-            setSubmitError(error instanceof Error ? error.message : 'An error occurred while validating');
+            setSubmitError(error instanceof Error ? error.message : t('settings.prompts.validateError'));
         }
     };
 
@@ -570,7 +571,7 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
             return true;
         } catch (error) {
             console.error('Submit error:', error);
-            setSubmitError(error instanceof Error ? error.message : 'An error occurred while saving');
+            setSubmitError(error instanceof Error ? error.message : t('settings.prompts.saveError'));
 
             return false;
         }
@@ -595,7 +596,7 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
             const humanPromptType = agentData.human?.type;
 
             if (!humanPromptType) {
-                setSubmitError('Human prompt type not found');
+                setSubmitError(t('settings.prompts.humanPromptTypeMissing'));
 
                 return false;
             }
@@ -621,7 +622,7 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
             return true;
         } catch (error) {
             console.error('Submit error:', error);
-            setSubmitError(error instanceof Error ? error.message : 'An error occurred while saving');
+            setSubmitError(error instanceof Error ? error.message : t('settings.prompts.saveError'));
 
             return false;
         }
@@ -671,14 +672,16 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
     const pageHeader = (
         <AppHeader>
             <AppHeaderContent>
-                <AppHeaderTitle icon={<FileText className="size-4 shrink-0" />}>Edit Prompt</AppHeaderTitle>
+                <AppHeaderTitle icon={<FileText className="size-4 shrink-0" />}>
+                    {t('settings.prompts.editPromptTitle')}
+                </AppHeaderTitle>
             </AppHeaderContent>
             {promptInfo && (
                 <AppHeaderActions>
                     <AppHeaderAction
                         disabled={isLoading}
                         icon={isValidateLoading ? <Spinner variant="circle" /> : <CheckCircle />}
-                        label={isValidateLoading ? 'Validating...' : 'Validate'}
+                        label={isValidateLoading ? t('settings.prompts.validating') : t('settings.prompts.validate')}
                         onClick={handleValidate}
                         type="button"
                         variant="outline"
@@ -686,14 +689,14 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
                     <AppHeaderAction
                         form={activeFormId}
                         icon={<Save />}
-                        label="Save"
+                        label={t('settings.prompts.save')}
                         loading={isLoading}
                         type="submit"
                     />
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button
-                                aria-label="Prompt actions"
+                                aria-label={t('settings.prompts.promptActions')}
                                 className="size-8 p-0"
                                 type="button"
                                 variant="ghost"
@@ -709,14 +712,16 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
                                 <>
                                     <DropdownMenuItem onClick={() => setIsDiffDialogOpen(true)}>
                                         <FileDiff />
-                                        Diff
+                                        {t('settings.prompts.diff')}
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
                                         disabled={isLoading}
                                         onClick={handleReset}
                                     >
                                         {isDeleteLoading ? <Spinner variant="circle" /> : <RotateCcw />}
-                                        {isDeleteLoading ? 'Resetting...' : 'Reset'}
+                                        {isDeleteLoading
+                                            ? t('settings.prompts.resetting')
+                                            : t('settings.prompts.reset')}
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
                                 </>
@@ -725,12 +730,12 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
                                 className="cursor-default gap-4 hover:bg-transparent focus:bg-transparent"
                                 onSelect={(event) => event.preventDefault()}
                             >
-                                View
+                                {t('settings.prompts.view')}
                                 <EditorViewModeToggle
                                     className="-my-1.5 -mr-2 ml-auto"
                                     mode={viewMode}
                                     onModeChange={setViewMode}
-                                    rawTooltip="Edit the raw prompt template"
+                                    rawTooltip={t('settings.prompts.rawTooltip')}
                                 />
                             </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -746,8 +751,8 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
                 {pageHeader}
                 <div className="flex flex-1 items-center justify-center p-4">
                     <LoadingState
-                        description="Please wait while we fetch prompt information"
-                        title="Loading prompt data..."
+                        description={t('settings.prompts.loadingPromptDescription')}
+                        title={t('settings.prompts.loadingPromptTitle')}
                     />
                 </div>
             </>
@@ -762,7 +767,7 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
                     <ErrorState
                         message={error.message}
                         onRetry={refetch}
-                        title="Error loading prompt data"
+                        title={t('settings.prompts.loadPromptFailed')}
                     />
                 </div>
             </>
@@ -779,8 +784,10 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
                             <EmptyMedia>
                                 <AlertCircle className="text-destructive size-12" />
                             </EmptyMedia>
-                            <EmptyTitle>Prompt not found</EmptyTitle>
-                            <EmptyDescription>{`The prompt "${promptId}" could not be found or is not supported for editing.`}</EmptyDescription>
+                            <EmptyTitle>{t('settings.prompts.notFoundTitle')}</EmptyTitle>
+                            <EmptyDescription>
+                                {t('settings.prompts.notFoundDescription', { name: promptId })}
+                            </EmptyDescription>
                         </EmptyHeader>
                     </Empty>
                 </div>
@@ -794,11 +801,11 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
     const promptPanel = (
         <>
             <div className="flex flex-col gap-2 text-center">
-                <h2 className="text-2xl font-semibold">Edit prompt</h2>
+                <h2 className="text-2xl font-semibold">{t('settings.prompts.editTitle')}</h2>
                 <p className="text-muted-foreground">
                     {promptInfo.type === 'agent'
-                        ? 'Customize the templates this agent uses'
-                        : 'Customize the template this tool uses'}
+                        ? t('settings.prompts.customizeAgentTemplate')
+                        : t('settings.prompts.customizeToolTemplate')}
                 </p>
             </div>
 
@@ -813,8 +820,8 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
                 </h3>
                 <p className="text-muted-foreground text-sm">
                     {promptInfo.type === 'agent'
-                        ? 'Configure prompts for this AI agent'
-                        : 'Configure the prompt for this tool'}
+                        ? t('settings.prompts.configureAgentPrompt')
+                        : t('settings.prompts.configureToolPrompt')}
                 </p>
             </div>
 
@@ -824,7 +831,7 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
                     value="system"
                 >
                     <Code className="size-4" />
-                    System Prompt
+                    {t('settings.prompts.systemPrompt')}
                 </TabsTrigger>
                 <TabsTrigger
                     className="xl:dark:data-[state=active]:bg-card flex-1"
@@ -832,7 +839,7 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
                     value="human"
                 >
                     <User className="size-4" />
-                    Human Prompt
+                    {t('settings.prompts.userPrompt')}
                 </TabsTrigger>
             </TabsList>
 
@@ -847,7 +854,7 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
     );
 
     const systemPlaceholder =
-        promptInfo.type === 'tool' ? 'Enter the tool template...' : 'Enter the system prompt template...';
+        promptInfo.type === 'tool' ? t('settings.prompts.toolPlaceholder') : t('settings.prompts.systemPlaceholder');
 
     const promptEditor = (
         <>
@@ -863,7 +870,7 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
                         onSubmit={systemForm.handleSubmit(handleSystemSubmit)}
                     >
                         <FormMarkdownItem
-                            aria-label="System prompt template"
+                            aria-label={t('settings.prompts.systemPromptTemplate')}
                             control={systemForm.control}
                             disabled={isLoading}
                             editorRef={editorRef}
@@ -888,13 +895,13 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
                             onSubmit={humanForm.handleSubmit(handleHumanSubmit)}
                         >
                             <FormMarkdownItem
-                                aria-label="Human prompt template"
+                                aria-label={t('settings.prompts.userPromptTemplate')}
                                 control={humanForm.control}
                                 disabled={isLoading}
                                 editorRef={editorRef}
                                 mode={viewMode}
                                 name="template"
-                                placeholder="Enter the human prompt template..."
+                                placeholder={t('settings.prompts.humanPlaceholder')}
                             />
                         </form>
                     </Form>
@@ -925,18 +932,20 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
             </Tabs>
 
             <ConfirmationDialog
-                cancelText="Cancel"
+                cancelText={t('settings.prompts.cancel')}
                 cancelVariant="outline"
                 confirmIcon={<RotateCcw />}
-                confirmText="Reset"
+                confirmText={t('settings.prompts.reset')}
                 confirmVariant="destructive"
-                description="Are you sure you want to reset this prompt to its default value? This action cannot be undone."
+                description={t('settings.prompts.resetPromptDescription')}
                 handleConfirm={handleConfirmReset}
                 handleOpenChange={setResetDialogOpen}
                 isOpen={resetDialogOpen}
-                itemName={`${activeTab} prompt`}
-                itemType="template"
-                title="Reset Prompt"
+                itemName={
+                    activeTab === 'system' ? t('settings.prompts.systemPromptItem') : t('settings.prompts.userPromptItem')
+                }
+                itemType={t('settings.prompts.itemTypeTemplate')}
+                title={t('settings.prompts.resetPromptTitle')}
             />
 
             <UnsavedChangesDialog
@@ -957,10 +966,12 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                             <AlertCircle className="size-5" />
-                            Validation Results
+                            {t('settings.prompts.validationResult')}
                         </DialogTitle>
                         <DialogDescription>
-                            The validation result for the {activeTab} prompt template.
+                            {activeTab === 'system'
+                                ? t('settings.prompts.validationDescriptionSystem')
+                                : t('settings.prompts.validationDescriptionHuman')}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -973,19 +984,23 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
                                     <XCircle className="size-4 text-red-500!" />
                                 )}
                                 <AlertTitle>
-                                    {validationResult.result === 'success' ? 'Valid Template' : 'Validation Error'}
+                                    {validationResult.result === 'success'
+                                        ? t('settings.prompts.templateValid')
+                                        : t('settings.prompts.validationFailed')}
                                 </AlertTitle>
                                 <AlertDescription>
                                     <div className="whitespace-pre-line">
                                         {validationResult.message}
                                         {validationResult.details && (
                                             <div className="mt-2">
-                                                <strong>Details:</strong> {validationResult.details}
+                                                <strong>{t('settings.prompts.detailsLabel')}</strong>{' '}
+                                                {validationResult.details}
                                             </div>
                                         )}
                                         {validationResult.line && (
                                             <div className="mt-1">
-                                                <strong>Line:</strong> {validationResult.line}
+                                                <strong>{t('settings.prompts.lineLabel')}</strong>{' '}
+                                                {validationResult.line}
                                             </div>
                                         )}
                                     </div>
@@ -993,7 +1008,9 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
                             </Alert>
 
                             <div className="flex justify-end">
-                                <Button onClick={() => setValidationDialogOpen(false)}>Close</Button>
+                                <Button onClick={() => setValidationDialogOpen(false)}>
+                                    {t('settings.prompts.close')}
+                                </Button>
                             </div>
                         </div>
                     )}
@@ -1008,9 +1025,9 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                             <FileDiff className="size-5" />
-                            Diff
+                            {t('settings.prompts.diff')}
                         </DialogTitle>
-                        <DialogDescription>Changes between current value and default template.</DialogDescription>
+                        <DialogDescription>{t('settings.prompts.diffDescription')}</DialogDescription>
                     </DialogHeader>
                     <div className="max-h-[70vh] overflow-auto">
                         <DiffContent
@@ -1027,6 +1044,7 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
 
 function Variables({ currentTemplate, onVariableClick, variables }: VariablesProps) {
     const { isDesktop } = useBreakpoint();
+    const { t } = useTranslation();
 
     if (variables.length === 0) {
         return null;
@@ -1045,7 +1063,7 @@ function Variables({ currentTemplate, onVariableClick, variables }: VariablesPro
             <div className="bg-card overflow-hidden rounded-lg border">
                 <div className="border-b px-4 py-3">
                     <h4 className="flex items-center gap-2 text-sm font-medium">
-                        {VARIABLES_TITLE}
+                        {t('settings.prompts.variablesTitle')}
                         <Badge
                             className="ml-auto font-normal tabular-nums"
                             variant="secondary"
@@ -1053,9 +1071,7 @@ function Variables({ currentTemplate, onVariableClick, variables }: VariablesPro
                             {variables.length}
                         </Badge>
                     </h4>
-                    <p className="text-muted-foreground mt-1 text-xs">
-                        Click to insert at the cursor, or cycle through existing uses.
-                    </p>
+                    <p className="text-muted-foreground mt-1 text-xs">{t('settings.prompts.variablesHint')}</p>
                 </div>
                 <div className="bg-background">{content}</div>
             </div>
@@ -1071,7 +1087,7 @@ function Variables({ currentTemplate, onVariableClick, variables }: VariablesPro
                     variant="secondary"
                 >
                     <Braces />
-                    {VARIABLES_TITLE}
+                    {t('settings.prompts.variablesTitle')}
                     <Badge
                         className="ml-auto h-5 font-normal tabular-nums"
                         variant="outline"
@@ -1091,6 +1107,8 @@ function Variables({ currentTemplate, onVariableClick, variables }: VariablesPro
 }
 
 function VariablesContent({ currentTemplate, onVariableClick, variables }: VariablesContentProps) {
+    const { t } = useTranslation();
+
     // Computed here, not in the parent, so the narrow-width popover only runs the
     // per-variable RegExp sweep while it's open and mounted.
     const counts = useMemo(() => countVariableUses(currentTemplate, variables), [currentTemplate, variables]);
@@ -1101,8 +1119,13 @@ function VariablesContent({ currentTemplate, onVariableClick, variables }: Varia
                 const count = counts[variable] ?? 0;
                 const isUsed = count > 0;
                 const action = isUsed
-                    ? `Go to next {{.${variable}}} in the template${count > 1 ? ` (${count} uses)` : ''}`
-                    : `Insert {{.${variable}}} at the cursor`;
+                    ? count > 1
+                        ? t('settings.prompts.jumpToNextVariableWithUses', {
+                              count,
+                              variable: `{{.${variable}}}`,
+                          })
+                        : t('settings.prompts.jumpToNextVariable', { variable: `{{.${variable}}}` })
+                    : t('settings.prompts.insertVariable', { variable: `{{.${variable}}}` });
 
                 return (
                     // className stays on Badge: Slot only concatenates, so `font-normal` would race

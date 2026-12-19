@@ -2,10 +2,10 @@ import type { ColumnDef } from '@tanstack/react-table';
 
 import { useMutation, useQuery, useSubscription } from '@apollo/client/react';
 import { addDays, addSeconds, differenceInSeconds, format, isPast, startOfDay } from 'date-fns';
-import { enUS } from 'date-fns/locale';
 import { CalendarIcon, Check, Copy, Ellipsis, ExternalLink, Key, Pencil, Plus, Trash, X } from 'lucide-react';
 import { useCallback, useId, useMemo, useState } from 'react';
 import { type Control, Controller, useFormState } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import * as z from 'zod';
 
@@ -52,6 +52,7 @@ import {
 import { useAppForm } from '@/hooks/use-app-form';
 import { useTableState } from '@/hooks/use-table-state';
 import { copyToClipboard } from '@/lib/clipboard';
+import i18n from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { formatTableDate } from '@/lib/utils/format';
 import { baseUrl } from '@/models/api';
@@ -62,7 +63,7 @@ type APIToken = ApiTokenFragmentFragment;
 export const tokenNameSchema = z
     .string()
     .trim()
-    .refine((value) => [...value].length <= 100, 'Token name must be 100 characters or less')
+    .refine((value) => [...value].length <= 100, { error: () => i18n.t('settings.tokens.tokenNameTooLong') })
     .default('');
 
 const createTokenFormSchema = z.object({
@@ -71,7 +72,7 @@ const createTokenFormSchema = z.object({
     expiresAt: z
         .date()
         .nullable()
-        .refine((value) => value !== null, { message: 'Expiration date is required' }),
+        .refine((value) => value !== null, { error: () => i18n.t('settings.tokens.expiryRequired') }),
     name: tokenNameSchema,
 });
 
@@ -109,16 +110,16 @@ const getStatusDisplay = (
 ): { label: string; variant: 'default' | 'destructive' | 'outline' | 'secondary' } => {
     if (token.status === 'active') {
         return isTokenExpired(token)
-            ? { label: 'expired', variant: 'destructive' }
-            : { label: 'active', variant: 'default' };
+            ? { label: i18n.t('settings.tokens.statusExpired'), variant: 'destructive' }
+            : { label: i18n.t('settings.tokens.statusActive'), variant: 'default' };
     }
 
     if (token.status === 'expired') {
-        return { label: 'expired', variant: 'destructive' };
+        return { label: i18n.t('settings.tokens.statusExpired'), variant: 'destructive' };
     }
 
     if (token.status === 'revoked') {
-        return { label: 'revoked', variant: 'outline' };
+        return { label: i18n.t('settings.tokens.statusRevoked'), variant: 'outline' };
     }
 
     return { label: token.status, variant: 'secondary' };
@@ -161,11 +162,12 @@ function CreateRowActions({
     onSubmit: () => void;
 }) {
     const { isValid } = useFormState({ control });
+    const { t } = useTranslation();
 
     return (
         <div className="flex justify-end">
             <Button
-                aria-label={isLoading ? 'Submitting…' : 'Submit'}
+                aria-label={isLoading ? t('settings.tokens.submitting') : t('settings.tokens.submit')}
                 className="shrink-0"
                 disabled={isLoading || !isValid}
                 onClick={onSubmit}
@@ -175,7 +177,7 @@ function CreateRowActions({
                 {isLoading ? <Spinner variant="circle" /> : <Check />}
             </Button>
             <Button
-                aria-label="Cancel"
+                aria-label={t('settings.tokens.cancel')}
                 className="shrink-0"
                 onClick={onCancel}
                 size="icon-sm"
@@ -199,11 +201,12 @@ function EditRowActions({
     onSubmit: () => void;
 }) {
     const { isValid } = useFormState({ control });
+    const { t } = useTranslation();
 
     return (
         <div className="flex justify-end">
             <Button
-                aria-label={isLoading ? 'Submitting…' : 'Submit'}
+                aria-label={isLoading ? t('settings.tokens.submitting') : t('settings.tokens.submit')}
                 className="shrink-0"
                 disabled={isLoading || !isValid}
                 onClick={onSubmit}
@@ -213,7 +216,7 @@ function EditRowActions({
                 {isLoading ? <Spinner variant="circle" /> : <Check />}
             </Button>
             <Button
-                aria-label="Cancel"
+                aria-label={t('settings.tokens.cancel')}
                 className="shrink-0"
                 onClick={onCancel}
                 size="icon-sm"
@@ -237,6 +240,7 @@ function SettingsAPITokens() {
     const [showTokenDialog, setShowTokenDialog] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [deletingToken, setDeletingToken] = useState<APIToken | null>(null);
+    const { t } = useTranslation();
 
     // Stable per-instance ids — keep label/for and a11y warnings clean even when
     // the row re-mounts due to subscription-driven refetches.
@@ -310,12 +314,12 @@ function SettingsAPITokens() {
                 setEditingTokenId(null);
                 editForm.reset(EDIT_TOKEN_DEFAULTS);
             } catch (error) {
-                toast.error('Failed to update token', {
+                toast.error(t('settings.tokens.updateFailed'), {
                     description: error instanceof Error ? error.message : undefined,
                 });
             }
         },
-        [editForm, updateAPIToken],
+        [editForm, t, updateAPIToken],
     );
 
     const handleCreateNew = useCallback(() => {
@@ -364,11 +368,11 @@ function SettingsAPITokens() {
             setCreatingToken(false);
             createForm.reset(CREATE_TOKEN_DEFAULTS);
         } catch (error) {
-            toast.error('Failed to create token', {
+            toast.error(t('settings.tokens.createFailed'), {
                 description: error instanceof Error ? error.message : undefined,
             });
         }
-    }, [createAPIToken, createForm]);
+    }, [createAPIToken, createForm, t]);
 
     const handleDeleteDialogOpen = useCallback((token: APIToken) => {
         setDeletingToken(token);
@@ -389,25 +393,28 @@ function SettingsAPITokens() {
 
                 setDeletingToken(null);
             } catch (error) {
-                toast.error('Failed to delete token', {
+                toast.error(t('settings.tokens.deleteFailed'), {
                     description: error instanceof Error ? error.message : undefined,
                 });
             }
         },
-        [deleteAPIToken],
+        [deleteAPIToken, t],
     );
 
-    const handleCopyTokenId = useCallback(async (tokenId: string) => {
-        const success = await copyToClipboard(tokenId);
+    const handleCopyTokenId = useCallback(
+        async (tokenId: string) => {
+            const success = await copyToClipboard(tokenId);
 
-        if (success) {
-            toast.success('Token ID copied to clipboard');
+            if (success) {
+                toast.success(t('settings.tokens.tokenIdCopied'));
 
-            return;
-        }
+                return;
+            }
 
-        toast.error('Failed to copy token ID to clipboard');
-    }, []);
+            toast.error(t('settings.tokens.copyTokenIdFailed'));
+        },
+        [t],
+    );
 
     const columns: ColumnDef<APIToken>[] = useMemo(
         () => [
@@ -430,7 +437,7 @@ function SettingsAPITokens() {
                                         autoFocus
                                         className="h-8"
                                         id={createNameFieldId}
-                                        placeholder="Token name (optional)"
+                                        placeholder={t('settings.tokens.namePlaceholder')}
                                     />
                                 )}
                             />
@@ -449,7 +456,7 @@ function SettingsAPITokens() {
                                         autoFocus
                                         className="h-8"
                                         id={editNameFieldId}
-                                        placeholder="Token name (optional)"
+                                        placeholder={t('settings.tokens.namePlaceholder')}
                                     />
                                 )}
                             />
@@ -461,7 +468,11 @@ function SettingsAPITokens() {
                             className="truncate font-medium"
                             title={token.name || undefined}
                         >
-                            {token.name || <span className="text-muted-foreground font-normal italic">(unnamed)</span>}
+                            {token.name || (
+                                <span className="text-muted-foreground font-normal italic">
+                                    {t('settings.tokens.unnamed')}
+                                </span>
+                            )}
                         </div>
                     );
                 },
@@ -469,7 +480,7 @@ function SettingsAPITokens() {
                 header: ({ column }) => (
                     <DataTableColumnHeader
                         column={column}
-                        title="Name"
+                        title={t('settings.tokens.name')}
                     />
                 ),
                 meta: { searchable: true },
@@ -482,7 +493,7 @@ function SettingsAPITokens() {
                     const isCreating = token.id === 'create-new';
 
                     if (isCreating) {
-                        return <div className="text-muted-foreground text-sm">N/A</div>;
+                        return <div className="text-muted-foreground text-sm">{t('settings.tokens.notAvailable')}</div>;
                     }
 
                     const tokenId = row.getValue('tokenId') as string;
@@ -491,7 +502,7 @@ function SettingsAPITokens() {
                         <div className="flex items-center gap-2">
                             <code className="text-sm">{tokenId}</code>
                             <Button
-                                aria-label="Copy token ID"
+                                aria-label={t('settings.tokens.copyTokenId')}
                                 className="size-6 p-0"
                                 onClick={() => handleCopyTokenId(tokenId)}
                                 variant="ghost"
@@ -505,10 +516,10 @@ function SettingsAPITokens() {
                 header: ({ column }) => (
                     <DataTableColumnHeader
                         column={column}
-                        title="Token ID"
+                        title={t('settings.tokens.tokenId')}
                     />
                 ),
-                meta: { columnMenuLabel: 'Token ID', searchable: true },
+                meta: { columnMenuLabel: t('settings.tokens.tokenId'), searchable: true },
                 size: 200,
             },
             {
@@ -518,7 +529,7 @@ function SettingsAPITokens() {
                     const isCreating = token.id === 'create-new';
 
                     if (isCreating) {
-                        return <Badge variant="default">active</Badge>;
+                        return <Badge variant="default">{t('settings.tokens.statusActive')}</Badge>;
                     }
 
                     const isEditing = editingTokenId === token.tokenId;
@@ -540,15 +551,19 @@ function SettingsAPITokens() {
                                         value={field.value}
                                     >
                                         <SelectTrigger
-                                            aria-label="Token status"
+                                            aria-label={t('settings.tokens.tokenStatus')}
                                             className="h-8 w-32"
                                         >
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectGroup>
-                                                <SelectItem value={TokenStatusEnum.Active}>active</SelectItem>
-                                                <SelectItem value={TokenStatusEnum.Revoked}>revoked</SelectItem>
+                                                <SelectItem value={TokenStatusEnum.Active}>
+                                                    {t('settings.tokens.statusActive')}
+                                                </SelectItem>
+                                                <SelectItem value={TokenStatusEnum.Revoked}>
+                                                    {t('settings.tokens.statusRevoked')}
+                                                </SelectItem>
                                             </SelectGroup>
                                         </SelectContent>
                                     </Select>
@@ -562,7 +577,7 @@ function SettingsAPITokens() {
                 header: ({ column }) => (
                     <DataTableColumnHeader
                         column={column}
-                        title="Status"
+                        title={t('settings.tokens.status')}
                     />
                 ),
                 meta: { searchable: true },
@@ -594,9 +609,9 @@ function SettingsAPITokens() {
                                             >
                                                 <CalendarIcon className="mr-2 size-4" />
                                                 {field.value ? (
-                                                    format(field.value, 'd MMM yyyy', { locale: enUS })
+                                                    format(field.value, t('settings.tokens.dateFormat'))
                                                 ) : (
-                                                    <span>Pick date</span>
+                                                    <span>{t('settings.tokens.selectDate')}</span>
                                                 )}
                                             </Button>
                                         </PopoverTrigger>
@@ -626,7 +641,7 @@ function SettingsAPITokens() {
                 header: ({ column }) => (
                     <DataTableColumnHeader
                         column={column}
-                        title="Expires"
+                        title={t('settings.tokens.expireDate')}
                     />
                 ),
                 size: 150,
@@ -644,7 +659,7 @@ function SettingsAPITokens() {
                     const isCreating = token.id === 'create-new';
 
                     if (isCreating) {
-                        return <div className="text-muted-foreground text-sm">N/A</div>;
+                        return <div className="text-muted-foreground text-sm">{t('settings.tokens.notAvailable')}</div>;
                     }
 
                     const dateString = row.getValue('createdAt') as string;
@@ -654,10 +669,10 @@ function SettingsAPITokens() {
                 header: ({ column }) => (
                     <DataTableColumnHeader
                         column={column}
-                        title="Created"
+                        title={t('settings.tokens.createdAt')}
                     />
                 ),
-                meta: { columnMenuLabel: 'Created' },
+                meta: { columnMenuLabel: t('settings.tokens.createdAt') },
                 size: 120,
                 sortingFn: (rowA, rowB) => {
                     const dateA = new Date(rowA.getValue('createdAt') as string);
@@ -699,7 +714,7 @@ function SettingsAPITokens() {
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button
-                                        aria-label="Open menu"
+                                        aria-label={t('settings.tokens.openMenu')}
                                         className="shrink-0"
                                         size="icon-sm"
                                         variant="ghost"
@@ -713,11 +728,11 @@ function SettingsAPITokens() {
                                 >
                                     <DropdownMenuItem onClick={() => handleEdit(token)}>
                                         <Pencil />
-                                        Edit
+                                        {t('settings.tokens.edit')}
                                     </DropdownMenuItem>
                                     <DropdownMenuItem onClick={() => handleCopyTokenId(token.tokenId)}>
                                         <Copy />
-                                        Copy Token ID
+                                        {t('settings.tokens.copyTokenId')}
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
@@ -727,12 +742,12 @@ function SettingsAPITokens() {
                                         {isDeleteLoading && deletingToken?.tokenId === token.tokenId ? (
                                             <>
                                                 <Spinner variant="circle" />
-                                                Deleting...
+                                                {t('settings.tokens.deleting')}
                                             </>
                                         ) : (
                                             <>
                                                 <Trash />
-                                                Delete
+                                                {t('settings.tokens.delete')}
                                             </>
                                         )}
                                     </DropdownMenuItem>
@@ -765,6 +780,7 @@ function SettingsAPITokens() {
             isCreateLoading,
             isDeleteLoading,
             isUpdateLoading,
+            t,
         ],
     );
 
@@ -778,11 +794,11 @@ function SettingsAPITokens() {
                 <>
                     <ContextMenuItem onClick={() => handleEdit(token)}>
                         <Pencil />
-                        Edit
+                        {t('settings.tokens.edit')}
                     </ContextMenuItem>
                     <ContextMenuItem onClick={() => handleCopyTokenId(token.tokenId)}>
                         <Copy />
-                        Copy Token ID
+                        {t('settings.tokens.copyTokenId')}
                     </ContextMenuItem>
                     <ContextMenuSeparator />
                     <ContextMenuItem
@@ -790,30 +806,32 @@ function SettingsAPITokens() {
                         onClick={() => handleDeleteDialogOpen(token)}
                     >
                         <Trash />
-                        {isDeleteLoading && deletingToken?.tokenId === token.tokenId ? 'Deleting...' : 'Delete'}
+                        {isDeleteLoading && deletingToken?.tokenId === token.tokenId
+                            ? t('settings.tokens.deleting')
+                            : t('settings.tokens.delete')}
                     </ContextMenuItem>
                 </>
             );
         },
-        [deletingToken, handleCopyTokenId, handleDeleteDialogOpen, handleEdit, isDeleteLoading],
+        [deletingToken, handleCopyTokenId, handleDeleteDialogOpen, handleEdit, isDeleteLoading, t],
     );
 
     const pageHeader = (
         <AppHeader>
             <AppHeaderContent>
-                <AppHeaderTitle icon={<Key className="size-4 shrink-0" />}>API Tokens</AppHeaderTitle>
+                <AppHeaderTitle icon={<Key className="size-4 shrink-0" />}>{t('settings.tokens.title')}</AppHeaderTitle>
             </AppHeaderContent>
             <AppHeaderActions>
                 <AppHeaderAction
                     icon={<Plus />}
-                    label="Create Token"
+                    label={t('settings.tokens.createToken')}
                     onClick={handleCreateNew}
                     variant="secondary"
                 />
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button
-                            aria-label="Developer tools"
+                            aria-label={t('settings.tokens.devTools')}
                             className="size-8 p-0"
                             size="sm"
                             variant="ghost"
@@ -856,8 +874,8 @@ function SettingsAPITokens() {
             return (
                 <div className="flex flex-1 flex-col gap-4 p-4">
                     <LoadingState
-                        description="Please wait while we fetch your API tokens"
-                        title="Loading tokens..."
+                        description={t('settings.tokens.loadingDescription')}
+                        title={t('settings.tokens.loading')}
                     />
                 </div>
             );
@@ -870,7 +888,7 @@ function SettingsAPITokens() {
                     <ErrorState
                         message={error.message}
                         onRetry={refetch}
-                        title="Error loading tokens"
+                        title={t('settings.tokens.loadFailed')}
                     />
                 </div>
             );
@@ -886,10 +904,8 @@ function SettingsAPITokens() {
                             <EmptyMedia variant="icon">
                                 <Key />
                             </EmptyMedia>
-                            <EmptyTitle>No API tokens configured</EmptyTitle>
-                            <EmptyDescription>
-                                Create your first API token to access CrawlAGI programmatically
-                            </EmptyDescription>
+                            <EmptyTitle>{t('settings.tokens.emptyTitle')}</EmptyTitle>
+                            <EmptyDescription>{t('settings.tokens.emptyDescription')}</EmptyDescription>
                         </EmptyHeader>
                         <EmptyContent>
                             <Button
@@ -897,7 +913,7 @@ function SettingsAPITokens() {
                                 variant="secondary"
                             >
                                 <Plus />
-                                Create Token
+                                {t('settings.tokens.createToken')}
                             </Button>
                         </EmptyContent>
                     </Empty>
@@ -910,10 +926,10 @@ function SettingsAPITokens() {
                 <DataTable<APIToken>
                     columns={columns}
                     data={creatingToken ? [createNewTokenPlaceholder, ...tokens] : tokens}
-                    empty={{ entityName: 'API tokens' }}
-                    filterPlaceholder="Filter tokens..."
+                    empty={{ entityName: t('settings.tokens.entity') }}
+                    filterPlaceholder={t('settings.tokens.filterPlaceholder')}
                     filterValue={filter}
-                    label="API Tokens"
+                    label={t('settings.tokens.title')}
                     onFilterChange={setFilter}
                     onPageChange={handlePageChange}
                     pageIndex={currentPage}
@@ -933,10 +949,8 @@ function SettingsAPITokens() {
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>API Token Created</DialogTitle>
-                        <DialogDescription>
-                            Copy this token now. You won't be able to see it again for security reasons.
-                        </DialogDescription>
+                        <DialogTitle>{t('settings.tokens.createdTitle')}</DialogTitle>
+                        <DialogDescription>{t('settings.tokens.createdDescription')}</DialogDescription>
                     </DialogHeader>
                     <div className="bg-muted rounded p-4">
                         <code className="text-sm break-all">{tokenSecret}</code>
@@ -949,16 +963,16 @@ function SettingsAPITokens() {
                                     const success = await copyToClipboard(tokenSecret);
 
                                     if (success) {
-                                        toast.success('Token copied to clipboard');
+                                        toast.success(t('settings.tokens.tokenCopied'));
                                     } else {
-                                        toast.error('Failed to copy token to clipboard');
+                                        toast.error(t('settings.tokens.copyTokenFailed'));
                                     }
                                 }
                             }}
                             variant="secondary"
                         >
                             <Copy />
-                            Copy Token
+                            {t('settings.tokens.copyToken')}
                         </Button>
                         <Button
                             className="flex-1"
@@ -968,20 +982,20 @@ function SettingsAPITokens() {
                             }}
                             variant="outline"
                         >
-                            Close
+                            {t('settings.tokens.close')}
                         </Button>
                     </div>
                 </DialogContent>
             </Dialog>
 
             <ConfirmationDialog
-                cancelText="Cancel"
-                confirmText="Delete"
+                cancelText={t('settings.tokens.cancel')}
+                confirmText={t('settings.tokens.delete')}
                 handleConfirm={() => handleDelete(deletingToken?.tokenId)}
                 handleOpenChange={setIsDeleteDialogOpen}
                 isOpen={isDeleteDialogOpen}
                 itemName={deletingToken?.name || deletingToken?.tokenId}
-                itemType="token"
+                itemType={t('settings.tokens.itemType')}
             />
         </>
     );

@@ -17,5 +17,8 @@
     "lib.oauth.closing": "인증이 완료되어 창을 닫는 중…",
     "lib.oauth.directOpen": "인증 창이 직접 열렸습니다. 로그인 페이지로 이동하는 중…",
     "lib.oauth.openerError": "상위 창과 통신하지 못했습니다. 몇 초 후 창을 닫습니다…",
-    "lib.report.noTasks": "이 세션에는 사용할 수 있는 작업이 없습니다."
+    "lib.report.noTasks": "이 캠페인에는 아직 사용할 수 있는 수집 결과가 없습니다.",
+    "lib.uploadValidation.fileTooLarge": "파일 “{{name}}”이(가) {{size}}MB를 초과합니다",
+    "lib.uploadValidation.tooManyFiles": "파일이 너무 많습니다. 업로드당 최대 {{max}}개",
+    "lib.uploadValidation.totalTooLarge": "전체 업로드 크기가 {{max}}MB 제한을 초과합니다"
 }

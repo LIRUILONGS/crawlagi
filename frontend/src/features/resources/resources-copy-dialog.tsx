@@ -1,5 +1,6 @@
 import { Copy } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 
 import type { FileNode } from '@/components/shared/file-manager';
 import type { OverwriteConflict } from '@/components/shared/overwrite';
@@ -104,6 +105,7 @@ export function ResourcesCopyDialog({ files, onClose }: ResourcesCopyDialogProps
 }
 
 function ResourcesCopyDialogForm({ files, onClose }: ResourcesCopyDialogFormProps) {
+    const { t } = useTranslation();
     const { copy, isCopying } = useResourcesCopy();
     const { resources } = useResources();
     const isMulti = files.length > 1;
@@ -152,8 +154,14 @@ function ResourcesCopyDialogForm({ files, onClose }: ResourcesCopyDialogFormProp
     // Convention: stay enabled until the first submit, then reflect validity (so an invalid submit surfaces
     // errors instead of a silently-dead button). Mirrors FormSubmitButton's requireValid gate.
     const isSubmitDisabled = form.formState.isSubmitted && !form.formState.isValid;
-    const titleText = isMulti ? `Copy ${files.length} items` : files[0].isDir ? 'Copy directory' : 'Copy resource';
-    const overwriteCtaLabel = isMulti ? `Copy ${files.length} with overwrite` : 'Copy with overwrite';
+    const titleText = isMulti
+        ? t('resources.copyDialog.titleMulti', { count: files.length })
+        : files[0].isDir
+          ? t('resources.copyDialog.titleDir')
+          : t('resources.copyDialog.titleFile');
+    const overwriteCtaLabel = isMulti
+        ? t('resources.copyDialog.overwriteMulti', { count: files.length })
+        : t('resources.copyDialog.overwriteSingle');
 
     return (
         <>
@@ -165,11 +173,13 @@ function ResourcesCopyDialogForm({ files, onClose }: ResourcesCopyDialogFormProp
                     </DialogTitle>
                     <DialogDescription>
                         {isMulti ? (
-                            <>Duplicate every selected item into the destination directory.</>
+                            <>{t('resources.copyDialog.descriptionMulti')}</>
                         ) : (
-                            <>
-                                Duplicate <code>{files[0].path}</code> to a new path.
-                            </>
+                            <Trans
+                                components={{ code: <code /> }}
+                                i18nKey="resources.copyDialog.descriptionSingle"
+                                values={{ path: files[0].path }}
+                            />
                         )}
                     </DialogDescription>
                 </DialogHeader>
@@ -185,7 +195,11 @@ function ResourcesCopyDialogForm({ files, onClose }: ResourcesCopyDialogFormProp
                             name="destination"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>{isMulti ? 'Destination directory' : 'Destination path'}</FormLabel>
+                                    <FormLabel>
+                                        {isMulti
+                                            ? t('resources.copyDialog.destinationMulti')
+                                            : t('resources.copyDialog.destinationSingle')}
+                                    </FormLabel>
                                     <FormControl>
                                         <Input
                                             {...field}
@@ -193,19 +207,14 @@ function ResourcesCopyDialogForm({ files, onClose }: ResourcesCopyDialogFormProp
                                             autoFocus
                                             disabled={isCopying}
                                             placeholder={
-                                                isMulti ? 'Leave empty to copy into the library root' : undefined
+                                                isMulti ? t('resources.copyDialog.placeholderMulti') : undefined
                                             }
                                         />
                                     </FormControl>
                                     <FormDescription>
-                                        {isMulti ? (
-                                            <>
-                                                Relative directory inside your library. Leave empty for the root. Each
-                                                item keeps its current filename.
-                                            </>
-                                        ) : (
-                                            <>Relative path inside your library.</>
-                                        )}
+                                        {isMulti
+                                            ? t('resources.dialog.descriptionDirMulti')
+                                            : t('resources.copyDialog.descriptionDirSingle')}
                                     </FormDescription>
                                     <FormMessage />
                                 </FormItem>
@@ -219,7 +228,7 @@ function ResourcesCopyDialogForm({ files, onClose }: ResourcesCopyDialogFormProp
                                 type="button"
                                 variant="outline"
                             >
-                                Cancel
+                                {t('resources.common.cancel')}
                             </Button>
                             <OverwriteButtons
                                 isDisabled={isSubmitDisabled}
@@ -229,7 +238,7 @@ function ResourcesCopyDialogForm({ files, onClose }: ResourcesCopyDialogFormProp
                                 }}
                                 overwriteLabel={overwriteCtaLabel}
                                 primaryIcon={Copy}
-                                primaryLabel="Copy"
+                                primaryLabel={t('resources.copyDialog.primary')}
                                 primaryType="submit"
                             />
                         </div>

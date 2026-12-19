@@ -6,6 +6,7 @@ import {
     KnowledgeDocumentDocument,
     SettingsProvidersDocument,
 } from '@/graphql/types';
+import i18n from '@/lib/i18n';
 
 import { apolloTitle } from './apollo-title';
 import { formatPromptId } from './format-prompt-id';
@@ -34,66 +35,72 @@ export type TitleResolver = ((params: RouteParams) => string) | ComponentType<{ 
  * from this registry onto the matching <Route>.
  */
 export const routeTitles = {
-    account: { title: 'Account' },
-    apiTokens: { title: 'API Tokens' },
-    dashboard: { title: 'Dashboard' },
+    account: { title: i18n.t('misc.nav.account') },
+    apiTokens: { title: i18n.t('misc.nav.apiTokens') },
+    dashboard: { title: i18n.t('misc.title.dashboard') },
     flow: {
         title: apolloTitle({
             document: FlowDocument,
             select: (data, { flowId }) =>
-                data?.flow?.title && flowId ? `Campaign #${flowId} — ${data.flow.title}` : 'Campaign',
+                data?.flow?.title && flowId
+                    ? i18n.t('misc.title.sessionWithId', { id: flowId, title: data.flow.title })
+                    : i18n.t('misc.title.session'),
             variables: ({ flowId }) => (flowId ? { id: flowId } : null),
         }),
     },
-    flowReport: { title: 'Campaign report' },
-    flows: { title: 'Campaigns' },
+    flowReport: { title: i18n.t('misc.title.sessionReport') },
+    flows: { title: i18n.t('misc.title.flows') },
     knowledge: {
         title: apolloTitle({
             document: KnowledgeDocumentDocument,
             select: (data, { knowledgeId }) =>
-                knowledgeId === 'new' ? 'New knowledge' : data?.knowledgeDocument?.question || 'Knowledge',
+                knowledgeId === 'new'
+                    ? i18n.t('misc.title.newKnowledge')
+                    : data?.knowledgeDocument?.question || i18n.t('misc.title.knowledge'),
             variables: ({ knowledgeId }) => (!knowledgeId || knowledgeId === 'new' ? null : { id: knowledgeId }),
         }),
     },
-    knowledges: { title: 'Knowledges' },
-    login: { title: 'Login' },
-    newFlow: { title: 'New campaign' },
+    knowledges: { title: i18n.t('misc.title.knowledges') },
+    login: { title: i18n.t('misc.title.login') },
+    newFlow: { title: i18n.t('misc.title.newSession') },
     oauth: { title: 'OAuth' },
     prompt: {
-        title: (params: RouteParams) => (params.promptId ? formatPromptId(params.promptId) : 'Prompt'),
+        title: (params: RouteParams) => (params.promptId ? formatPromptId(params.promptId) : i18n.t('misc.title.prompt')),
     },
-    prompts: { title: 'Prompts' },
+    prompts: { title: i18n.t('misc.nav.prompts') },
 
     provider: {
         title: apolloTitle({
             document: SettingsProvidersDocument,
             select: (data, { providerId }) => {
                 if (providerId === 'new') {
-                    return 'New provider';
+                    return i18n.t('misc.title.newProvider');
                 }
 
                 const provider = data?.settingsProviders.userDefined?.find(
                     (candidate) => String(candidate.id) === providerId,
                 );
 
-                return provider?.name || 'Provider';
+                return provider?.name || i18n.t('misc.title.provider');
             },
             variables: ({ providerId }) => (providerId === 'new' ? null : {}),
         }),
     },
 
-    providers: { title: 'Providers' },
+    providers: { title: i18n.t('misc.nav.providers') },
 
-    resources: { title: 'Resources' },
+    resources: { title: i18n.t('misc.title.resources') },
 
     template: {
         title: apolloTitle({
             document: FlowTemplateDocument,
             select: (data, { templateId }) =>
-                templateId === 'new' ? 'New template' : data?.flowTemplate?.title || 'Template',
+                templateId === 'new'
+                    ? i18n.t('misc.title.newTemplate')
+                    : data?.flowTemplate?.title || i18n.t('misc.title.template'),
             variables: ({ templateId }) => (!templateId || templateId === 'new' ? null : { templateId }),
         }),
     },
 
-    templates: { title: 'Templates' },
+    templates: { title: i18n.t('misc.title.templates') },
 } as const satisfies Record<string, RouteTitleHandle>;

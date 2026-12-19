@@ -2,6 +2,7 @@ import { Terminal as XTerminal } from '@xterm/xterm';
 import { toast } from 'sonner';
 
 import { ResultFormat } from '@/graphql/types';
+import i18n from '@/lib/i18n';
 
 import { Log } from './log';
 
@@ -132,7 +133,8 @@ export const formatMessageForClipboard = async (messageData: CopyableMessage): P
     let content = '';
 
     if (thinking && thinking.trim()) {
-        content += `<details>\n<summary>Thinking</summary>\n\n${thinking.trim()}\n\n</details>\n\n`;
+        const thinkingTitle = i18n.t('lib.clipboard.thinkingSummary');
+        content += `<details>\n<summary>${thinkingTitle}</summary>\n\n${thinking.trim()}\n\n</details>\n\n`;
     }
 
     if (message && message.trim()) {
@@ -154,7 +156,8 @@ export const formatMessageForClipboard = async (messageData: CopyableMessage): P
             }
         }
 
-        content += `<details>\n<summary>Result</summary>\n\n${resultContent}\n\n</details>`;
+        const resultTitle = i18n.t('lib.clipboard.resultSummary');
+        content += `<details>\n<summary>${resultTitle}</summary>\n\n${resultContent}\n\n</details>`;
     }
 
     return content;
@@ -164,9 +167,9 @@ export const copyMessageToClipboard = async (messageData: CopyableMessage): Prom
     try {
         const content = await formatMessageForClipboard(messageData);
         await navigator.clipboard.writeText(content);
-        toast.success('Copied to clipboard');
+        toast.success(i18n.t('lib.clipboard.copied'));
     } catch {
-        toast.error('Failed to copy to clipboard');
+        toast.error(i18n.t('lib.clipboard.copyFailed'));
     }
 };
 

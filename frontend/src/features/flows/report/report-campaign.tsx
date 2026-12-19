@@ -1,5 +1,6 @@
 import { FileText } from 'lucide-react';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type {
     FlowFragmentFragment,
@@ -17,7 +18,7 @@ import ReportCoverage from './report-coverage';
 import ReportEvidence, { collectEvidencePayloads } from './report-evidence';
 import ReportKeywords from './report-keywords';
 import ReportRaw from './report-raw';
-import { STATUS_LABEL, STATUS_VARIANT } from './report-status';
+import { STATUS_LABEL_KEY, STATUS_VARIANT } from './report-status';
 import ReportSummary from './report-summary';
 
 interface CampaignReportProps {
@@ -35,6 +36,7 @@ const formatWhen = (value: string): string => {
 };
 
 function CampaignReport({ flow, reportContent, screenshots, tasks, toolCalls }: CampaignReportProps) {
+    const { t } = useTranslation();
     const stats = useMemo(() => {
         try {
             return crawlStats(toolCalls);
@@ -67,16 +69,16 @@ function CampaignReport({ flow, reportContent, screenshots, tasks, toolCalls }: 
         <div className="flex flex-col gap-8">
             <header className="flex flex-col gap-3 border-b pb-6">
                 <div className="flex flex-col gap-1">
-                    <h1 className="text-2xl font-semibold tracking-tight">Campaign report</h1>
+                    <h1 className="text-2xl font-semibold tracking-tight">{t('flows.report.title')}</h1>
                     <p className="text-muted-foreground text-sm">{flow.title}</p>
                 </div>
                 <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
                     <Badge variant={STATUS_VARIANT[flow.status] ?? 'outline'}>
-                        {STATUS_LABEL[flow.status] ?? flow.status}
+                        {t(STATUS_LABEL_KEY[flow.status] ?? flow.status)}
                     </Badge>
-                    <span>Created {formatWhen(flow.createdAt)}</span>
+                    <span>{t('flows.report.created', { date: formatWhen(flow.createdAt) })}</span>
                     <span aria-hidden>·</span>
-                    <span>Updated {formatWhen(flow.updatedAt)}</span>
+                    <span>{t('flows.report.updated', { date: formatWhen(flow.updatedAt) })}</span>
                 </div>
             </header>
 
@@ -86,10 +88,8 @@ function CampaignReport({ flow, reportContent, screenshots, tasks, toolCalls }: 
                         <EmptyMedia variant="icon">
                             <FileText />
                         </EmptyMedia>
-                        <EmptyTitle>Nothing to report yet</EmptyTitle>
-                        <EmptyDescription>
-                            This campaign has not collected any data. Run the crawler to populate the report.
-                        </EmptyDescription>
+                        <EmptyTitle>{t('flows.report.emptyTitle')}</EmptyTitle>
+                        <EmptyDescription>{t('flows.report.emptyDescription')}</EmptyDescription>
                     </EmptyHeader>
                 </Empty>
             ) : (

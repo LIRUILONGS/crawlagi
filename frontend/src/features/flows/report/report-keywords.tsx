@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { ToolCallLogFragmentFragment } from '@/graphql/types';
 
@@ -13,6 +14,7 @@ interface ReportKeywordsProps {
 const clampWeight = (weight: number): number => Math.max(0, Math.min(1, weight));
 
 function ReportKeywords({ toolCalls }: ReportKeywordsProps) {
+    const { t } = useTranslation();
     const rows = useMemo<Array<KeywordRow>>(() => {
         try {
             return aggregateKeywords(toolCalls);
@@ -27,20 +29,20 @@ function ReportKeywords({ toolCalls }: ReportKeywordsProps) {
                 className="mb-3 text-lg font-semibold tracking-tight"
                 id="report-keywords-heading"
             >
-                Keywords (computed)
+                {t('flows.report.sections.keywords')}
             </h2>
             {rows.length === 0 ? (
-                <p className="text-muted-foreground text-sm">No keywords collected yet.</p>
+                <p className="text-muted-foreground text-sm">{t('flows.report.keywordsEmpty')}</p>
             ) : (
-                <Table aria-label="Ranked keywords">
+                <Table aria-label={t('flows.report.rankedKeywordsAria')}>
                     <TableHeader>
                         <TableRow>
                             <TableHead className="w-12 text-right">#</TableHead>
-                            <TableHead>Term</TableHead>
-                            <TableHead className="w-44">Weight</TableHead>
-                            <TableHead className="w-24 text-right">Sources</TableHead>
-                            <TableHead>Strongest placement</TableHead>
-                            <TableHead>Supporting URL</TableHead>
+                            <TableHead>{t('flows.keywords.term')}</TableHead>
+                            <TableHead className="w-44">{t('flows.keywords.weight')}</TableHead>
+                            <TableHead className="w-24 text-right">{t('flows.keywords.sources')}</TableHead>
+                            <TableHead>{t('flows.keywords.strongestPlacement')}</TableHead>
+                            <TableHead>{t('flows.keywords.supportingUrl')}</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -56,7 +58,7 @@ function ReportKeywords({ toolCalls }: ReportKeywordsProps) {
                                             className="ml-2 font-normal"
                                             variant="outline"
                                         >
-                                            Weak
+                                            {t('flows.report.weak')}
                                         </Badge>
                                     )}
                                 </TableCell>

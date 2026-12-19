@@ -1,10 +1,12 @@
 import type { EChartsCoreOption, EChartsType } from 'echarts/core';
+import type { TFunction } from 'i18next';
 
 import { BarChart, PieChart } from 'echarts/charts';
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
 import * as echarts from 'echarts/core';
 import { SVGRenderer } from 'echarts/renderers';
 import { useEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { ChartSeries, CrawlVolumeSeries } from './dataset-model';
 
@@ -26,14 +28,8 @@ interface DatasetChartProps {
     testId: string;
 }
 
-export function DatasetChart({
-    ariaLabel,
-    empty,
-    emptyNote = 'No data yet',
-    height = 240,
-    option,
-    testId,
-}: DatasetChartProps) {
+export function DatasetChart({ ariaLabel, empty, emptyNote, height = 240, option, testId }: DatasetChartProps) {
+    const { t } = useTranslation();
     const containerRef = useRef<HTMLDivElement>(null);
     const chartRef = useRef<EChartsType | null>(null);
 
@@ -74,7 +70,9 @@ export function DatasetChart({
             style={{ height }}
         >
             {empty ? (
-                <p className="text-muted-foreground flex h-full items-center justify-center text-sm">{emptyNote}</p>
+                <p className="text-muted-foreground flex h-full items-center justify-center text-sm">
+                    {emptyNote ?? t('flows.dataset.charts.noData')}
+                </p>
             ) : (
                 <div
                     className="size-full"
@@ -87,13 +85,29 @@ export function DatasetChart({
 
 const axisLabel = { color: AXIS_TEXT, fontSize: 12 };
 
-const crawlVolumeOption = (data: CrawlVolumeSeries): EChartsCoreOption => ({
+const crawlVolumeOption = (data: CrawlVolumeSeries, t: TFunction): EChartsCoreOption => ({
     color: [COLOR_FETCHED, COLOR_SKIPPED],
     grid: { bottom: 8, containLabel: true, left: 8, right: 16, top: 36 },
-    legend: { data: ['Fetched', 'Skipped'], textStyle: { color: AXIS_TEXT }, top: 0 },
+    legend: {
+        data: [t('flows.dataset.charts.fetched'), t('flows.dataset.charts.skipped')],
+        textStyle: { color: AXIS_TEXT },
+        top: 0,
+    },
     series: [
-        { barMaxWidth: 36, data: data.fetched, name: 'Fetched', stack: 'pages', type: 'bar' },
-        { barMaxWidth: 36, data: data.skipped, name: 'Skipped', stack: 'pages', type: 'bar' },
+        {
+            barMaxWidth: 36,
+            data: data.fetched,
+            name: t('flows.dataset.charts.fetched'),
+            stack: 'pages',
+            type: 'bar',
+        },
+        {
+            barMaxWidth: 36,
+            data: data.skipped,
+            name: t('flows.dataset.charts.skipped'),
+            stack: 'pages',
+            type: 'bar',
+        },
     ],
     tooltip: { trigger: 'axis' },
     xAxis: {
@@ -104,10 +118,17 @@ const crawlVolumeOption = (data: CrawlVolumeSeries): EChartsCoreOption => ({
     yAxis: { axisLabel, minInterval: 1, nameTextStyle: axisLabel, type: 'value' },
 });
 
-const skipReasonsOption = (data: ChartSeries): EChartsCoreOption => ({
+const skipReasonsOption = (data: ChartSeries, t: TFunction): EChartsCoreOption => ({
     color: [COLOR_SKIPPED],
     grid: { bottom: 8, containLabel: true, left: 8, right: 16, top: 24 },
-    series: [{ barMaxWidth: 48, data: data.values, name: 'Skipped pages', type: 'bar' }],
+    series: [
+        {
+            barMaxWidth: 48,
+            data: data.values,
+            name: t('flows.dataset.charts.skippedPages'),
+            type: 'bar',
+        },
+    ],
     tooltip: { trigger: 'axis' },
     xAxis: {
         axisLabel: { ...axisLabel, interval: 0, rotate: data.names.length > 6 ? 30 : 0 },
@@ -117,10 +138,17 @@ const skipReasonsOption = (data: ChartSeries): EChartsCoreOption => ({
     yAxis: { axisLabel, minInterval: 1, nameTextStyle: axisLabel, type: 'value' },
 });
 
-const keywordWeightsOption = (data: ChartSeries): EChartsCoreOption => ({
+const keywordWeightsOption = (data: ChartSeries, t: TFunction): EChartsCoreOption => ({
     color: [COLOR_FETCHED],
     grid: { bottom: 8, containLabel: true, left: 8, right: 24, top: 8 },
-    series: [{ barMaxWidth: 20, data: data.values, name: 'Weight', type: 'bar' }],
+    series: [
+        {
+            barMaxWidth: 20,
+            data: data.values,
+            name: t('flows.dataset.charts.weight'),
+            type: 'bar',
+        },
+    ],
     tooltip: { axisPointer: { type: 'shadow' }, trigger: 'axis' },
     xAxis: { axisLabel, type: 'value' },
     yAxis: {
@@ -131,13 +159,13 @@ const keywordWeightsOption = (data: ChartSeries): EChartsCoreOption => ({
     },
 });
 
-const itemGroupsOption = (data: ChartSeries): EChartsCoreOption => ({
+const itemGroupsOption = (data: ChartSeries, t: TFunction): EChartsCoreOption => ({
     color: CHART_COLORS,
     legend: { bottom: 0, textStyle: { color: AXIS_TEXT }, type: 'scroll' },
     series: [
         {
             data: data.names.map((name, index) => ({ name, value: data.values[index] ?? 0 })),
-            name: 'Items',
+            name: t('flows.dataset.charts.items'),
             radius: ['38%', '68%'],
             type: 'pie',
         },
@@ -146,12 +174,13 @@ const itemGroupsOption = (data: ChartSeries): EChartsCoreOption => ({
 });
 
 export function CrawlVolumeChart({ data }: { data: CrawlVolumeSeries }) {
-    const option = useMemo(() => crawlVolumeOption(data), [data]);
+    const { t } = useTranslation();
+    const option = useMemo(() => crawlVolumeOption(data, t), [data, t]);
     const empty = data.categories.length === 0 || (!hasChartSeries(data.fetched) && !hasChartSeries(data.skipped));
 
     return (
         <DatasetChart
-            ariaLabel="Pages fetched and skipped per crawl"
+            ariaLabel={t('flows.dataset.charts.crawlVolumeAria')}
             empty={empty}
             option={option}
             testId="dataset-chart-crawl-volume"
@@ -160,12 +189,13 @@ export function CrawlVolumeChart({ data }: { data: CrawlVolumeSeries }) {
 }
 
 export function ItemGroupChart({ data }: { data: ChartSeries }) {
-    const option = useMemo(() => itemGroupsOption(data), [data]);
+    const { t } = useTranslation();
+    const option = useMemo(() => itemGroupsOption(data, t), [data, t]);
     const empty = data.names.length === 0 || !hasChartSeries(data.values);
 
     return (
         <DatasetChart
-            ariaLabel="Dataset items by group"
+            ariaLabel={t('flows.dataset.charts.itemGroupsAria')}
             empty={empty}
             option={option}
             testId="dataset-chart-item-groups"
@@ -174,12 +204,13 @@ export function ItemGroupChart({ data }: { data: ChartSeries }) {
 }
 
 export function KeywordWeightChart({ data }: { data: ChartSeries }) {
-    const option = useMemo(() => keywordWeightsOption(data), [data]);
+    const { t } = useTranslation();
+    const option = useMemo(() => keywordWeightsOption(data, t), [data, t]);
     const empty = data.names.length === 0 || !hasChartSeries(data.values);
 
     return (
         <DatasetChart
-            ariaLabel="Top keyword weights"
+            ariaLabel={t('flows.dataset.charts.keywordWeightsAria')}
             empty={empty}
             option={option}
             testId="dataset-chart-keyword-weights"
@@ -188,12 +219,13 @@ export function KeywordWeightChart({ data }: { data: ChartSeries }) {
 }
 
 export function SkipReasonChart({ data }: { data: ChartSeries }) {
-    const option = useMemo(() => skipReasonsOption(data), [data]);
+    const { t } = useTranslation();
+    const option = useMemo(() => skipReasonsOption(data, t), [data, t]);
     const empty = data.names.length === 0 || !hasChartSeries(data.values);
 
     return (
         <DatasetChart
-            ariaLabel="Skipped pages by reason"
+            ariaLabel={t('flows.dataset.charts.skipReasonsAria')}
             empty={empty}
             option={option}
             testId="dataset-chart-skip-reasons"

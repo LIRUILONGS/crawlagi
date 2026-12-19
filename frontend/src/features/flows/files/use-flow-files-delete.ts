@@ -3,9 +3,9 @@ import { toast } from 'sonner';
 
 import type { FileNode } from '@/components/shared/file-manager';
 
-import { pluralizeItems } from '@/components/shared/file-manager';
 import { buildPathsQuery } from '@/features/resources/resources-utils';
 import { api, getApiErrorMessage } from '@/lib/axios';
+import i18n from '@/lib/i18n';
 
 import { FLOW_FILES_API_PATH } from './flow-files-constants';
 import { type FlowFilesResponse } from './flow-files-utils';
@@ -80,16 +80,20 @@ export function useFlowFilesDelete({ flowId, onAfterDelete }: UseFlowFilesDelete
 
                 if (filesToDelete.length === 1) {
                     const [single] = filesToDelete;
-                    toast.success(single?.isDir ? 'Directory deleted' : 'File deleted');
+                    toast.success(
+                        single?.isDir
+                            ? i18n.t('flows.files.delete.successDir')
+                            : i18n.t('flows.files.delete.successFile'),
+                    );
                 } else {
-                    toast.success(`${filesToDelete.length} ${pluralizeItems(filesToDelete.length)} deleted`);
+                    toast.success(i18n.t('flows.files.delete.successMany', { count: filesToDelete.length }));
                 }
 
                 onAfterDelete?.();
             } catch (error) {
-                const description = getApiErrorMessage(error, 'Failed to delete file');
+                const description = getApiErrorMessage(error, i18n.t('flows.files.delete.failedDescription'));
 
-                toast.error('Delete failed', { description });
+                toast.error(i18n.t('flows.files.delete.failedTitle'), { description });
             }
         },
         [flowId, onAfterDelete],

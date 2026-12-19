@@ -1,5 +1,7 @@
 import type { UserResourceFragmentFragment } from '@/graphql/types';
 
+import i18n from '@/lib/i18n';
+
 /**
  * Canonicalisation utilities for `UserResource` entries flowing through the
  * Apollo cache.
@@ -79,7 +81,7 @@ export const restResourceEntryToFragment = (rest: RestResourceEntry): UserResour
 export const resourceIdToWire = (id: number | string): number => {
     if (typeof id === 'number') {
         if (!Number.isSafeInteger(id) || id <= 0) {
-            throw new Error(`Invalid resource ID for REST wire: ${JSON.stringify(id)}`);
+            throw new Error(i18n.t('resources.rest.invalidId', { id: JSON.stringify(id) }));
         }
 
         return id;
@@ -88,7 +90,7 @@ export const resourceIdToWire = (id: number | string): number => {
     const parsed = Number(id);
 
     if (!Number.isSafeInteger(parsed) || parsed <= 0 || String(parsed) !== id) {
-        throw new Error(`Invalid resource ID for REST wire: ${JSON.stringify(id)}`);
+        throw new Error(i18n.t('resources.rest.invalidId', { id: JSON.stringify(id) }));
     }
 
     return parsed;

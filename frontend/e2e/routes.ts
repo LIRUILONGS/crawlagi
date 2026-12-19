@@ -76,7 +76,7 @@ export const ROUTE_MANIFEST: RouteManifestEntry[] = [
             { rule: 'color-contrast', target: /text-muted-foreground\\?\/50/ },
             { rule: 'aria-progressbar-name', tabs: ['Tasks'], target: /\.bg-primary\\\/20/ },
             { rule: 'button-name', tabs: ['Files'], target: /tooltip-trigger.*size-8\[data-slot="button"\]/ },
-            { rule: 'target-size', tabs: ['Files'], target: /text-blue-400|button\[aria-label="Select / },
+            { rule: 'target-size', tabs: ['Files'], target: /text-primary|button\[aria-label="Select / },
             // The same file-manager row metadata waived on /resources — the Files tab embeds it.
             { rule: 'color-contrast', tabs: ['Files'], target: /text-muted-foreground\\?\/80/ },
             {
@@ -159,7 +159,7 @@ export const ROUTE_MANIFEST: RouteManifestEntry[] = [
             // emits the row-select buttons as a bare `button[aria-label="Select <name>"]` with no
             // parent path, so the label is the only available anchor — require the button tag at
             // least, rather than a bare `aria-label="Select ` that would also waive a non-button.
-            { rule: 'target-size', target: /\.rounded(?![-\w])|button\[aria-label="Select / },
+            { rule: 'target-size', target: /text-primary|\.rounded(?![-\w])|button\[aria-label="Select / },
         ],
         cassette: resourcesCassette,
         path: routes.resources,

@@ -1,10 +1,12 @@
 import { TriangleAlert } from 'lucide-react';
 import { useEffect, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useRouteError } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { isChunkLoadError, isDomDesyncError, reloadOnce } from '@/lib/chunk-reload';
+import i18n from '@/lib/i18n';
 
 const subscribeToConnection = (onChange: () => void) => {
     window.addEventListener('online', onChange);
@@ -28,18 +30,18 @@ const describeFailure = ({
     isOnline: boolean;
 }) => {
     if (isChunk && !isOnline) {
-        return 'You are offline, so this page could not load. It will reload once the connection is back.';
+        return i18n.t('shared.routeError.offlineChunk');
     }
 
     if (isChunk) {
-        return 'A new version was likely just deployed. Reloading will load the latest one.';
+        return i18n.t('shared.routeError.chunk');
     }
 
     if (isDesync) {
-        return 'The page hit a display glitch. Reloading usually clears it.';
+        return i18n.t('shared.routeError.desync');
     }
 
-    return 'The page ran into an unexpected error. Reloading usually clears it.';
+    return i18n.t('shared.routeError.unexpected');
 };
 
 /**
@@ -50,6 +52,7 @@ const describeFailure = ({
  * desync from browser auto-translation) — both shown as a recoverable card.
  */
 function RouteErrorBoundary() {
+    const { t } = useTranslation();
     const error = useRouteError();
     const isChunk = isChunkLoadError(error);
     const isDesync = isDomDesyncError(error);
@@ -72,7 +75,7 @@ function RouteErrorBoundary() {
                     <EmptyMedia variant="icon">
                         <TriangleAlert />
                     </EmptyMedia>
-                    <EmptyTitle>Something went wrong</EmptyTitle>
+                    <EmptyTitle>{t('shared.routeError.title')}</EmptyTitle>
                     <EmptyDescription>{describeFailure({ isChunk, isDesync, isOnline })}</EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
@@ -81,7 +84,7 @@ function RouteErrorBoundary() {
                         onClick={() => window.location.reload()}
                         variant="secondary"
                     >
-                        Reload
+                        {t('shared.routeError.reload')}
                     </Button>
                 </EmptyContent>
             </Empty>

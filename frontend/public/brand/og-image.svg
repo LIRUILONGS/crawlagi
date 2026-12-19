@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="CrawlAGI — self-hosted multi-agent web collection and hot-keyword analysis">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#080711" />
+      <stop offset="1" stop-color="#171031" />
+    </linearGradient>
+    <linearGradient id="tileGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#191731" />
+      <stop offset="1" stop-color="#070511" />
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#b2aeff" stop-opacity="0.22" />
+      <stop offset="1" stop-color="#b2aeff" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)" />
+  <circle cx="230" cy="315" r="300" fill="url(#glow)" />
+  <g fill="none" stroke="#b2aeff" stroke-opacity="0.09" stroke-width="2">
+    <circle cx="230" cy="315" r="246" />
+    <circle cx="230" cy="315" r="328" />
+    <circle cx="230" cy="315" r="410" />
+  </g>
+
+  <g transform="translate(80 165) scale(0.29296875)">
+    <rect width="1024" height="1024" rx="225" fill="url(#tileGrad)" />
+    <g transform="translate(512 512) scale(7) translate(-64 -64)">
+      <circle cx="64" cy="64" r="39" fill="none" stroke="#b2aeff" stroke-width="8" />
+      <g fill="#b2aeff">
+        <circle cx="103" cy="64" r="8" />
+        <circle cx="44.5" cy="97.8" r="8" />
+        <circle cx="44.5" cy="30.2" r="8" />
+      </g>
+      <path
+        d="M68.2 16.2 A48 48 0 0 1 104.7 38.6"
+        fill="none"
+        stroke="#f7be2b"
+        stroke-width="6"
+        stroke-linecap="round"
+      />
+      <circle cx="104.7" cy="38.6" r="7.5" fill="#f7be2b" />
+    </g>
+  </g>
+
+  <g font-family="Inter, 'Segoe UI', Arial, sans-serif">
+    <text x="454" y="212" fill="#b2aeff" font-size="22" font-weight="600" letter-spacing="5">
+      SELF-HOSTED · MULTI-AGENT
+    </text>
+    <text x="450" y="350" fill="#f7f5ff" font-size="142" font-weight="700" letter-spacing="-4">
+      CrawlAGI
+    </text>
+    <rect x="454" y="380" width="88" height="8" rx="4" fill="#f7be2b" />
+    <text x="454" y="440" fill="#d3cef0" font-size="32" font-weight="500">
+      Autonomous web collection
+    </text>
+    <text x="454" y="482" fill="#d3cef0" font-size="32" font-weight="500">
+      &amp; hot-keyword analysis
+    </text>
+  </g>
+</svg>

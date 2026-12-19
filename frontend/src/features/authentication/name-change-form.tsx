@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import * as z from 'zod';
 
@@ -8,19 +9,20 @@ import { FormSubmitButton } from '@/components/ui/form-submit-button';
 import { Input } from '@/components/ui/input';
 import { useAppForm } from '@/hooks/use-app-form';
 import { api, resolveApiErrorMessage } from '@/lib/axios';
+import i18n from '@/lib/i18n';
 import { useUser } from '@/providers/user-provider';
 
 const nameChangeFormSchema = z.object({
     name: z
         .string()
         .trim()
-        .min(1, { message: 'Name is required' })
-        .max(70, { message: 'Name must not exceed 70 characters' }),
+        .min(1, { message: i18n.t('auth.name.required') })
+        .max(70, { message: i18n.t('auth.name.maxLength', { max: 70 }) }),
 });
 
 const ERROR_BY_CODE: Record<string, string> = {
-    'Users.ChangeNameCurrentUser.InvalidName': 'New name does not meet requirements',
-    'Users.NotFound': 'User not found',
+    'Users.ChangeNameCurrentUser.InvalidName': i18n.t('auth.name.invalid'),
+    'Users.NotFound': i18n.t('auth.error.userNotFound'),
 };
 
 interface NameChangeFormProps {
@@ -31,6 +33,7 @@ interface NameChangeFormProps {
 type NameChangeFormValues = z.infer<typeof nameChangeFormSchema>;
 
 export function NameChangeForm({ onCancel, onSuccess }: NameChangeFormProps) {
+    const { t } = useTranslation();
     const [error, setError] = useState<null | string>(null);
     const { authInfo, patchUser, refreshAuthInfo } = useUser();
 
@@ -47,14 +50,14 @@ export function NameChangeForm({ onCancel, onSuccess }: NameChangeFormProps) {
         try {
             await api.put('/user/name', { name: values.name });
 
-            toast.success('Name successfully updated');
+            toast.success(t('auth.name.success'));
 
             patchUser({ name: values.name });
             await refreshAuthInfo();
 
             onSuccess?.();
         } catch (err: unknown) {
-            setError(resolveApiErrorMessage(err, ERROR_BY_CODE, 'Failed to update name'));
+            setError(resolveApiErrorMessage(err, ERROR_BY_CODE, t('auth.name.failed')));
         }
     };
 
@@ -70,11 +73,11 @@ export function NameChangeForm({ onCancel, onSuccess }: NameChangeFormProps) {
                     name="name"
                     render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Display name</FormLabel>
+                            <FormLabel>{t('auth.name.label')}</FormLabel>
                             <FormControl>
                                 <Input
                                     {...field}
-                                    placeholder="Enter your display name"
+                                    placeholder={t('auth.name.placeholder')}
                                 />
                             </FormControl>
                             <FormMessage />
@@ -92,11 +95,11 @@ export function NameChangeForm({ onCancel, onSuccess }: NameChangeFormProps) {
                             type="button"
                             variant="outline"
                         >
-                            Cancel
+                            {t('auth.action.cancel')}
                         </Button>
                     )}
                     <FormSubmitButton size="sm">
-                        <span>Update Name</span>
+                        <span>{t('auth.name.update')}</span>
                     </FormSubmitButton>
                 </div>
             </form>

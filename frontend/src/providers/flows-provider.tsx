@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useSubscription } from '@apollo/client/react';
 import { createContext, useCallback, useContext, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import type { FlowFormValues } from '@/features/flows/flow-form';
@@ -38,6 +39,8 @@ interface FlowsProviderProps {
 }
 
 export function FlowsProvider({ children }: FlowsProviderProps) {
+    const { t } = useTranslation();
+
     const {
         data: flowsData,
         error: flowsError,
@@ -88,8 +91,8 @@ export function FlowsProvider({ children }: FlowsProviderProps) {
 
                 return null;
             } catch (error) {
-                const description = error instanceof Error ? error.message : 'An error occurred while creating campaign';
-                toast.error('Failed to create campaign', {
+                const description = error instanceof Error ? error.message : t('providers.flow.createError');
+                toast.error(t('providers.flow.createFailed'), {
                     description,
                 });
                 Log.error('Error creating flow:', error);
@@ -97,7 +100,7 @@ export function FlowsProvider({ children }: FlowsProviderProps) {
                 return null;
             }
         },
-        [createFlowMutation],
+        [createFlowMutation, t],
     );
 
     const createFlowWithAssistant = useCallback(
@@ -128,9 +131,8 @@ export function FlowsProvider({ children }: FlowsProviderProps) {
 
                 return null;
             } catch (error) {
-                const description =
-                    error instanceof Error ? error.message : 'An error occurred while creating assistant';
-                toast.error('Failed to create assistant', {
+                const description = error instanceof Error ? error.message : t('providers.assistant.createError');
+                toast.error(t('providers.assistant.createFailed'), {
                     description,
                 });
                 Log.error('Error creating assistant:', error);
@@ -138,7 +140,7 @@ export function FlowsProvider({ children }: FlowsProviderProps) {
                 return null;
             }
         },
-        [createAssistantMutation],
+        [createAssistantMutation, t],
     );
 
     const deleteFlow = useCallback(
@@ -149,9 +151,12 @@ export function FlowsProvider({ children }: FlowsProviderProps) {
                 return false;
             }
 
-            const flowDescription = `${title || 'Unknown'} (ID: ${flowId})`;
+            const flowDescription = t('providers.flow.description', {
+                id: flowId,
+                title: title || t('providers.flow.unknownTitle'),
+            });
 
-            const loadingToastId = toast.loading('Deleting campaign...', {
+            const loadingToastId = toast.loading(t('providers.flow.deletePending'), {
                 description: flowDescription,
             });
 
@@ -160,14 +165,14 @@ export function FlowsProvider({ children }: FlowsProviderProps) {
                     variables: { flowId },
                 });
 
-                toast.success('Campaign deleted successfully', {
+                toast.success(t('providers.flow.deleteSuccess'), {
                     description: flowDescription,
                     id: loadingToastId,
                 });
 
                 return true;
             } catch (error) {
-                const errorMessage = error instanceof Error ? error.message : 'An error occurred while deleting campaign';
+                const errorMessage = error instanceof Error ? error.message : t('providers.flow.deleteError');
                 toast.error(errorMessage, {
                     description: flowDescription,
                     id: loadingToastId,
@@ -177,7 +182,7 @@ export function FlowsProvider({ children }: FlowsProviderProps) {
                 return false;
             }
         },
-        [deleteFlowMutation],
+        [deleteFlowMutation, t],
     );
 
     const finishFlow = useCallback(
@@ -188,9 +193,12 @@ export function FlowsProvider({ children }: FlowsProviderProps) {
                 return false;
             }
 
-            const flowDescription = `${title || 'Unknown'} (ID: ${flowId})`;
+            const flowDescription = t('providers.flow.description', {
+                id: flowId,
+                title: title || t('providers.flow.unknownTitle'),
+            });
 
-            const loadingToastId = toast.loading('Finishing campaign...', {
+            const loadingToastId = toast.loading(t('providers.flow.finishPending'), {
                 description: flowDescription,
             });
 
@@ -199,14 +207,14 @@ export function FlowsProvider({ children }: FlowsProviderProps) {
                     variables: { flowId },
                 });
 
-                toast.success('Campaign finished successfully', {
+                toast.success(t('providers.flow.finishSuccess'), {
                     description: flowDescription,
                     id: loadingToastId,
                 });
 
                 return true;
             } catch (error) {
-                const errorMessage = error instanceof Error ? error.message : 'An error occurred while finishing campaign';
+                const errorMessage = error instanceof Error ? error.message : t('providers.flow.finishError');
                 toast.error(errorMessage, {
                     description: flowDescription,
                     id: loadingToastId,
@@ -216,7 +224,7 @@ export function FlowsProvider({ children }: FlowsProviderProps) {
                 return false;
             }
         },
-        [finishFlowMutation],
+        [finishFlowMutation, t],
     );
 
     const value = useMemo(
