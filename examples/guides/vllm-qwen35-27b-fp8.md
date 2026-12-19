@@ -296,7 +296,7 @@ CrawlAGI includes pre-configured provider files for Qwen3.5-27B-FP8 with optimiz
 
 ### Step 2: Add Provider via CrawlAGI UI
 
-1. Start CrawlAGI (see [Quick Start](../../README.md#-quick-start))
+1. Start CrawlAGI (see [Quick Start](../../README.md#快速开始))
 2. Navigate to **Settings → Providers**
 3. Click **Add Provider**
 4. Fill in the form:
