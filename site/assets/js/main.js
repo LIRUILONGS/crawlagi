@@ -2,6 +2,13 @@
   "use strict";
 
   var REPO = "LIRUILONGS/crawlagi";
+  var i18n = window.CrawlAGII18n;
+  if (i18n && i18n.init) i18n.init();
+
+  function translated(key, fallback) {
+    var value = i18n && i18n.t ? i18n.t(key) : "";
+    return value || fallback;
+  }
 
   /* current year */
   var yearEl = document.getElementById("year");
@@ -22,14 +29,14 @@
     if (!header || !toggle) return;
     header.classList.remove("open");
     toggle.setAttribute("aria-expanded", "false");
-    toggle.setAttribute("aria-label", "打开菜单");
+    toggle.setAttribute("aria-label", translated("nav.menuOpen", "打开菜单"));
     toggle.textContent = "☰";
   };
   if (toggle && header) {
     toggle.addEventListener("click", function () {
       var open = header.classList.toggle("open");
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
-      toggle.setAttribute("aria-label", open ? "关闭菜单" : "打开菜单");
+      toggle.setAttribute("aria-label", translated(open ? "nav.menuClose" : "nav.menuOpen", open ? "关闭菜单" : "打开菜单"));
       toggle.textContent = open ? "✕" : "☰";
     });
     document.querySelectorAll("#navLinks a").forEach(function (a) {
@@ -37,6 +44,11 @@
     });
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape" && header.classList.contains("open")) closeNav();
+    });
+    document.addEventListener("crawlagi:localechange", function () {
+      if (header.classList.contains("open")) {
+        toggle.setAttribute("aria-label", translated("nav.menuClose", "关闭菜单"));
+      }
     });
   }
 
@@ -80,17 +92,12 @@
   }
 
   /* product tour tabs */
-  var captions = {
-    collection: "<b>采集记录。</b>每次 crawl 的抓取数、跳过数、页数预算与耗时都逐条列出；robots、重复、离站、二进制等跳过原因逐条标出，不用猜它为什么少采了。",
-    keywords: "<b>关键词。</b>跨子任务聚合的关键词、权重、来源数与最佳来源放在一张表里，可筛选、可复制为 CSV。",
-    data: "<b>数据。</b>Data 页用 ECharts 画出抓取量、跳过原因、关键词权重与条目分组；下方是数据集字段、条目与原始记录，可下载 JSON / CSV。",
-    report: "<b>报告。</b>报告页呈现 reporter 的成稿，附带覆盖情况、证据与关键词视图；支持复制、下载 Markdown 与 PDF。",
-    roles: "<b>角色与协作。</b>十六个角色各有自己的提示词、模型配置与工具表；Agents 页按时间留下每一次委派与回复。"
-  };
-
   var tabs = Array.prototype.slice.call(document.querySelectorAll(".tour-tab"));
   var shots = Array.prototype.slice.call(document.querySelectorAll(".tour-stage img"));
   var captionEl = document.getElementById("tourCaption");
+  var captionNodes = captionEl
+    ? Array.prototype.slice.call(captionEl.querySelectorAll("[data-caption-key]"))
+    : [];
 
   function activateShot(key) {
     tabs.forEach(function (t) {
@@ -101,7 +108,9 @@
     shots.forEach(function (img) {
       img.classList.toggle("active", img.getAttribute("data-key") === key);
     });
-    if (captionEl && captions[key]) captionEl.innerHTML = captions[key];
+    captionNodes.forEach(function (caption) {
+      caption.hidden = caption.getAttribute("data-caption-key") !== key;
+    });
   }
 
   tabs.forEach(function (tab, index) {
@@ -124,11 +133,10 @@
       if (!target) return;
       var text = target.innerText;
       var done = function () {
-        var old = btn.textContent;
-        btn.textContent = "已复制";
+        btn.textContent = translated("install.copied", "已复制");
         btn.classList.add("copied");
         setTimeout(function () {
-          btn.textContent = old;
+          btn.textContent = translated("install.copy", "复制");
           btn.classList.remove("copied");
         }, 1600);
       };

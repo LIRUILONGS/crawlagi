@@ -14,11 +14,11 @@
   <a href="https://github.com/LIRUILONGS/crawlagi/commits/main"><img src="https://img.shields.io/github/last-commit/LIRUILONGS/crawlagi" alt="Last commit"></a>
 </p>
 
+<p align="center"><b>Languages:</b> <a href="README.md">简体中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a></p>
+
 <p align="center"><b>Links:</b> <a href="https://liruilongs.github.io/crawlagi/">Website</a> · <a href="#what-it-is--how-it-differs">What it is</a> · <a href="#architecture">Architecture</a> · <a href="#interface-languages">Interface languages</a> · <a href="#quick-start">Quick start</a> · <a href="docs/">Documentation</a></p>
 
 ---
-
-> 中文版：[README.md](README.md)
 
 CrawlAGI is a self-hosted, multi-agent platform for autonomous web collection and hot-keyword analysis. A human describes a target set and a goal; a team of specialised AI agents plans the campaign, crawls the targets inside an isolated Docker sandbox, extracts keywords and hot signals from what it reads, and writes a report. One campaign — a `flow` in the code and in the API — is a deliberate act by an operator, the way a security assessment is: start it, watch it, read the report. CrawlAGI is a fork of [PentAGI](https://github.com/vxcontrol/pentagi), the MIT-licensed multi-agent penetration-testing platform, retargeted from exploitation to collection.
 

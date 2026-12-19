@@ -14,7 +14,9 @@
   <a href="https://github.com/LIRUILONGS/crawlagi/commits/main"><img src="https://img.shields.io/github/last-commit/LIRUILONGS/crawlagi" alt="最近提交"></a>
 </p>
 
-<p align="center"><b>导航：</b> <a href="https://liruilongs.github.io/crawlagi/">网站</a> · <a href="#它是什么--与经典爬虫的区别">它是什么</a> · <a href="#架构">架构</a> · <a href="#界面语言">界面语言</a> · <a href="#快速开始">快速开始</a> · <a href="docs/">文档</a> · <a href="README.en.md">English</a></p>
+<p align="center"><b>语言：</b> <a href="README.md">简体中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a></p>
+
+<p align="center"><b>导航：</b> <a href="https://liruilongs.github.io/crawlagi/">网站</a> · <a href="#它是什么--与经典爬虫的区别">它是什么</a> · <a href="#架构">架构</a> · <a href="#界面语言">界面语言</a> · <a href="#快速开始">快速开始</a> · <a href="docs/">文档</a></p>
 
 ---
 
