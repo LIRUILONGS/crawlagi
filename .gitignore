@@ -62,3 +62,6 @@ scenario-queue.log
 scenario-queue-summary.json
 scenario-artifacts/
 scripts/dev/.s-*.json
+
+scenario-artifacts-post/
+scenario-queue-monitor.log

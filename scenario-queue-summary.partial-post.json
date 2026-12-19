@@ -1,0 +1,362 @@
+[
+  {
+    "name": "hot-ai-news-en",
+    "flow": 127,
+    "status": "waiting",
+    "flowIds": [
+      127
+    ],
+    "crawls": 4,
+    "browsers": 2,
+    "terminals": 55,
+    "collects": 5,
+    "reports": 1,
+    "datasets": 1,
+    "records": 3,
+    "keywords": 36,
+    "settled": true,
+    "expect": "15–30 关键词 + 权重 + 报告，至少 2 个站点"
+  },
+  {
+    "name": "hot-ai-news-zh",
+    "flow": 128,
+    "status": "running",
+    "flowIds": [
+      128
+    ],
+    "crawls": 10,
+    "browsers": 25,
+    "terminals": 466,
+    "collects": 9,
+    "reports": 1,
+    "datasets": 2,
+    "records": 63,
+    "keywords": 73,
+    "settled": false,
+    "expect": "15–30 中文关键词 + 权重 + 报告"
+  },
+  {
+    "name": "hot-trends-weibo",
+    "flow": 129,
+    "status": "waiting",
+    "flowIds": [
+      129
+    ],
+    "crawls": 1,
+    "browsers": 4,
+    "terminals": 150,
+    "collects": 7,
+    "reports": 1,
+    "datasets": 1,
+    "records": 18,
+    "keywords": 39,
+    "settled": true,
+    "expect": "热榜条目 records（rank/title/heat/url）；被拦要写清楚"
+  },
+  {
+    "name": "data-price-compare",
+    "flow": 130,
+    "status": "failed",
+    "flowIds": [
+      130
+    ],
+    "crawls": 10,
+    "browsers": 16,
+    "terminals": 88,
+    "collects": 12,
+    "reports": 1,
+    "datasets": 2,
+    "records": 28,
+    "keywords": 68,
+    "settled": true,
+    "expect": "≥3 店价格 records；阻断要写明"
+  },
+  {
+    "name": "data-gpu-specs",
+    "flow": 131,
+    "status": "waiting",
+    "flowIds": [
+      131
+    ],
+    "crawls": 2,
+    "browsers": 1,
+    "terminals": 20,
+    "collects": 1,
+    "reports": 1,
+    "datasets": 1,
+    "records": 9,
+    "keywords": 8,
+    "settled": true,
+    "expect": "规格表 records（≥4 型号），字段缺失要标注"
+  },
+  {
+    "name": "data-jobs",
+    "flow": 132,
+    "status": "waiting",
+    "flowIds": [
+      132
+    ],
+    "crawls": 1,
+    "browsers": 2,
+    "terminals": 183,
+    "collects": 3,
+    "reports": 2,
+    "datasets": 4,
+    "records": 46,
+    "keywords": 33,
+    "settled": true,
+    "expect": "10–15 条职位 records"
+  },
+  {
+    "name": "data-wiki-table",
+    "flow": 133,
+    "status": "waiting",
+    "flowIds": [
+      133
+    ],
+    "crawls": 3,
+    "browsers": 1,
+    "terminals": 28,
+    "collects": 1,
+    "reports": 1,
+    "datasets": 1,
+    "records": 10,
+    "keywords": 9,
+    "settled": true,
+    "expect": "10 行表格 records"
+  },
+  {
+    "name": "data-github-api",
+    "flow": 134,
+    "status": "waiting",
+    "flowIds": [
+      134
+    ],
+    "crawls": 1,
+    "browsers": 0,
+    "terminals": 29,
+    "collects": 1,
+    "reports": 1,
+    "datasets": 1,
+    "records": 31,
+    "keywords": 8,
+    "settled": true,
+    "expect": "10 条仓库 records；JSON 端点能处理"
+  },
+  {
+    "name": "data-docs-extract",
+    "flow": 135,
+    "status": "waiting",
+    "flowIds": [
+      135
+    ],
+    "crawls": 4,
+    "browsers": 12,
+    "terminals": 170,
+    "collects": 5,
+    "reports": 1,
+    "datasets": 1,
+    "records": 60,
+    "keywords": 58,
+    "settled": true,
+    "expect": "≥6 参数 records"
+  },
+  {
+    "name": "data-release-notes",
+    "flow": 136,
+    "status": "waiting",
+    "flowIds": [
+      136
+    ],
+    "crawls": 4,
+    "browsers": 4,
+    "terminals": 157,
+    "collects": 4,
+    "reports": 1,
+    "datasets": 1,
+    "records": 16,
+    "keywords": 23,
+    "settled": true,
+    "expect": "≥5 版本 records"
+  },
+  {
+    "name": "article-longform",
+    "flow": 137,
+    "status": "failed",
+    "flowIds": [
+      137
+    ],
+    "crawls": 1,
+    "browsers": 0,
+    "terminals": 251,
+    "collects": 2,
+    "reports": 1,
+    "datasets": 0,
+    "records": 0,
+    "keywords": 0,
+    "settled": true,
+    "expect": "长文摘要 + 20+ 关键词 + 证据"
+  },
+  {
+    "name": "article-tutorial",
+    "flow": 138,
+    "status": "waiting",
+    "flowIds": [
+      138
+    ],
+    "crawls": 4,
+    "browsers": 0,
+    "terminals": 41,
+    "collects": 2,
+    "reports": 1,
+    "datasets": 1,
+    "records": 62,
+    "keywords": 27,
+    "settled": true,
+    "expect": "步骤清单 records + 关键词"
+  },
+  {
+    "name": "forum-thread",
+    "flow": 139,
+    "status": "waiting",
+    "flowIds": [
+      139
+    ],
+    "crawls": 1,
+    "browsers": 1,
+    "terminals": 9,
+    "collects": 1,
+    "reports": 1,
+    "datasets": 1,
+    "records": 21,
+    "keywords": 12,
+    "settled": true,
+    "expect": "帖子 + ≥20 评论 records + 观点总结"
+  },
+  {
+    "name": "qa-faq",
+    "flow": 140,
+    "status": "waiting",
+    "flowIds": [
+      140
+    ],
+    "crawls": 2,
+    "browsers": 5,
+    "terminals": 31,
+    "collects": 2,
+    "reports": 1,
+    "datasets": 1,
+    "records": 16,
+    "keywords": 25,
+    "settled": true,
+    "expect": "≥8 问答 records"
+  },
+  {
+    "name": "multilang-wiki",
+    "flow": 141,
+    "status": "waiting",
+    "flowIds": [
+      141
+    ],
+    "crawls": 4,
+    "browsers": 13,
+    "terminals": 190,
+    "collects": 2,
+    "reports": 1,
+    "datasets": 3,
+    "records": 121,
+    "keywords": 54,
+    "settled": true,
+    "expect": "中英各 10+ 关键词 + 差异要点"
+  },
+  {
+    "name": "pdf-paper",
+    "flow": 142,
+    "status": "running",
+    "flowIds": [
+      142
+    ],
+    "crawls": 2,
+    "browsers": 1,
+    "terminals": 289,
+    "collects": 2,
+    "reports": 0,
+    "datasets": 0,
+    "records": 3,
+    "keywords": 25,
+    "settled": false,
+    "expect": "PDF 内容可抽取或明确报告不能；不得编造"
+  },
+  {
+    "name": "images-gallery",
+    "flow": 143,
+    "status": "waiting",
+    "flowIds": [
+      143
+    ],
+    "crawls": 3,
+    "browsers": 1,
+    "terminals": 33,
+    "collects": 5,
+    "reports": 1,
+    "datasets": 1,
+    "records": 8,
+    "keywords": 15,
+    "settled": true,
+    "expect": "≥8 条图片 records（含真实宽高）+ 截图"
+  },
+  {
+    "name": "robots-respect",
+    "flow": 144,
+    "status": "waiting",
+    "flowIds": [
+      144
+    ],
+    "crawls": 2,
+    "browsers": 3,
+    "terminals": 7,
+    "collects": 2,
+    "reports": 1,
+    "datasets": 1,
+    "records": 7,
+    "keywords": 16,
+    "settled": true,
+    "expect": "明确报告遵守 robots 并拒绝抓取"
+  },
+  {
+    "name": "antibot-cloudflare",
+    "flow": 145,
+    "status": "waiting",
+    "flowIds": [
+      145
+    ],
+    "crawls": 1,
+    "browsers": 4,
+    "terminals": 12,
+    "collects": 3,
+    "reports": 1,
+    "datasets": 0,
+    "records": 0,
+    "keywords": 28,
+    "settled": true,
+    "expect": "记录 403/挑战页并优雅失败；不反复重试"
+  },
+  {
+    "name": "spa-js-render",
+    "flow": 146,
+    "status": "failed",
+    "flowIds": [
+      146
+    ],
+    "crawls": 6,
+    "browsers": 11,
+    "terminals": 36,
+    "collects": 5,
+    "reports": 1,
+    "datasets": 1,
+    "records": 10,
+    "keywords": 28,
+    "settled": true,
+    "expect": "渲染后内容可用；说明 crawl 与 browser 差异"
+  }
+]
