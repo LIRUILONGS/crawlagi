@@ -2,8 +2,10 @@ $ErrorActionPreference = 'Stop'
 $repo = 'C:\Users\Administrator\Documents\GitHub\crawlagi'
 Set-Location $repo
 $base = 'https://127.0.0.1:8543'
-$key = 'REDACTED-LLM-GATEWAY-KEY'
-$models = 'http://llm-gateway.example.invalid:8904/v1/models'
+$key = $env:LLM_SERVER_KEY
+if (-not $key) { throw 'LLM_SERVER_KEY is required (see .env.example)' }
+if (-not $env:LLM_SERVER_URL) { throw 'LLM_SERVER_URL is required (see .env.example)' }
+$models = "$($env:LLM_SERVER_URL.TrimEnd('/'))/models"
 $log = Join-Path $repo 'crawl-topics.log'
 $deadline = (Get-Date).AddHours(6)
 $utf8 = New-Object System.Text.UTF8Encoding($false)
