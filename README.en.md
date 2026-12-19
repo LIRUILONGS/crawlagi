@@ -18,6 +18,8 @@
 
 ---
 
+> 中文版：[README.md](README.md)
+
 CrawlAGI is a self-hosted, multi-agent platform for autonomous web collection and hot-keyword analysis. A human describes a target set and a goal; a team of specialised AI agents plans the campaign, crawls the targets inside an isolated Docker sandbox, extracts keywords and hot signals from what it reads, and writes a report. One campaign — a `flow` in the code and in the API — is a deliberate act by an operator, the way a security assessment is: start it, watch it, read the report. CrawlAGI is a fork of [PentAGI](https://github.com/vxcontrol/pentagi), the MIT-licensed multi-agent penetration-testing platform, retargeted from exploitation to collection.
 
 ## What it is / how it differs
