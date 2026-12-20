@@ -1014,7 +1014,7 @@ func TestPerformer_PerformAgentChain_WritesAMissingScopeToGraphitiAsADash(t *tes
 				{
 					name:   "tool_execution_subtask_list",
 					source: "CrawlAGI tool execution in flow 42, task 7",
-					content: "Tool: subtask_list\nDescription: Send new generated subtask list to the user\n" +
+					content: "Tool: subtask_list\nDescription: Send the generated subtask list. The payload must include a JSON array in the subtasks field; a missing or null subtasks field is refused before it can become a subtask.\n" +
 						"Barrier Function: true\nArguments: {}\nInvoked by: generator Agent\nStatus: success\nResult: ok\n" +
 						"Context: Task 7, Subtask -\n\n",
 				},

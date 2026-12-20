@@ -868,6 +868,10 @@ func TestClient_CopyToContainer_LandsAScreenshotOwnedByTheSandboxUser(t *testing
 			require.Equal(t, "png", runInSandbox(t, dc, row.LocalID.String, "cat /work/screenshots/flow-28/shot.png"))
 			if tt.bind {
 				require.FileExists(t, filepath.Join(dc.dataDir, "flow-28", "screenshots", "flow-28", "shot.png"))
+				// The bind-mounted copy is owned by the sandbox user (1000); the test runner
+				// cannot unlink it, so let the sandbox clear its own directory before TempDir
+				// cleanup runs.
+				runInSandbox(t, dc, row.LocalID.String, "rm -rf /work/screenshots")
 			}
 		})
 	}
