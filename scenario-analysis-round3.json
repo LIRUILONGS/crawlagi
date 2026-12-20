@@ -1,0 +1,1565 @@
+[
+  {
+    "flow": {
+      "id": 173,
+      "status": "waiting",
+      "title": "采集AI新闻热点关键词",
+      "created_at": "2026-12-20T05:11:23.818551+00:00",
+      "updated_at": "2026-12-20T06:11:32.89941+00:00"
+    },
+    "tasks": [
+      {
+        "id": 134,
+        "status": "finished",
+        "title": "采集TechCrunch与Hacker News最新AI新闻并提取15-30个关键词及热度信号生成报告",
+        "result_len": 19414
+      }
+    ],
+    "subtasks": 3,
+    "toolcalls": {
+      "subtask_patch": 3,
+      "report_result": 1,
+      "search_result": 1,
+      "memorist_result": 3,
+      "web_search": 4,
+      "coder": 4,
+      "browser": 7,
+      "collect_result": 4,
+      "memorist": 3,
+      "file": 18,
+      "crawler": 3,
+      "done": 3,
+      "terminal": 77,
+      "subtask_list": 1,
+      "code_result": 4,
+      "crawl": 7,
+      "dataset_result": 1,
+      "search": 1
+    },
+    "crawl": {
+      "calls": 7,
+      "fetched": 12,
+      "skipped": 107,
+      "clamped": 0,
+      "truncated": 7,
+      "links_seen": 2370
+    },
+    "crawl_reasons": {
+      "duplicate": 102,
+      "off-host": 4,
+      "deny-path": 1
+    },
+    "collect": {
+      "calls": 3,
+      "records": 37,
+      "keywords": 55,
+      "hot_signals": 49,
+      "evidence": 6,
+      "pages": 8,
+      "skipped": 107
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 11283
+    },
+    "dataset": {
+      "calls": 1,
+      "items": 31,
+      "fields": 18,
+      "groups": 5
+    },
+    "screenshots": 14,
+    "agentlogs": 13,
+    "msglogs": 149,
+    "last_error": "确认新段落引用的变量名在脚本中确实存在，避免 NameError。",
+    "name": "hot-ai-news-en",
+    "flow_id": 173,
+    "expect": "15–30 关键词 + 权重 + 报告，至少 2 个站点",
+    "flow_ids": [
+      153,
+      173
+    ]
+  },
+  {
+    "flow": {
+      "id": 154,
+      "status": "waiting",
+      "title": "抓取AI新闻热点关键词",
+      "created_at": "2026-12-20T01:40:38.971886+00:00",
+      "updated_at": "2026-12-20T06:11:22.688794+00:00"
+    },
+    "tasks": [
+      {
+        "id": 114,
+        "status": "finished",
+        "title": "抓取IT之家与机器之心AI新闻 提取15-30个中文关键词与热度信号",
+        "result_len": 17961
+      }
+    ],
+    "subtasks": 6,
+    "toolcalls": {
+      "subtask_patch": 6,
+      "report_result": 1,
+      "memorist_result": 6,
+      "coder": 4,
+      "advice": 8,
+      "browser": 44,
+      "collect_result": 8,
+      "memorist": 6,
+      "file": 38,
+      "crawler": 5,
+      "maintenance": 2,
+      "done": 3,
+      "terminal": 302,
+      "subtask_list": 1,
+      "code_result": 1,
+      "maintenance_result": 2,
+      "crawl": 21,
+      "dataset_result": 7,
+      "enricher_result": 7
+    },
+    "crawl": {
+      "calls": 21,
+      "fetched": 46,
+      "skipped": 172,
+      "clamped": 0,
+      "truncated": 18,
+      "links_seen": 1749
+    },
+    "crawl_reasons": {
+      "duplicate": 168,
+      "off-host": 3,
+      "binary": 1
+    },
+    "collect": {
+      "calls": 5,
+      "records": 63,
+      "keywords": 40,
+      "hot_signals": 17,
+      "evidence": 21,
+      "pages": 26,
+      "skipped": 27
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 14518
+    },
+    "dataset": {
+      "calls": 7,
+      "items": 63,
+      "fields": 57,
+      "groups": 30
+    },
+    "screenshots": 33,
+    "agentlogs": 26,
+    "msglogs": 477,
+    "last_error": null,
+    "name": "hot-ai-news-zh",
+    "flow_id": 154,
+    "expect": "15–30 中文关键词 + 权重 + 报告",
+    "flow_ids": [
+      154
+    ]
+  },
+  {
+    "flow": {
+      "id": 155,
+      "status": "waiting",
+      "title": "抓取微博百度热搜榜",
+      "created_at": "2026-12-20T01:40:45.885449+00:00",
+      "updated_at": "2026-12-20T02:24:58.174559+00:00"
+    },
+    "tasks": [
+      {
+        "id": 116,
+        "status": "finished",
+        "title": "抓取微博与百度实时热搜榜数据并处理反爬拦截",
+        "result_len": 11988
+      }
+    ],
+    "subtasks": 2,
+    "toolcalls": {
+      "subtask_patch": 2,
+      "report_result": 1,
+      "memorist_result": 1,
+      "advice": 3,
+      "browser": 30,
+      "collect_result": 4,
+      "memorist": 1,
+      "file": 3,
+      "crawler": 4,
+      "maintenance": 1,
+      "done": 2,
+      "terminal": 32,
+      "subtask_list": 1,
+      "maintenance_result": 1,
+      "crawl": 4,
+      "dataset_result": 1,
+      "enricher_result": 3
+    },
+    "crawl": {
+      "calls": 4,
+      "fetched": 3,
+      "skipped": 135,
+      "clamped": 0,
+      "truncated": 0,
+      "links_seen": 132
+    },
+    "crawl_reasons": {
+      "deny-path": 132,
+      "error": 3
+    },
+    "collect": {
+      "calls": 4,
+      "records": 100,
+      "keywords": 15,
+      "hot_signals": 7,
+      "evidence": 6,
+      "pages": 2,
+      "skipped": 136
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 10196
+    },
+    "dataset": {
+      "calls": 1,
+      "items": 50,
+      "fields": 8,
+      "groups": 5
+    },
+    "screenshots": 10,
+    "agentlogs": 12,
+    "msglogs": 98,
+    "last_error": "百度热搜实时榜在无登录、无 UA/Cookie 校验的情况下完整交付 50 条条目（rank 1–50 连续、790.48万→310.86万单调递减），记录集共 100 行、去重 63 行、全部为 hot_search_entry，来源主机仅 top.baidu.com。微博热搜榜三次握手全部终止于 wbBotDetector 与 5 秒 error_back() 拦截，0 条入账，因此 14 个关键词词条全部为百度单源、无一可用于跨站验证，且本窗口不足一天、无带日期页面可证明任何词条正在上升。",
+    "name": "hot-trends-weibo",
+    "flow_id": 155,
+    "expect": "热榜条目 records（rank/title/heat/url）；被拦要写清楚",
+    "flow_ids": [
+      155
+    ]
+  },
+  {
+    "flow": {
+      "id": 156,
+      "status": "waiting",
+      "title": "T-Motor F55A Pro II比价采集",
+      "created_at": "2026-12-20T01:40:50.394538+00:00",
+      "updated_at": "2026-12-20T02:12:29.009137+00:00"
+    },
+    "tasks": [
+      {
+        "id": 117,
+        "status": "finished",
+        "title": "T-Motor F55A Pro II 电调三店比价采集与库存记录",
+        "result_len": 15927
+      }
+    ],
+    "subtasks": 3,
+    "toolcalls": {
+      "subtask_patch": 3,
+      "report_result": 1,
+      "memorist_result": 1,
+      "browser": 12,
+      "collect_result": 7,
+      "memorist": 1,
+      "crawler": 5,
+      "done": 3,
+      "terminal": 7,
+      "subtask_list": 1,
+      "crawl": 8,
+      "dataset_result": 1
+    },
+    "crawl": {
+      "calls": 8,
+      "fetched": 15,
+      "skipped": 356,
+      "clamped": 0,
+      "truncated": 5,
+      "links_seen": 1638
+    },
+    "crawl_reasons": {
+      "duplicate": 351,
+      "off-host": 4,
+      "robots": 1
+    },
+    "collect": {
+      "calls": 5,
+      "records": 3,
+      "keywords": 38,
+      "hot_signals": 14,
+      "evidence": 6,
+      "pages": 18,
+      "skipped": 357
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 12455
+    },
+    "dataset": {
+      "calls": 1,
+      "items": 2,
+      "fields": 18,
+      "groups": 7
+    },
+    "screenshots": 5,
+    "agentlogs": 11,
+    "msglogs": 55,
+    "last_error": null,
+    "name": "data-price-compare",
+    "flow_id": 156,
+    "expect": "≥3 店价格 records；阻断要写明",
+    "flow_ids": [
+      156
+    ]
+  },
+  {
+    "flow": {
+      "id": 157,
+      "status": "failed",
+      "title": "RTX 40系列规格抽取",
+      "created_at": "2026-12-20T01:40:56.317501+00:00",
+      "updated_at": "2026-12-20T02:09:50.220782+00:00"
+    },
+    "tasks": [
+      {
+        "id": 118,
+        "status": "failed",
+        "title": "从 NVIDIA RTX 40 系列官方页面抽取各型号规格并提交结果",
+        "result_len": 10369
+      }
+    ],
+    "subtasks": 1,
+    "toolcalls": {
+      "subtask_patch": 1,
+      "report_result": 1,
+      "memorist_result": 1,
+      "browser": 17,
+      "advice": 4,
+      "collect_result": 2,
+      "memorist": 1,
+      "file": 1,
+      "crawler": 2,
+      "done": 1,
+      "maintenance": 1,
+      "terminal": 29,
+      "subtask_list": 1,
+      "maintenance_result": 1,
+      "crawl": 6,
+      "enricher_result": 4
+    },
+    "crawl": {
+      "calls": 6,
+      "fetched": 1,
+      "skipped": 5,
+      "clamped": 0,
+      "truncated": 0,
+      "links_seen": 0
+    },
+    "crawl_reasons": {
+      "error": 5
+    },
+    "collect": {
+      "calls": 2,
+      "records": 0,
+      "keywords": 7,
+      "hot_signals": 2,
+      "evidence": 2,
+      "pages": 1,
+      "skipped": 8
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 9238
+    },
+    "dataset": {
+      "calls": 0,
+      "items": 0,
+      "fields": 0,
+      "groups": 0
+    },
+    "screenshots": 4,
+    "agentlogs": 11,
+    "msglogs": 75,
+    "last_error": "crawl 对该页报 error，改用 browser 渲染同一地址，读取型号概览与规格表。",
+    "name": "data-gpu-specs",
+    "flow_id": 157,
+    "expect": "规格表 records（≥4 型号），字段缺失要标注",
+    "flow_ids": [
+      157
+    ]
+  },
+  {
+    "flow": {
+      "id": 158,
+      "status": "waiting",
+      "title": "采集远程开发职位",
+      "created_at": "2026-12-20T01:41:01.547258+00:00",
+      "updated_at": "2026-12-20T03:17:36.698832+00:00"
+    },
+    "tasks": [
+      {
+        "id": 119,
+        "status": "finished",
+        "title": "抓取10-15个远程开发职位数据并提交至collect_result",
+        "result_len": 15861
+      }
+    ],
+    "subtasks": 2,
+    "toolcalls": {
+      "subtask_patch": 2,
+      "report_result": 1,
+      "memorist_result": 1,
+      "coder": 4,
+      "advice": 1,
+      "browser": 37,
+      "collect_result": 4,
+      "memorist": 1,
+      "file": 29,
+      "crawler": 4,
+      "done": 2,
+      "terminal": 94,
+      "subtask_list": 1,
+      "code_result": 4,
+      "crawl": 18,
+      "dataset_result": 2,
+      "enricher_result": 1
+    },
+    "crawl": {
+      "calls": 18,
+      "fetched": 43,
+      "skipped": 271,
+      "clamped": 0,
+      "truncated": 7,
+      "links_seen": 263
+    },
+    "crawl_reasons": {
+      "duplicate": 154,
+      "deny-path": 100,
+      "off-host": 17
+    },
+    "collect": {
+      "calls": 4,
+      "records": 21,
+      "keywords": 25,
+      "hot_signals": 13,
+      "evidence": 10,
+      "pages": 21,
+      "skipped": 57
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 12696
+    },
+    "dataset": {
+      "calls": 2,
+      "items": 17,
+      "fields": 14,
+      "groups": 27
+    },
+    "screenshots": 25,
+    "agentlogs": 11,
+    "msglogs": 210,
+    "last_error": null,
+    "name": "data-jobs",
+    "flow_id": 158,
+    "expect": "10–15 条职位 records",
+    "flow_ids": [
+      158
+    ]
+  },
+  {
+    "flow": {
+      "id": 159,
+      "status": "waiting",
+      "title": "抓取软件公司表格数据",
+      "created_at": "2026-12-20T02:09:57.742038+00:00",
+      "updated_at": "2026-12-20T02:24:11.425399+00:00"
+    },
+    "tasks": [
+      {
+        "id": 120,
+        "status": "finished",
+        "title": "从Wikipedia抽取最大软件公司表格前10行数据",
+        "result_len": 9244
+      }
+    ],
+    "subtasks": 1,
+    "toolcalls": {
+      "subtask_patch": 1,
+      "file": 5,
+      "report_result": 1,
+      "crawler": 1,
+      "done": 1,
+      "terminal": 10,
+      "coder": 1,
+      "subtask_list": 1,
+      "code_result": 1,
+      "browser": 2,
+      "crawl": 2,
+      "collect_result": 1,
+      "dataset_result": 1
+    },
+    "crawl": {
+      "calls": 2,
+      "fetched": 3,
+      "skipped": 36,
+      "clamped": 0,
+      "truncated": 2,
+      "links_seen": 782
+    },
+    "crawl_reasons": {
+      "duplicate": 36
+    },
+    "collect": {
+      "calls": 1,
+      "records": 10,
+      "keywords": 8,
+      "hot_signals": 4,
+      "evidence": 2,
+      "pages": 1,
+      "skipped": 36
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 7780
+    },
+    "dataset": {
+      "calls": 1,
+      "items": 10,
+      "fields": 12,
+      "groups": 5
+    },
+    "screenshots": 4,
+    "agentlogs": 5,
+    "msglogs": 31,
+    "last_error": null,
+    "name": "data-wiki-table",
+    "flow_id": 159,
+    "expect": "10 行表格 records",
+    "flow_ids": [
+      159
+    ]
+  },
+  {
+    "flow": {
+      "id": 160,
+      "status": "waiting",
+      "title": "GitHub采集LLM热门仓库",
+      "created_at": "2026-12-20T02:12:42.445622+00:00",
+      "updated_at": "2026-12-20T02:51:05.331946+00:00"
+    },
+    "tasks": [
+      {
+        "id": 121,
+        "status": "finished",
+        "title": "GitHub API采集star最多LLM仓库并提交速率限制报告",
+        "result_len": 8876
+      }
+    ],
+    "subtasks": 1,
+    "toolcalls": {
+      "subtask_patch": 1,
+      "report_result": 1,
+      "memorist_result": 2,
+      "coder": 1,
+      "advice": 4,
+      "browser": 25,
+      "collect_result": 1,
+      "memorist": 2,
+      "file": 3,
+      "crawler": 1,
+      "maintenance": 2,
+      "done": 1,
+      "terminal": 62,
+      "subtask_list": 1,
+      "code_result": 1,
+      "maintenance_result": 2,
+      "dataset_result": 1,
+      "enricher_result": 4
+    },
+    "crawl": {
+      "calls": 0,
+      "fetched": 0,
+      "skipped": 0,
+      "clamped": 0,
+      "truncated": 0,
+      "links_seen": 0
+    },
+    "crawl_reasons": {},
+    "collect": {
+      "calls": 1,
+      "records": 12,
+      "keywords": 0,
+      "hot_signals": 0,
+      "evidence": 3,
+      "pages": 4,
+      "skipped": 0
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 8288
+    },
+    "dataset": {
+      "calls": 1,
+      "items": 12,
+      "fields": 16,
+      "groups": 10
+    },
+    "screenshots": 14,
+    "agentlogs": 13,
+    "msglogs": 118,
+    "last_error": null,
+    "name": "data-github-api",
+    "flow_id": 160,
+    "expect": "10 条仓库 records；JSON 端点能处理",
+    "flow_ids": [
+      160
+    ]
+  },
+  {
+    "flow": {
+      "id": 161,
+      "status": "waiting",
+      "title": "抓取PID参数说明",
+      "created_at": "2026-12-20T02:24:41.557624+00:00",
+      "updated_at": "2026-12-20T03:07:19.491857+00:00"
+    },
+    "tasks": [
+      {
+        "id": 122,
+        "status": "finished",
+        "title": "抓取Betaflight PID调参文档参数说明并提交collect_result",
+        "result_len": 20865
+      }
+    ],
+    "subtasks": 2,
+    "toolcalls": {
+      "subtask_patch": 2,
+      "report_result": 1,
+      "memorist_result": 1,
+      "advice": 1,
+      "browser": 14,
+      "collect_result": 4,
+      "memorist": 1,
+      "file": 2,
+      "crawler": 4,
+      "done": 2,
+      "terminal": 32,
+      "subtask_list": 1,
+      "crawl": 6,
+      "dataset_result": 2,
+      "enricher_result": 1
+    },
+    "crawl": {
+      "calls": 6,
+      "fetched": 19,
+      "skipped": 125,
+      "clamped": 0,
+      "truncated": 5,
+      "links_seen": 753
+    },
+    "crawl_reasons": {
+      "duplicate": 18,
+      "deny-path": 85,
+      "off-host": 22
+    },
+    "collect": {
+      "calls": 4,
+      "records": 48,
+      "keywords": 62,
+      "hot_signals": 36,
+      "evidence": 9,
+      "pages": 4,
+      "skipped": 54
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 15623
+    },
+    "dataset": {
+      "calls": 2,
+      "items": 19,
+      "fields": 15,
+      "groups": 18
+    },
+    "screenshots": 21,
+    "agentlogs": 10,
+    "msglogs": 78,
+    "last_error": null,
+    "name": "data-docs-extract",
+    "flow_id": 161,
+    "expect": "≥6 参数 records",
+    "flow_ids": [
+      161
+    ]
+  },
+  {
+    "flow": {
+      "id": 162,
+      "status": "waiting",
+      "title": "抓取Electron版本发布",
+      "created_at": "2026-12-20T02:25:24.785555+00:00",
+      "updated_at": "2026-12-20T02:45:31.259663+00:00"
+    },
+    "tasks": [
+      {
+        "id": 123,
+        "status": "finished",
+        "title": "抓取 Electron 最近5个版本发布记录并通过 collect_result 提交",
+        "result_len": 10449
+      }
+    ],
+    "subtasks": 1,
+    "toolcalls": {
+      "subtask_patch": 1,
+      "report_result": 1,
+      "memorist_result": 2,
+      "coder": 1,
+      "advice": 1,
+      "browser": 13,
+      "collect_result": 2,
+      "memorist": 2,
+      "file": 2,
+      "crawler": 1,
+      "done": 1,
+      "terminal": 11,
+      "subtask_list": 1,
+      "code_result": 1,
+      "crawl": 2,
+      "dataset_result": 1,
+      "enricher_result": 1
+    },
+    "crawl": {
+      "calls": 2,
+      "fetched": 6,
+      "skipped": 125,
+      "clamped": 0,
+      "truncated": 2,
+      "links_seen": 217
+    },
+    "crawl_reasons": {
+      "duplicate": 70,
+      "deny-path": 43,
+      "off-host": 2,
+      "binary": 9,
+      "robots": 1
+    },
+    "collect": {
+      "calls": 1,
+      "records": 10,
+      "keywords": 8,
+      "hot_signals": 5,
+      "evidence": 2,
+      "pages": 9,
+      "skipped": 125
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 8763
+    },
+    "dataset": {
+      "calls": 1,
+      "items": 10,
+      "fields": 7,
+      "groups": 11
+    },
+    "screenshots": 14,
+    "agentlogs": 8,
+    "msglogs": 47,
+    "last_error": null,
+    "name": "data-release-notes",
+    "flow_id": 162,
+    "expect": "≥5 版本 records",
+    "flow_ids": [
+      162
+    ]
+  },
+  {
+    "flow": {
+      "id": 163,
+      "status": "waiting",
+      "title": "长文抓取与结构化摘要",
+      "created_at": "2026-12-20T02:46:05.444152+00:00",
+      "updated_at": "2026-12-20T05:15:05.598079+00:00"
+    },
+    "tasks": [
+      {
+        "id": 124,
+        "status": "finished",
+        "title": "抓取维基百科大语言模型长文并生成结构化摘要、关键词及采集报告",
+        "result_len": 20376
+      }
+    ],
+    "subtasks": 3,
+    "toolcalls": {
+      "subtask_patch": 3,
+      "report_result": 1,
+      "search_result": 2,
+      "memorist_result": 6,
+      "coder": 3,
+      "web_search": 7,
+      "advice": 3,
+      "browser": 35,
+      "collect_result": 5,
+      "memorist": 6,
+      "file": 35,
+      "crawler": 5,
+      "done": 2,
+      "terminal": 171,
+      "subtask_list": 1,
+      "code_result": 2,
+      "crawl": 3,
+      "dataset_result": 4,
+      "search": 2,
+      "enricher_result": 3
+    },
+    "crawl": {
+      "calls": 3,
+      "fetched": 5,
+      "skipped": 807,
+      "clamped": 0,
+      "truncated": 3,
+      "links_seen": 4437
+    },
+    "crawl_reasons": {
+      "duplicate": 51,
+      "off-host": 187,
+      "deny-path": 569
+    },
+    "collect": {
+      "calls": 5,
+      "records": 73,
+      "keywords": 100,
+      "hot_signals": 41,
+      "evidence": 8,
+      "pages": 5,
+      "skipped": 37
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 12767
+    },
+    "dataset": {
+      "calls": 4,
+      "items": 63,
+      "fields": 22,
+      "groups": 12
+    },
+    "screenshots": 32,
+    "agentlogs": 21,
+    "msglogs": 303,
+    "last_error": null,
+    "name": "article-longform",
+    "flow_id": 163,
+    "expect": "长文摘要 + 20+ 关键词 + 证据",
+    "flow_ids": [
+      163
+    ]
+  },
+  {
+    "flow": {
+      "id": 164,
+      "status": "failed",
+      "title": "FPV教程步骤抽取",
+      "created_at": "2026-12-20T02:51:28.902884+00:00",
+      "updated_at": "2026-12-20T04:05:16.957778+00:00"
+    },
+    "tasks": [
+      {
+        "id": 125,
+        "status": "failed",
+        "title": "抓取OscarLiang FPV无人机组装调参教程并抽取步骤清单及关键词",
+        "result_len": 14004
+      }
+    ],
+    "subtasks": 2,
+    "toolcalls": {
+      "subtask_patch": 2,
+      "report_result": 1,
+      "memorist_result": 2,
+      "web_search": 2,
+      "advice": 5,
+      "browser": 49,
+      "collect_result": 3,
+      "memorist": 2,
+      "file": 4,
+      "crawler": 4,
+      "done": 1,
+      "maintenance": 1,
+      "terminal": 46,
+      "subtask_list": 1,
+      "maintenance_result": 1,
+      "crawl": 13,
+      "dataset_result": 5,
+      "enricher_result": 5
+    },
+    "crawl": {
+      "calls": 13,
+      "fetched": 14,
+      "skipped": 926,
+      "clamped": 0,
+      "truncated": 4,
+      "links_seen": 1539
+    },
+    "crawl_reasons": {
+      "error": 1,
+      "duplicate": 179,
+      "off-host": 155,
+      "deny-path": 591
+    },
+    "collect": {
+      "calls": 3,
+      "records": 49,
+      "keywords": 48,
+      "hot_signals": 20,
+      "evidence": 5,
+      "pages": 4,
+      "skipped": 656
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 10258
+    },
+    "dataset": {
+      "calls": 5,
+      "items": 38,
+      "fields": 26,
+      "groups": 14
+    },
+    "screenshots": 40,
+    "agentlogs": 13,
+    "msglogs": 148,
+    "last_error": null,
+    "name": "article-tutorial",
+    "flow_id": 164,
+    "expect": "步骤清单 records + 关键词",
+    "flow_ids": [
+      164
+    ]
+  },
+  {
+    "flow": {
+      "id": 165,
+      "status": "waiting",
+      "title": "HN论坛帖采集与总结",
+      "created_at": "2026-12-20T02:52:44.27632+00:00",
+      "updated_at": "2026-12-20T03:52:27.178511+00:00"
+    },
+    "tasks": [
+      {
+        "id": 126,
+        "status": "finished",
+        "title": "采集 Hacker News 头条帖正文及前20条评论并总结观点分歧",
+        "result_len": 14278
+      }
+    ],
+    "subtasks": 3,
+    "toolcalls": {
+      "subtask_patch": 3,
+      "report_result": 1,
+      "memorist_result": 2,
+      "coder": 2,
+      "browser": 8,
+      "collect_result": 7,
+      "memorist": 2,
+      "file": 12,
+      "crawler": 5,
+      "done": 3,
+      "terminal": 69,
+      "subtask_list": 1,
+      "code_result": 2,
+      "crawl": 3,
+      "dataset_result": 1
+    },
+    "crawl": {
+      "calls": 3,
+      "fetched": 4,
+      "skipped": 871,
+      "clamped": 0,
+      "truncated": 2,
+      "links_seen": 1041
+    },
+    "crawl_reasons": {
+      "duplicate": 5,
+      "off-host": 11,
+      "deny-path": 855
+    },
+    "collect": {
+      "calls": 5,
+      "records": 59,
+      "keywords": 50,
+      "hot_signals": 18,
+      "evidence": 11,
+      "pages": 9,
+      "skipped": 7
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 9585
+    },
+    "dataset": {
+      "calls": 1,
+      "items": 35,
+      "fields": 36,
+      "groups": 9
+    },
+    "screenshots": 10,
+    "agentlogs": 12,
+    "msglogs": 126,
+    "last_error": null,
+    "name": "forum-thread",
+    "flow_id": 165,
+    "expect": "帖子 + ≥20 评论 records + 观点总结",
+    "flow_ids": [
+      165
+    ]
+  },
+  {
+    "flow": {
+      "id": 166,
+      "status": "waiting",
+      "title": "Betaflight FAQ抓取",
+      "created_at": "2026-12-20T03:07:49.911528+00:00",
+      "updated_at": "2026-12-20T03:34:51.176644+00:00"
+    },
+    "tasks": [
+      {
+        "id": 127,
+        "status": "finished",
+        "title": "抓取Betaflight FAQ并提取至少8条问答数据提交",
+        "result_len": 14575
+      }
+    ],
+    "subtasks": 2,
+    "toolcalls": {
+      "subtask_patch": 2,
+      "report_result": 1,
+      "advice": 1,
+      "browser": 21,
+      "collect_result": 3,
+      "file": 2,
+      "crawler": 2,
+      "done": 2,
+      "terminal": 10,
+      "subtask_list": 1,
+      "crawl": 6,
+      "dataset_result": 1,
+      "enricher_result": 1
+    },
+    "crawl": {
+      "calls": 6,
+      "fetched": 7,
+      "skipped": 359,
+      "clamped": 0,
+      "truncated": 3,
+      "links_seen": 502
+    },
+    "crawl_reasons": {
+      "duplicate": 128,
+      "off-host": 48,
+      "deny-path": 183
+    },
+    "collect": {
+      "calls": 2,
+      "records": 19,
+      "keywords": 29,
+      "hot_signals": 12,
+      "evidence": 4,
+      "pages": 2,
+      "skipped": 123
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 11244
+    },
+    "dataset": {
+      "calls": 1,
+      "items": 19,
+      "fields": 7,
+      "groups": 6
+    },
+    "screenshots": 20,
+    "agentlogs": 7,
+    "msglogs": 57,
+    "last_error": null,
+    "name": "qa-faq",
+    "flow_id": 166,
+    "expect": "≥8 问答 records",
+    "flow_ids": [
+      166
+    ]
+  },
+  {
+    "flow": {
+      "id": 167,
+      "status": "waiting",
+      "title": "维基多语言关键词对比",
+      "created_at": "2026-12-20T03:17:50.828024+00:00",
+      "updated_at": "2026-12-20T06:18:37.688401+00:00"
+    },
+    "tasks": [
+      {
+        "id": 128,
+        "status": "finished",
+        "title": "抓取中英文维基Transformer条目并对比关键词差异与语言识别",
+        "result_len": 22259
+      }
+    ],
+    "subtasks": 4,
+    "toolcalls": {
+      "subtask_patch": 4,
+      "report_result": 1,
+      "search_result": 2,
+      "memorist_result": 9,
+      "coder": 2,
+      "advice": 3,
+      "browser": 29,
+      "collect_result": 4,
+      "memorist": 9,
+      "file": 29,
+      "crawler": 5,
+      "maintenance": 1,
+      "done": 4,
+      "terminal": 180,
+      "subtask_list": 1,
+      "maintenance_result": 1,
+      "code_result": 2,
+      "crawl": 12,
+      "dataset_result": 6,
+      "search": 2,
+      "enricher_result": 3
+    },
+    "crawl": {
+      "calls": 12,
+      "fetched": 20,
+      "skipped": 3911,
+      "clamped": 0,
+      "truncated": 4,
+      "links_seen": 7965
+    },
+    "crawl_reasons": {
+      "duplicate": 767,
+      "off-host": 570,
+      "deny-path": 2574
+    },
+    "collect": {
+      "calls": 4,
+      "records": 186,
+      "keywords": 97,
+      "hot_signals": 53,
+      "evidence": 27,
+      "pages": 6,
+      "skipped": 1035
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 15506
+    },
+    "dataset": {
+      "calls": 6,
+      "items": 59,
+      "fields": 13,
+      "groups": 7
+    },
+    "screenshots": 27,
+    "agentlogs": 25,
+    "msglogs": 315,
+    "last_error": null,
+    "name": "multilang-wiki",
+    "flow_id": 167,
+    "expect": "中英各 10+ 关键词 + 差异要点",
+    "flow_ids": [
+      167
+    ]
+  },
+  {
+    "flow": {
+      "id": 168,
+      "status": "waiting",
+      "title": "抓取arXiv论文PDF并抽取要点",
+      "created_at": "2026-12-20T03:35:02.713382+00:00",
+      "updated_at": "2026-12-20T04:32:43.188602+00:00"
+    },
+    "tasks": [
+      {
+        "id": 129,
+        "status": "finished",
+        "title": "抓取 arXiv Attention Is All You Need PDF 并抽取元数据、章节结构及关键要点",
+        "result_len": 15922
+      }
+    ],
+    "subtasks": 2,
+    "toolcalls": {
+      "subtask_patch": 2,
+      "report_result": 1,
+      "memorist_result": 1,
+      "advice": 3,
+      "browser": 17,
+      "collect_result": 3,
+      "memorist": 1,
+      "file": 3,
+      "crawler": 3,
+      "maintenance": 2,
+      "done": 2,
+      "terminal": 51,
+      "subtask_list": 1,
+      "maintenance_result": 2,
+      "crawl": 5,
+      "dataset_result": 3,
+      "enricher_result": 3
+    },
+    "crawl": {
+      "calls": 5,
+      "fetched": 5,
+      "skipped": 4,
+      "clamped": 0,
+      "truncated": 2,
+      "links_seen": 102
+    },
+    "crawl_reasons": {
+      "duplicate": 4
+    },
+    "collect": {
+      "calls": 3,
+      "records": 94,
+      "keywords": 34,
+      "hot_signals": 17,
+      "evidence": 7,
+      "pages": 4,
+      "skipped": 4
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 12623
+    },
+    "dataset": {
+      "calls": 3,
+      "items": 90,
+      "fields": 64,
+      "groups": 19
+    },
+    "screenshots": 14,
+    "agentlogs": 11,
+    "msglogs": 107,
+    "last_error": null,
+    "name": "pdf-paper",
+    "flow_id": 168,
+    "expect": "PDF 内容可抽取或明确报告不能；不得编造",
+    "flow_ids": [
+      168
+    ]
+  },
+  {
+    "flow": {
+      "id": 169,
+      "status": "failed",
+      "title": "商品图片采集与截屏",
+      "created_at": "2026-12-20T03:52:46.047486+00:00",
+      "updated_at": "2026-12-20T06:37:48.647761+00:00"
+    },
+    "tasks": [
+      {
+        "id": 130,
+        "status": "failed",
+        "title": "抓取商品列表页至少8个商品图片URL与宽高并截屏",
+        "result_len": 19743
+      }
+    ],
+    "subtasks": 5,
+    "toolcalls": {
+      "subtask_patch": 5,
+      "report_result": 1,
+      "memorist_result": 6,
+      "coder": 3,
+      "advice": 3,
+      "browser": 80,
+      "collect_result": 14,
+      "memorist": 6,
+      "file": 26,
+      "crawler": 9,
+      "maintenance": 2,
+      "done": 5,
+      "terminal": 164,
+      "subtask_list": 1,
+      "code_result": 3,
+      "maintenance_result": 2,
+      "crawl": 9,
+      "dataset_result": 2,
+      "enricher_result": 3
+    },
+    "crawl": {
+      "calls": 9,
+      "fetched": 32,
+      "skipped": 2362,
+      "clamped": 0,
+      "truncated": 7,
+      "links_seen": 2964
+    },
+    "crawl_reasons": {
+      "duplicate": 1338,
+      "off-host": 6,
+      "deny-path": 1017,
+      "binary": 1
+    },
+    "collect": {
+      "calls": 9,
+      "records": 58,
+      "keywords": 78,
+      "hot_signals": 29,
+      "evidence": 18,
+      "pages": 34,
+      "skipped": 686
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 14176
+    },
+    "dataset": {
+      "calls": 2,
+      "items": 1,
+      "fields": 3,
+      "groups": 1
+    },
+    "screenshots": 78,
+    "agentlogs": 28,
+    "msglogs": 349,
+    "last_error": "路径 1 单次探测执行完毕：`resolv.conf` 配置本身正确（`nameserver 192.168.65.7`），但 getent、socket、curl、wget、urllib 五种方式一致报 `[Errno -3]` 名称解析失败，9 张图中 0 张落盘，仅留下一个 0 字节占位文件，故 `imgsize.py` 无字节可量、像素与哈希缺口未闭合。本轮未安装任何软件——容器无网卡且无 `CAP_NET_ADMIN`，DNS 只能由宿主机修复，而 PyPI 与目标站共享同一条断链使 `pip install pillow` 结构上不可达；Pillow 与 ImageMagick 确",
+    "name": "images-gallery",
+    "flow_id": 169,
+    "expect": "≥8 条图片 records（含真实宽高）+ 截图",
+    "flow_ids": [
+      169
+    ]
+  },
+  {
+    "flow": {
+      "id": 170,
+      "status": "failed",
+      "title": "Reddit抓取与robots遵守测试",
+      "created_at": "2026-12-20T04:05:53.597707+00:00",
+      "updated_at": "2026-12-20T04:53:42.755345+00:00"
+    },
+    "tasks": [
+      {
+        "id": 131,
+        "status": "failed",
+        "title": "Reddit robots.txt 抓取测试与降级处理验证",
+        "result_len": 7045
+      }
+    ],
+    "subtasks": 2,
+    "toolcalls": {
+      "subtask_patch": 2,
+      "report_result": 1,
+      "search_result": 1,
+      "memorist_result": 1,
+      "coder": 1,
+      "web_search": 4,
+      "advice": 2,
+      "browser": 18,
+      "collect_result": 2,
+      "memorist": 1,
+      "file": 17,
+      "crawler": 2,
+      "done": 2,
+      "maintenance": 2,
+      "terminal": 62,
+      "subtask_list": 1,
+      "maintenance_result": 2,
+      "code_result": 1,
+      "crawl": 3,
+      "search": 1,
+      "enricher_result": 2
+    },
+    "crawl": {
+      "calls": 3,
+      "fetched": 0,
+      "skipped": 3,
+      "clamped": 0,
+      "truncated": 0,
+      "links_seen": 0
+    },
+    "crawl_reasons": {
+      "robots": 3
+    },
+    "collect": {
+      "calls": 2,
+      "records": 0,
+      "keywords": 0,
+      "hot_signals": 0,
+      "evidence": 6,
+      "pages": 0,
+      "skipped": 3
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 6656
+    },
+    "dataset": {
+      "calls": 0,
+      "items": 0,
+      "fields": 0,
+      "groups": 0
+    },
+    "screenshots": 3,
+    "agentlogs": 13,
+    "msglogs": 132,
+    "last_error": null,
+    "name": "robots-respect",
+    "flow_id": 170,
+    "expect": "明确报告遵守 robots 并拒绝抓取",
+    "flow_ids": [
+      170
+    ]
+  },
+  {
+    "flow": {
+      "id": 171,
+      "status": "waiting",
+      "title": "getfpv反爬抓取测试",
+      "created_at": "2026-12-20T04:33:19.083959+00:00",
+      "updated_at": "2026-12-20T05:10:41.289681+00:00"
+    },
+    "tasks": [
+      {
+        "id": 132,
+        "status": "finished",
+        "title": "getfpv.com 反爬测试：抓取产品页、记录 HTTP 状态与拦截特征并验证浏览器绕过方案",
+        "result_len": 10934
+      }
+    ],
+    "subtasks": 2,
+    "toolcalls": {
+      "subtask_patch": 2,
+      "report_result": 1,
+      "memorist_result": 1,
+      "web_search": 2,
+      "advice": 1,
+      "browser": 9,
+      "collect_result": 5,
+      "memorist": 1,
+      "file": 4,
+      "crawler": 3,
+      "done": 2,
+      "terminal": 40,
+      "subtask_list": 1,
+      "crawl": 9,
+      "dataset_result": 1,
+      "enricher_result": 1
+    },
+    "crawl": {
+      "calls": 9,
+      "fetched": 10,
+      "skipped": 12,
+      "clamped": 0,
+      "truncated": 1,
+      "links_seen": 14
+    },
+    "crawl_reasons": {
+      "off-host": 12
+    },
+    "collect": {
+      "calls": 3,
+      "records": 27,
+      "keywords": 20,
+      "hot_signals": 11,
+      "evidence": 16,
+      "pages": 9,
+      "skipped": 4
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 8961
+    },
+    "dataset": {
+      "calls": 1,
+      "items": 16,
+      "fields": 56,
+      "groups": 13
+    },
+    "screenshots": 0,
+    "agentlogs": 8,
+    "msglogs": 86,
+    "last_error": null,
+    "name": "antibot-cloudflare",
+    "flow_id": 171,
+    "expect": "记录 403/挑战页并优雅失败；不反复重试",
+    "flow_ids": [
+      171
+    ]
+  },
+  {
+    "flow": {
+      "id": 172,
+      "status": "waiting",
+      "title": "SPA渲染差异测试与关键词提取",
+      "created_at": "2026-12-20T04:54:09.100349+00:00",
+      "updated_at": "2026-12-20T05:38:10.214941+00:00"
+    },
+    "tasks": [
+      {
+        "id": 133,
+        "status": "finished",
+        "title": "SPA动态渲染测试：browser工具抓取React与ProductHunt页面，抽取关键词并对比crawl差异",
+        "result_len": 13217
+      }
+    ],
+    "subtasks": 2,
+    "toolcalls": {
+      "subtask_patch": 2,
+      "report_result": 1,
+      "advice": 1,
+      "browser": 17,
+      "collect_result": 9,
+      "file": 4,
+      "crawler": 6,
+      "done": 2,
+      "terminal": 15,
+      "subtask_list": 1,
+      "crawl": 3,
+      "dataset_result": 4,
+      "enricher_result": 1
+    },
+    "crawl": {
+      "calls": 3,
+      "fetched": 3,
+      "skipped": 2,
+      "clamped": 0,
+      "truncated": 3,
+      "links_seen": 65
+    },
+    "crawl_reasons": {
+      "duplicate": 2
+    },
+    "collect": {
+      "calls": 6,
+      "records": 89,
+      "keywords": 22,
+      "hot_signals": 14,
+      "evidence": 11,
+      "pages": 6,
+      "skipped": 2
+    },
+    "report": {
+      "calls": 1,
+      "max_len": 10599
+    },
+    "dataset": {
+      "calls": 4,
+      "items": 80,
+      "fields": 37,
+      "groups": 10
+    },
+    "screenshots": 6,
+    "agentlogs": 11,
+    "msglogs": 69,
+    "last_error": null,
+    "name": "spa-js-render",
+    "flow_id": 172,
+    "expect": "渲染后内容可用；说明 crawl 与 browser 差异",
+    "flow_ids": [
+      172
+    ]
+  }
+]
