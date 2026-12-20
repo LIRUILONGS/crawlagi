@@ -1507,7 +1507,7 @@ The assistant summarizer configuration is designed to provide more memory for co
 
 These settings control which tools are available to AI agents and allow adding custom external functions. The Functions API enables fine-grained control over agent capabilities by selectively disabling built-in tools or extending functionality with custom integrations.
 
-For provider-neutral OSINT enrichment ideas that could be exposed through external functions, see [OSINT Integration Scenarios for CrawlAGI Agents](../../examples/proposals/osint-integration-scenarios.md).
+For provider-neutral OSINT enrichment ideas that could be exposed through external functions, see OSINT Integration Scenarios for CrawlAGI Agents.
 
 | Field     | Type                 | Description                                                     |
 | --------- | -------------------- | --------------------------------------------------------------- |
@@ -1946,7 +1946,7 @@ The SSL settings provide additional security configuration:
 
 ## Graphiti Knowledge Graph Settings
 
-Graphiti is an optional beta integration. This section documents the CrawlAGI-side configuration boundary and lifecycle; the operator-facing deployment, provider, ingestion, extraction, and Neo4j settings are maintained in [README.md — Knowledge Graph Integration](../../README.md#knowledge-graph-integration-graphiti).
+Graphiti is an optional beta integration. This section documents the CrawlAGI-side configuration boundary and lifecycle; the operator-facing deployment, provider, ingestion, extraction, and Neo4j settings are maintained in [docs/deployment.md — Knowledge graph (Graphiti + Neo4j)](../../docs/deployment.md#knowledge-graph-graphiti--neo4j).
 
 ### CrawlAGI Configuration Boundary
 
