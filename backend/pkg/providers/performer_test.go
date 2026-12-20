@@ -1035,7 +1035,7 @@ func TestPerformer_PerformAgentChain_WritesAMissingScopeToGraphitiAsADash(t *tes
 				{
 					name:   "tool_execution_collect_result",
 					source: "CrawlAGI tool execution in flow 42, task 7, subtask 11",
-					content: "Tool: collect_result\nDescription: Finish the collection subtask: a structured payload with the pages kept, the keywords and their hot signals, and the evidence\n" +
+					content: "Tool: collect_result\nDescription: Finish the collection subtask: a structured payload with the pages kept, the keywords and their hot signals, and the evidence. Every record needs a non-empty record_type (an ascii snake_case entity class) and source_url (url, page_url and from_url are accepted as aliases when source_url is empty); content_hash must be the page's sha256:<64 lowercase hex> value (sha256 hex), while any entity or record identity value belongs in the optional free-string record_fingerprint field; each field value is capped at 4000 characters; every key ending in url must be an absolute http/https URL (or unknown/n/a/null/none); records are capped at 200 rows and 256 KiB serialized. Validation reports every defect in one response, not one at a time.\n" +
 						"Barrier Function: true\nArguments: {}\nInvoked by: crawler Agent\nStatus: success\nResult: ok\n" +
 						"Context: Task 7, Subtask 11\n\n",
 				},
