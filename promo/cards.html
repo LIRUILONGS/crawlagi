@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>CrawlAGI 推广卡片</title>
+<style>
+  @font-face { font-family: 'SC'; src: url('../frontend/public/fonts/NotoSansSC-Regular.otf'); font-weight: 400; }
+  @font-face { font-family: 'SC'; src: url('../frontend/public/fonts/NotoSansSC-Bold.otf'); font-weight: 700; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; }
+  body { font-family: 'SC', 'Microsoft YaHei', sans-serif; -webkit-font-smoothing: antialiased; }
+
+  .card {
+    position: relative;
+    width: var(--w);
+    height: var(--h);
+    overflow: hidden;
+    background: #0a0a13;
+    color: #f3f1fc;
+    display: flex;
+    flex-direction: column;
+    padding: var(--pad);
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(1000px 700px at 88% -12%, rgba(93, 79, 185, 0.62), transparent 62%),
+      radial-gradient(760px 560px at -12% 112%, rgba(178, 174, 255, 0.20), transparent 62%),
+      radial-gradient(520px 420px at 50% 46%, rgba(247, 190, 43, 0.06), transparent 70%);
+  }
+  .card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: radial-gradient(900px 700px at 50% 40%, rgba(0, 0, 0, 0.9), transparent 75%);
+  }
+  .card > * { position: relative; z-index: 1; }
+
+  .head { display: flex; align-items: center; gap: 16px; }
+  .head img.logo { width: 54px; height: 54px; border-radius: 14px; }
+  .brand { font-size: 34px; font-weight: 700; letter-spacing: 0.5px; }
+  .grow { flex: 1; }
+  .chip {
+    font-size: 24px;
+    padding: 10px 22px;
+    border-radius: 999px;
+    border: 1px solid rgba(178, 174, 255, 0.5);
+    background: rgba(93, 79, 185, 0.28);
+    color: #dad6ff;
+    white-space: nowrap;
+  }
+  .chip.hot { border-color: rgba(247, 190, 43, 0.65); background: rgba(247, 190, 43, 0.14); color: #f7be2b; }
+
+  .kicker { margin-top: var(--gap1); font-size: var(--kicker); font-weight: 700; letter-spacing: 3px; color: #b2aeff; }
+  h1 { margin-top: 18px; font-size: var(--title); line-height: 1.14; font-weight: 700; letter-spacing: -0.5px; }
+  h1 em { font-style: normal; color: #f7be2b; }
+  .sub { margin-top: 24px; font-size: var(--sub); line-height: 1.45; color: #c6c2e2; }
+  ul { list-style: none; margin-top: 30px; display: flex; flex-direction: column; gap: 14px; }
+  li { position: relative; padding-left: 40px; font-size: var(--li); line-height: 1.35; color: #ece9fb; }
+  li::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 0.52em;
+    width: 13px;
+    height: 13px;
+    border-radius: 3px;
+    background: #f7be2b;
+    transform: rotate(45deg);
+  }
+  .shot {
+    margin-top: 34px;
+    flex: 1 1 auto;
+    min-height: 0;
+    border-radius: 28px;
+    overflow: hidden;
+    border: 1px solid rgba(178, 174, 255, 0.30);
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6);
+    background: #12111f;
+  }
+  .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+
+  .foot { margin-top: 26px; display: flex; justify-content: space-between; align-items: center; font-size: 26px; color: #8f8bad; }
+  .foot b { color: #cfcaee; font-weight: 700; }
+  .foot .amber { color: #f7be2b; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+const CARDS = [
+  {
+    id: '01-cover',
+    kicker: '开源项目 · 多 Agent 爬虫',
+    title: '让 16 个 AI<br><em>替我爬数据</em>',
+    sub: '给一个目标，它自己规划、抓取、读页面、出报告',
+    bullets: ['开源自托管，Docker 一行起', '结构化 JSON 记录 + 热点词', '报告、数据集、截图一键下载'],
+    image: 'flow-data.webp',
+    chip: '开源 · MIT',
+    chipHot: true,
+  },
+  {
+    id: '02-how',
+    kicker: '它是怎么工作的',
+    title: '不是写死的<br>爬虫流水线',
+    sub: '16 个角色各有分工，用类型化结果交接',
+    bullets: ['primary_agent 拆任务，generator / refiner 规划', 'crawler 在独立 Docker 沙箱里抓取', 'reporter 写报告，dataset_curator 规约数据'],
+    image: 'flow-roles-dark.png',
+  },
+  {
+    id: '03-tools',
+    kicker: '抓取工具',
+    title: 'crawl · browser<br>· web_search',
+    sub: '默认同主机、遵守 robots、按内容哈希去重',
+    bullets: ['crawl：深度/页数上限、可截图', 'browser：读 JS 渲染页，返回文本/链接/截图', 'web_search：接 7 个搜索引擎'],
+    image: 'flow-collection.webp',
+  },
+  {
+    id: '04-records',
+    kicker: '结构化记录',
+    title: '每一行<br>都有出处',
+    sub: 'collect_result.records：一行一个实体',
+    bullets: ['record_type + source_url 必填', 'content_hash 必须是页面 sha256', '填错就整批退回，一次报全部错误'],
+    image: 'flow-report.webp',
+  },
+  {
+    id: '05-keywords',
+    kicker: '热点词分析',
+    title: '哪个词算热点<br>它说了算',
+    sub: '关键词 + hot_signals 权重 0–1，带来源与位置',
+    bullets: ['跨子任务聚合关键词表，可筛选、复制 CSV', '数据页 ECharts 画权重与分组'],
+    image: 'flow-keywords.webp',
+  },
+  {
+    id: '06-report',
+    kicker: '报告',
+    title: '报告不是<br>聊天记录',
+    sub: '每条结论都能追回 URL、状态、哈希或截图',
+    bullets: ['覆盖情况：抓取 / 跳过 / 跳过原因', '复制、下载 Markdown 与 PDF'],
+    image: 'flow-report.webp',
+  },
+  {
+    id: '07-dataset',
+    kicker: '数据集规约',
+    title: '任务结束<br>自动归一成数据集',
+    sub: 'dataset_curator：字段 + 去重条目 + 分组统计',
+    bullets: ['items 按身份合并去重', '缺失值留 null / 未知，不编造', 'ECharts 看采集量 / 跳过原因 / 关键词权重'],
+    image: 'flow-data.webp',
+  },
+  {
+    id: '08-cta',
+    kicker: '开源 · 自托管',
+    title: 'CrawlAGI<br><em>已经开源</em>',
+    sub: 'GitHub：LIRUILONGS/crawlagi',
+    bullets: ['docker compose up -d 就能跑', '界面 5 种语言（默认中文）', '官网 liruilongs.github.io/crawlagi'],
+    image: 'hero.webp',
+    chip: '去 GitHub 看看',
+    chipHot: true,
+  },
+];
+
+function render(format) {
+  const xhs = format !== 'dy';
+  const vars = xhs
+    ? { w: '1080px', h: '1440px', pad: '72px', gap1: '54px', kicker: '32px', title: '92px', sub: '40px', li: '33px' }
+    : { w: '1080px', h: '1920px', pad: '96px', gap1: '86px', kicker: '38px', title: '122px', sub: '46px', li: '40px' };
+  const stage = document.getElementById('stage');
+  stage.innerHTML = '';
+  const esc = (s) => s;
+
+  for (const c of CARDS) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.id = c.id;
+    card.style.setProperty('--w', vars.w);
+    card.style.setProperty('--h', vars.h);
+    card.style.setProperty('--pad', vars.pad);
+    card.style.setProperty('--gap1', vars.gap1);
+    card.style.setProperty('--kicker', vars.kicker);
+    card.style.setProperty('--title', vars.title);
+    card.style.setProperty('--sub', vars.sub);
+    card.style.setProperty('--li', vars.li);
+    card.innerHTML = `
+      <div class="head">
+        <img class="logo" src="../frontend/public/brand/logo.svg" alt="" />
+        <span class="brand">CrawlAGI</span>
+        <span class="grow"></span>
+        <span class="chip${c.chipHot ? ' hot' : ''}">${c.chip || '开源 · MIT'}</span>
+      </div>
+      <div class="kicker">${esc(c.kicker)}</div>
+      <h1>${c.title}</h1>
+      <div class="sub">${esc(c.sub)}</div>
+      <ul>${c.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>
+      <div class="shot"><img src="../site/assets/screenshots/${c.image}" alt="" /></div>
+      <div class="foot">
+        <span><b>GitHub</b> · LIRUILONGS/crawlagi</span>
+        <span>liruilongs.github.io/crawlagi</span>
+      </div>`;
+    stage.appendChild(card);
+  }
+
+  return document.fonts.ready.then(() => ({ count: CARDS.length, font: document.fonts.check('40px SC') }));
+}
+
+window.renderCards = render;
+</script>
+</body>
+</html>
