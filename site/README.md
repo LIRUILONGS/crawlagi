@@ -62,7 +62,7 @@ One-time setup in the repository: **Settings → Pages → Build and deployment 
 
 ## Refreshing the assets
 
-Screenshots in `assets/screenshots/` are placeholders right now. Replace them with real captures from the rebuilt app at about 1200 × 750: `hero.webp` (flows list), `flow-collection.webp`, `flow-keywords.webp`, `flow-data.webp` (the Data tab with ECharts), `flow-report.webp` and `flow-roles-dark.png`.
+Screenshots in `assets/screenshots/` are real captures from the FPV parts-collection campaigns (flows 83–86 plus the FPV tutorial/shop crawl): `hero.webp` (the flows list filtered to FPV), `flow-collection.webp` (采集FPV零件实拍图URL), `flow-keywords.webp`, `flow-data.webp` (FPV教程步骤抽取, the Data tab with ECharts), `flow-report.webp` and `flow-roles-dark.png`. Keep replacements at about 1200 × 750.
 
 Copy the brand files again from `frontend/public/brand/` when the brand changes: `logo.svg` over `assets/logo.svg` (the favicon uses the same file) and `og-image.png` over `assets/og-image.png`. The brand accent in the app is violet at hue 285: `#b2aeff` for highlights on dark, `#5d4fb9` for filled buttons, `#f7be2b` for the warm spark. Change `--accent`, `--accent-strong` and `--hot` at the top of `style.css` if the brand values move.
 
