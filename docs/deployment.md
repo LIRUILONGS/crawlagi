@@ -12,7 +12,7 @@ CrawlAGI is one `crawlagi` application container, one `pgvector` database, one `
 | 2 vCPU, 4 GB RAM, 20 GB free disk | The published system requirements for the stack ([`README.md:588`](../README.md)) |
 | Outbound HTTPS to your LLM provider | Every agent call is an LLM call; without one provider key nothing runs |
 | Outbound HTTPS/HTTP to the sites you crawl | The `scraper` container fetches them, not your browser |
-| Registry access for `crawlagi/crawlagi`, `vxcontrol/pgvector`, `vxcontrol/scraper`, `quay.io/...postgres-exporter` | Pulled by the stock stack. A Docker Hub mirror covers `vxcontrol/*`, not the `quay.io` exporter ([`README.md:3111`](../README.md)) |
+| Registry access for `liruilong/crawlagi`, `vxcontrol/pgvector`, `vxcontrol/scraper`, `quay.io/...postgres-exporter` | Pulled by the stock stack. A Docker Hub mirror covers `vxcontrol/*`, not the `quay.io` exporter ([`README.md:3111`](../README.md)) |
 | Read/write access to `/var/run/docker.sock` | The application creates and removes sandbox containers through it |
 
 Disk is the requirement people underestimate. Beyond the images, `DATA_DIR` holds one directory per campaign (`flow-<id>-data/`) and one PNG per screenshot under `screenshots/flow-<id>/`; the toolbox image adds roughly 1 GB of its own, and the installer budgets 10 GB for the worker images alone. Size the volume for the number of pages you expect to keep, not for a fresh install.

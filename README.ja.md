@@ -73,11 +73,11 @@ Docker（Compose v2）、少なくとも 2 vCPU、4 GB のメモリ、約 20 GB 
 
 シードされた管理者は `admin@crawlagi.com`、初期パスワードは `admin` で、初回ログイン時にパスワード変更を必須とするフラグが付いています。ログインフォームは同じアカウントの短い名前 `admin` も受け付けます。このレコードは [`backend/migrations/sql/20241026_115120_initial_state.sql`](backend/migrations/sql/20241026_115120_initial_state.sql) が挿入し、そこに保存された bcrypt ハッシュは `admin` のハッシュです。
 
-アプリケーションイメージをプルせず自分でビルドする場合——`./scripts/build-image.sh` は `local/crawlagi:<revision-or-version>` をタグ付けする——`.env` の `CRAWLAGI_IMAGE` でそれを指し示してください。デフォルトの `crawlagi/crawlagi:latest` はレジストリ参照だからです。
+アプリケーションイメージをプルせず自分でビルドする場合——`./scripts/build-image.sh` は `local/crawlagi:<revision-or-version>` をタグ付けする——`.env` の `CRAWLAGI_IMAGE` でそれを指し示してください。デフォルトの `liruilong/crawlagi:latest` はレジストリ参照だからです。
 
 ## インターフェース言語
 
-Web インターフェースは **English、简体中文、日本語、한국어、Español** の 5 言語を提供します。英語がソース言語です。すべての UI 文字列は `frontend/src/locales/en/` の下にあり（エリアごとに JSON フラグメントが 1 つ）、残り 4 つのバンドルがそのキー集合をミラーします——`frontend/` で `pnpm run i18n:check` を実行すると、キーの欠落や余分がある場合に失敗します。初回アクセス時はブラウザー言語から選択し（一致しなければ英語）、選択は `localStorage` に保存され、サイドバーのアカウントメニューまたは **設定 → アカウント** からいつでも変更できます。`en` と `zh-CN` はエントリバンドルに含まれ、`ja`、`ko`、`es` は初回選択時に読み込まれます。
+Web インターフェースは **English、简体中文、日本語、한국어、Español** の 5 言語を提供します。英語がソース言語です。すべての UI 文字列は `frontend/src/locales/en/` の下にあり（エリアごとに JSON フラグメントが 1 つ）、残り 4 つのバンドルがそのキー集合をミラーします——`frontend/` で `pnpm run i18n:check` を実行すると、キーの欠落や余分がある場合に失敗します。**既定のインターフェース言語は簡体字中国語**です。初回アクセス時はブラウザー言語から選択し、一致しなければ中国語にフォールバックします、選択は `localStorage` に保存され、サイドバーのアカウントメニューまたは **設定 → アカウント** からいつでも変更できます。`en` と `zh-CN` はエントリバンドルに含まれ、`ja`、`ko`、`es` は初回選択時に読み込まれます。
 
 ## 設定
 

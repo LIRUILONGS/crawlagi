@@ -1,17 +1,18 @@
 /* eslint-disable local/no-hardcoded-cjk -- a language is named in itself; translating
    "日本語" or "简体中文" into the current language is exactly what the switcher must not do. */
 
-// The five languages the interface ships in. The source of truth is en: every key is
-// authored there first and translated into the other four, so a missing key surfaces as a
-// visible English sentence rather than an identifier.
+// The five languages the interface ships in. English is the source: every key is authored
+// there first and translated into the other four, so a missing key surfaces as a visible
+// English sentence rather than an identifier. The default and fallback locale is Chinese:
+// a first visit with no usable browser locale lands on 简体中文.
 
-export const LOCALE_CODES = ['en', 'zh-CN', 'ja', 'ko', 'es'] as const;
+export const LOCALE_CODES = ['zh-CN', 'en', 'ja', 'ko', 'es'] as const;
 
 export type Locale = (typeof LOCALE_CODES)[number];
 
-export const DEFAULT_LOCALE: Locale = 'en';
+export const DEFAULT_LOCALE: Locale = 'zh-CN';
 
-export const FALLBACK_LOCALE: Locale = 'en';
+export const FALLBACK_LOCALE: Locale = 'zh-CN';
 
 // The name each language is called in that language: a switcher that renders "Japanese" to a
 // Japanese reader is the one control they cannot read.

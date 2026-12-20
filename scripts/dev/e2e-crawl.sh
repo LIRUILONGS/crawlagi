@@ -22,7 +22,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 PROJECT="${PROJECT:-crawlagi-crawl-e2e}"
-APP_IMAGE="${APP_IMAGE:-crawlagi/crawlagi:latest}"
+APP_IMAGE="${APP_IMAGE:-liruilong/crawlagi:latest}"
 PGVECTOR_IMAGE="${PGVECTOR_IMAGE:-pgvector/pgvector:pg17}"
 SCRAPER_IMAGE="${SCRAPER_IMAGE:-vxcontrol/scraper:latest}"
 SANDBOX_IMAGE="${SANDBOX_IMAGE:-crawlagi/toolbox:latest}"

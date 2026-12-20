@@ -88,7 +88,7 @@ pnpm run graphql:generate
 ### Docker (from the repo root)
 
 ```bash
-docker build -t crawlagi/crawlagi:latest .
+docker build -t liruilong/crawlagi:latest .
 bash scripts/build-sandbox.sh                 # builds and smoke-tests crawlagi/toolbox:latest
 docker compose up -d
 ```

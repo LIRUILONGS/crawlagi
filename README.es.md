@@ -73,11 +73,11 @@ Necesitas Docker con Compose v2, al menos 2 vCPU, 4 GB de RAM y unos 20 GB de di
 
 El administrador inicial es `admin@crawlagi.com` con la contraseña inicial `admin`, y la cuenta está marcada para cambiarla en el primer inicio de sesión. El formulario de inicio de sesión también acepta el nombre corto `admin` para esa misma cuenta. La fila la inserta [`backend/migrations/sql/20241026_115120_initial_state.sql`](backend/migrations/sql/20241026_115120_initial_state.sql) y el hash bcrypt que guarda es un hash de `admin`.
 
-Si construyes la imagen de la aplicación en lugar de descargarla —`./scripts/build-image.sh` etiqueta `local/crawlagi:<revision-or-version>`—, apunta Compose a ella con `CRAWLAGI_IMAGE` en `.env`, porque `crawlagi/crawlagi:latest` por defecto es una referencia de registro.
+Si construyes la imagen de la aplicación en lugar de descargarla —`./scripts/build-image.sh` etiqueta `local/crawlagi:<revision-or-version>`—, apunta Compose a ella con `CRAWLAGI_IMAGE` en `.env`, porque `liruilong/crawlagi:latest` por defecto es una referencia de registro.
 
 ## Idiomas de la interfaz
 
-La interfaz web se ofrece en **English, 简体中文, 日本語, 한국어 y Español**. El inglés es el idioma de origen: cada cadena de la interfaz vive en `frontend/src/locales/en/` (un fragmento JSON por área), y los otros cuatro paquetes reflejan su conjunto de claves — `pnpm run i18n:check` en `frontend/` falla cuando falta o sobra una clave. La primera visita elige el idioma según el navegador (inglés si nada coincide); la elección se guarda en `localStorage` y puede cambiarse en cualquier momento desde el menú de cuenta de la barra lateral o desde **Configuración → Cuenta**. `en` y `zh-CN` viajan en el paquete de entrada; `ja`, `ko` y `es` se cargan la primera vez que se seleccionan.
+La interfaz web se ofrece en **English, 简体中文, 日本語, 한국어 y Español**. El inglés es el idioma de origen: cada cadena de la interfaz vive en `frontend/src/locales/en/` (un fragmento JSON por área), y los otros cuatro paquetes reflejan su conjunto de claves — `pnpm run i18n:check` en `frontend/` falla cuando falta o sobra una clave. El **idioma de interfaz predeterminado es el chino (简体中文)**: la primera visita elige el idioma según el navegador y, si nada coincide, cae al chino; la elección se guarda en `localStorage` y puede cambiarse en cualquier momento desde el menú de cuenta de la barra lateral o desde **Configuración → Cuenta**. `en` y `zh-CN` viajan en el paquete de entrada; `ja`, `ko` y `es` se cargan la primera vez que se seleccionan.
 
 ## Configuración
 

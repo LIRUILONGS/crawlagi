@@ -73,11 +73,11 @@ CrawlAGI 分成四层。每项改动只属于其中一层，层决定它落在�
 
 种子管理员是 `admin@crawlagi.com`，初始密码是 `admin`，该账号被标记为首次登录必须修改密码。登录表单也接受短名 `admin`，指向同一个账号。这条记录由 [`backend/migrations/sql/20241026_115120_initial_state.sql`](backend/migrations/sql/20241026_115120_initial_state.sql) 插入，里面存的 bcrypt 哈希就是对 `admin` 的哈希。
 
-如果你自己构建应用镜像而不是拉取——`./scripts/build-image.sh` 会打上 `local/crawlagi:<revision-or-version>`——在 `.env` 里用 `CRAWLAGI_IMAGE` 指向它，因为默认的 `crawlagi/crawlagi:latest` 是 registry 引用。
+如果你自己构建应用镜像而不是拉取——`./scripts/build-image.sh` 会打上 `local/crawlagi:<revision-or-version>`——在 `.env` 里用 `CRAWLAGI_IMAGE` 指向它，因为默认的 `liruilong/crawlagi:latest` 是 registry 引用。
 
 ## 界面语言
 
-网页界面提供 **English、简体中文、日本語、한국어 和 Español** 五种语言。英文是源语言：每条界面文案都在 `frontend/src/locales/en/` 下（按区域分成 JSON 片段），其余四份语言包镜像它的 key 集合——在 `frontend/` 下跑 `pnpm run i18n:check`，缺 key 或多 key 都会失败。首次访问按浏览器语言选择（匹配不到就落在英文）；选过之后记在 `localStorage` 里，随时可以在侧边栏的账号菜单或 **设置 → 账户** 里切换。`en` 和 `zh-CN` 随入口包发布，`ja`、`ko`、`es` 在首次选中时才加载。
+网页界面提供 **English、简体中文、日本語、한국어 和 Español** 五种语言。英文是源语言：每条界面文案都在 `frontend/src/locales/en/` 下（按区域分成 JSON 片段），其余四份语言包镜像它的 key 集合——在 `frontend/` 下跑 `pnpm run i18n:check`，缺 key 或多 key 都会失败。**默认界面语言是简体中文**：首次访问按浏览器语言选择，匹配不到就落在中文；选过之后记在 `localStorage` 里，随时可以在侧边栏的账号菜单或 **设置 → 账户** 里切换。`en` 和 `zh-CN` 随入口包发布，`ja`、`ko`、`es` 在首次选中时才加载。
 
 ## 配置
 

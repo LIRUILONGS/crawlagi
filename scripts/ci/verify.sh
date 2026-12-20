@@ -453,7 +453,7 @@ docker_precheck() {
 gate_e2e() {
     local name="docker: e2e"
     local images=(
-        "crawlagi/crawlagi:latest"
+        "liruilong/crawlagi:latest"
         "crawlagi/toolbox:latest"
         "pgvector/pgvector:pg17"
         "vxcontrol/scraper:latest"
@@ -477,7 +477,7 @@ gate_e2e() {
 gate_eval() {
     local name="docker: eval"
     local images=(
-        "crawlagi/crawlagi:latest"
+        "liruilong/crawlagi:latest"
         "crawlagi/toolbox:latest"
         "pgvector/pgvector:pg17"
         "vxcontrol/scraper:latest"

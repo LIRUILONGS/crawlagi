@@ -125,7 +125,7 @@ Backend startup replays flows and can take a minute; poll rather than sleep.
   unreachable on a keyless stack. Cover those at the handler level instead of
   pretending the live 400 is the case under test.
 - **The compose file names an image, it does not build one.** The `crawlagi`
-  service is declared `image: ${CRAWLAGI_IMAGE:-crawlagi/crawlagi:latest}`, so a
+  service is declared `image: ${CRAWLAGI_IMAGE:-liruilong/crawlagi:latest}`, so a
   plain `docker compose up -d` starts a published build and every green you then
   collect belongs to somebody else's code. Build first and name it:
   `docker build -t local/crawlagi:branch . && CRAWLAGI_IMAGE=local/crawlagi:branch docker compose up -d`.
@@ -325,9 +325,9 @@ and you will need both on every write.
 
 The interface ships in **English, 简体中文, 日本語, 한국어 and Español**. English is the source: every string is authored in `frontend/src/locales/en/`, one JSON fragment per area, and `zh-CN`, `ja`, `ko` and `es` mirror that key set exactly. `en` and `zh-CN` are in the entry bundle; `ja`, `ko` and `es` are fetched on demand the first time one is selected, so an English or Chinese session does not download them.
 
-The switcher lives in two places: the **Language** submenu of the account menu at the bottom of the main sidebar, and the language buttons under **Settings → Account**. Selecting a language loads its bundle, updates `<html lang>`, and persists the choice in `localStorage` under `crawlagi.locale`; the language name in the control is always written in that language. On a first visit with no stored choice, the browser locale decides, with English as the fallback.
+The switcher lives in two places: the **Language** submenu of the account menu at the bottom of the main sidebar, and the language buttons under **Settings → Account**. Selecting a language loads its bundle, updates `<html lang>`, and persists the choice in `localStorage` under `crawlagi.locale`; the language name in the control is always written in that language. On a first visit with no stored choice, the browser locale decides; the fallback — and the default when nothing matches — is 简体中文. The switcher lists 简体中文 first.
 
-From `frontend/`, `pnpm run i18n:check` is the parity gate: it fails when a locale is missing a key the source has or carries one the source does not. The UI falls back to English for a missing key, which is why the gate is part of the suite rather than a warning.
+From `frontend/`, `pnpm run i18n:check` is the parity gate: it fails when a locale is missing a key the source has or carries one the source does not. The UI falls back to Chinese for a missing key, which is why the gate is part of the suite rather than a warning.
 
 ## Navigate the way a user does
 

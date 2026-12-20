@@ -257,7 +257,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: crawlagi/crawlagi
+          images: liruilong/crawlagi
           tags: |
             # For main branch - latest tag
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}

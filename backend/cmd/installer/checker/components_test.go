@@ -210,7 +210,7 @@ func TestComponents_ImageReference_NamesEveryReferenceButAnAbsentOne(t *testing.
 		reference, wantRepository, wantTag string
 		wantOK                             bool
 	}{
-		{"crawlagi/crawlagi", "crawlagi/crawlagi", "latest", true},
+		{"liruilong/crawlagi", "liruilong/crawlagi", "latest", true},
 		{":latest", ":latest", "latest", true},
 		{"", "", "", false},
 	}

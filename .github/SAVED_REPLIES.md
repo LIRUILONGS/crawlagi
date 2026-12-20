@@ -16,7 +16,7 @@ You can add these saved replies to [your personal GitHub account here](https://g
 
 ### Issue: Already Fixed (v1)
 ```
-Thank you for reporting this issue! This has been resolved in a recent release. Please update to the latest version (see our [releases page](https://github.com/crawlagi/crawlagi/releases)) and verify if the issue persists.
+Thank you for reporting this issue! This has been resolved in a recent release. Please update to the latest version (see our [releases page](https://github.com/LIRUILONGS/crawlagi/releases)) and verify if the issue persists.
 
 If you continue experiencing problems after updating, please:
 1. Check your configuration against our documentation
@@ -70,8 +70,8 @@ We're always open to improving CrawlAGI's functionality.
 ```
 Thank you for reporting this! To help us process your issue efficiently, please use our issue templates:
 
-- [Bug Report Template](https://github.com/crawlagi/crawlagi/blob/master/.github/ISSUE_TEMPLATE/1-bug-report.md) for problems
-- [Enhancement Template](https://github.com/crawlagi/crawlagi/blob/master/.github/ISSUE_TEMPLATE/2-enhancement.md) for suggestions
+- [Bug Report Template](https://github.com/LIRUILONGS/crawlagi/blob/master/.github/ISSUE_TEMPLATE/1-bug-report.md) for problems
+- [Enhancement Template](https://github.com/LIRUILONGS/crawlagi/blob/master/.github/ISSUE_TEMPLATE/2-enhancement.md) for suggestions
 
 Please edit your issue to include the template information. This helps ensure we have all necessary details to assist you.
 ```
@@ -97,8 +97,8 @@ Feel free to ask questions if you need guidance. We're here to help!
 Excellent work! This PR meets our quality standards and I'll proceed with merging it.
 
 If you're interested in further contributions, check our:
-- [Help Wanted Issues](https://github.com/crawlagi/crawlagi/labels/help-wanted)
-- [Good First Issues](https://github.com/crawlagi/crawlagi/labels/good-first-issue)
+- [Help Wanted Issues](https://github.com/LIRUILONGS/crawlagi/labels/help-wanted)
+- [Good First Issues](https://github.com/LIRUILONGS/crawlagi/labels/good-first-issue)
 
 Thank you for improving CrawlAGI!
 ```
@@ -121,7 +121,7 @@ Please update your PR addressing these points. Let us know if you need any clari
 
 ### PR: Missing Template (v1)
 ```
-Thank you for your contribution! Please update your PR to use our [PR template](https://github.com/crawlagi/crawlagi/blob/master/.github/PULL_REQUEST_TEMPLATE.md).
+Thank you for your contribution! Please update your PR to use our [PR template](https://github.com/LIRUILONGS/crawlagi/blob/master/.github/PULL_REQUEST_TEMPLATE.md).
 
 The template helps ensure we have:
 - Clear description of changes
@@ -141,7 +141,7 @@ Thank you for your contribution! We require an associated issue for each PR to:
 - Maintain clear project history
 
 Please:
-1. [Create an issue](https://github.com/crawlagi/crawlagi/issues/new/choose)
+1. [Create an issue](https://github.com/LIRUILONGS/crawlagi/issues/new/choose)
 2. Link it to this PR
 3. Update the PR description with the issue reference
 

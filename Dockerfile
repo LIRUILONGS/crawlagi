@@ -236,7 +236,7 @@ ARG PACKAGE_VERSION_FULL=${VER_PART}${PACKAGE_REV:+.h${PACKAGE_REV}}
 LABEL com.crawlagi.version="${PACKAGE_VERSION_FULL}"
 
 # Image Metadata
-LABEL org.opencontainers.image.source="https://github.com/crawlagi/crawlagi"
+LABEL org.opencontainers.image.source="https://github.com/LIRUILONGS/crawlagi"
 LABEL org.opencontainers.image.description="Fully autonomous AI Agents system capable of performing complex penetration testing tasks"
 LABEL org.opencontainers.image.authors="CrawlAGI Development Team"
 LABEL org.opencontainers.image.licenses="MIT License"

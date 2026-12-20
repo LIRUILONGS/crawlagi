@@ -48,7 +48,7 @@ func TestCompose_PerformStackOperation_SkipsATearDownWithNoComposeFile(t *testin
 
 // Subtests are keyed by unit: the two that fetch write the server's references, the two that tear down none.
 func TestCompose_OnlyTheFetchingOperationsWriteThePullReferences(t *testing.T) {
-	chosen := map[string]string{"CRAWLAGI_IMAGE": "crawlagi/crawlagi:2.3.4"}
+	chosen := map[string]string{"CRAWLAGI_IMAGE": "liruilong/crawlagi:2.3.4"}
 	for _, tc := range []struct {
 		name string
 		run  func(composeOperations, context.Context, ProductStack, *operationState) error

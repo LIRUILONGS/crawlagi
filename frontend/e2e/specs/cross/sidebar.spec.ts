@@ -95,7 +95,7 @@ test.describe('sidebar header', { tag: '@cross' }, () => {
             await expect(page.getByRole('menu')).toContainText('New version v2.4.0 is available');
             await expect(page.getByRole('menuitem', { name: /Release notes for v2\.4\.0/ })).toHaveAttribute(
                 'href',
-                'https://github.com/crawlagi/crawlagi/releases/tag/v2.4.0',
+                'https://github.com/LIRUILONGS/crawlagi/releases/tag/v2.4.0',
             );
             expectCleanPage(pageErrorLog);
         });

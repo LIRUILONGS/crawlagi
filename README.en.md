@@ -73,11 +73,11 @@ You need Docker with Compose v2, at least 2 vCPU, 4 GB of RAM and roughly 20 GB 
 
 The seeded administrator is `admin@crawlagi.com` with the initial password `admin`, and the account is flagged to change it on first login. The login form also accepts the short name `admin` for that same account. The row is inserted by [`backend/migrations/sql/20241026_115120_initial_state.sql`](backend/migrations/sql/20241026_115120_initial_state.sql) and the bcrypt hash it stores is a hash of `admin`.
 
-If you build the application image yourself instead of pulling one — `./scripts/build-image.sh` tags `local/crawlagi:<revision-or-version>` — point Compose at it with `CRAWLAGI_IMAGE` in `.env`, because the default `crawlagi/crawlagi:latest` is a registry reference.
+If you build the application image yourself instead of pulling one — `./scripts/build-image.sh` tags `local/crawlagi:<revision-or-version>` — point Compose at it with `CRAWLAGI_IMAGE` in `.env`, because the default `liruilong/crawlagi:latest` is a registry reference.
 
 ## Interface languages
 
-The web interface ships in **English, 简体中文, 日本語, 한국어 and Español**. English is the source: every interface string lives under `frontend/src/locales/en/` (one JSON fragment per area), and the other four bundles mirror its key set — `pnpm run i18n:check` in `frontend/` fails when a key is missing or extra. The first visit picks the language from the browser locale (English when nothing matches); a choice is kept in `localStorage` and can be changed at any time from the account menu in the sidebar or from **Settings → Account**. `en` and `zh-CN` travel in the entry bundle; `ja`, `ko` and `es` are fetched the first time they are selected.
+The web interface ships in **English, 简体中文, 日本語, 한국어 and Español**. English is the source: every interface string lives under `frontend/src/locales/en/` (one JSON fragment per area), and the other four bundles mirror its key set — `pnpm run i18n:check` in `frontend/` fails when a key is missing or extra. The **default interface language is Chinese (简体中文)**: the first visit picks the language from the browser locale, falling back to Chinese when nothing matches; a choice is kept in `localStorage` and can be changed at any time from the account menu in the sidebar or from **Settings → Account**. `en` and `zh-CN` travel in the entry bundle; `ja`, `ko` and `es` are fetched the first time they are selected.
 
 ## Configuration
 

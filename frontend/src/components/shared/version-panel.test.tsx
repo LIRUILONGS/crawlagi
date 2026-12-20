@@ -173,11 +173,11 @@ describe('VersionPanel', () => {
         expect(dialog).toHaveTextContent('10 minutes ago');
         expect(screen.getByRole('menuitem', { name: /Release notes for v2\.4\.0/ })).toHaveAttribute(
             'href',
-            'https://github.com/crawlagi/crawlagi/releases/tag/v2.4.0',
+            'https://github.com/LIRUILONGS/crawlagi/releases/tag/v2.4.0',
         );
         expect(screen.getByRole('menuitem', { name: /All releases/ })).toHaveAttribute(
             'href',
-            'https://github.com/crawlagi/crawlagi/releases',
+            'https://github.com/LIRUILONGS/crawlagi/releases',
         );
     });
 

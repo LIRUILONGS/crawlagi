@@ -24,7 +24,7 @@ import i18n from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useVersionInfo } from '@/providers/version-info-provider';
 
-export const CRAWLAGI_RELEASES_URL = 'https://github.com/crawlagi/crawlagi/releases';
+export const CRAWLAGI_RELEASES_URL = 'https://github.com/LIRUILONGS/crawlagi/releases';
 
 export const UPDATE_INSTRUCTION = i18n.t('shared.version.updateInstruction');
 

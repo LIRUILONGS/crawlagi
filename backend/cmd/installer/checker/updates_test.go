@@ -163,7 +163,7 @@ func TestUpdates_BuildImageComponentUpdate_TrustsTheServerActionOverADigestCompa
 	offer := func(edit func(*models.ImageUpdate)) models.ImageUpdate {
 		update := models.ImageUpdate{
 			Component: models.ComponentTypePentagi, OS: models.OSTypeLinux, Arch: models.ArchTypeAMD64,
-			Repository: "crawlagi/crawlagi", Tag: "latest",
+			Repository: "liruilong/crawlagi", Tag: "latest",
 		}
 		edit(&update)
 		return update
@@ -198,13 +198,13 @@ func TestUpdates_BuildImageComponentUpdate_TrustsTheServerActionOverADigestCompa
 			u.ImageHash, u.ConfigHash, u.Action = digest("m"), ptr(installed), models.ComponentActionUpgrade
 		}), ptr(installed), true, true, installed, ""},
 		{"an image never pulled is an update", offer(func(u *models.ImageUpdate) {
-			u.ImageHash, u.Action, u.PullReference = digest("b"), models.ComponentActionInstall, "crawlagi/crawlagi:latest"
+			u.ImageHash, u.Action, u.PullReference = digest("b"), models.ComponentActionInstall, "liruilong/crawlagi:latest"
 		}), nil, true, false, "", ""},
 		{"unknown carries a reason and nothing to act on", offer(func(u *models.ImageUpdate) {
 			u.Action, u.Reason = models.ComponentActionUnknown, &reason
 		}), ptr(installed), false, false, "", "tag_not_published"},
 		{"current with the installed digest stays current", offer(func(u *models.ImageUpdate) {
-			u.ImageHash, u.Action, u.PullReference = installed, models.ComponentActionCurrent, "crawlagi/crawlagi:latest"
+			u.ImageHash, u.Action, u.PullReference = installed, models.ComponentActionCurrent, "liruilong/crawlagi:latest"
 		}), ptr(installed), false, true, "", ""},
 	}
 

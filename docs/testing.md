@@ -182,7 +182,7 @@ go test ./pkg/crawl/ -race -count=1 -v
 
 ### The one-command campaign test
 
-`scripts/dev/e2e-crawl.sh` runs a whole campaign against a real target and asserts the database afterwards. It brings up an isolated compose project (`crawlagi-crawl-e2e`): `pgvector`, `scraper`, the app image `crawlagi/crawlagi:latest`, the deterministic mock LLM from `frontend/e2e/mock-llm/` with `MOCK_LLM_SCENARIO=crawl`, and two local targets — DVWA and OWASP Juice Shop. It logs in, creates a flow, polls it to terminal, then reads `toolcalls` back from postgres and requires: a `crawl` toolcall exists whose result has `fetched >= 1` and a page on the target host; a `collect_result` toolcall carries a non-empty `keywords` array; the reporter wrote a `report_result`; and the flow is `finished`.
+`scripts/dev/e2e-crawl.sh` runs a whole campaign against a real target and asserts the database afterwards. It brings up an isolated compose project (`crawlagi-crawl-e2e`): `pgvector`, `scraper`, the app image `liruilong/crawlagi:latest`, the deterministic mock LLM from `frontend/e2e/mock-llm/` with `MOCK_LLM_SCENARIO=crawl`, and two local targets — DVWA and OWASP Juice Shop. It logs in, creates a flow, polls it to terminal, then reads `toolcalls` back from postgres and requires: a `crawl` toolcall exists whose result has `fetched >= 1` and a page on the target host; a `collect_result` toolcall carries a non-empty `keywords` array; the reporter wrote a `report_result`; and the flow is `finished`.
 
 ```bash
 bash scripts/dev/e2e-crawl.sh          # add KEEP=1 to leave the stack up for inspection

@@ -614,7 +614,7 @@ func testOperationState(t *testing.T) *operationState {
 }
 
 // processorWithPullReference is a processor whose update answer names
-// crawlagi/crawlagi:2.3.4 for the crawlagi stack, with real compose operations.
+// liruilong/crawlagi:2.3.4 for the crawlagi stack, with real compose operations.
 func processorWithPullReference(t *testing.T) (*processor, *mockState) {
 	t.Helper()
 	state := newMockState(t)
@@ -624,7 +624,7 @@ func processorWithPullReference(t *testing.T) (*processor, *mockState) {
 			StackUpdates: []checker.StackUpdate{{
 				Stack: "crawlagi",
 				Components: []checker.ComponentUpdate{
-					{Component: "crawlagi", Action: "upgrade", PullReference: "crawlagi/crawlagi:2.3.4"},
+					{Component: "crawlagi", Action: "upgrade", PullReference: "liruilong/crawlagi:2.3.4"},
 				},
 			}},
 		},

@@ -31,7 +31,7 @@ const (
 	// a few kilobytes; anything near this is not a report.
 	maxSandboxReportBytes = 256 * 1024
 
-	sandboxGuideURL = "https://raw.githubusercontent.com/crawlagi/crawlagi/refs/heads/main/examples/guides/worker_node.md"
+	sandboxGuideURL = "https://raw.githubusercontent.com/LIRUILONGS/crawlagi/refs/heads/main/examples/guides/worker_node.md"
 )
 
 // sandboxLine is one line of the probe's report. The probe emits JSON so this

@@ -71,7 +71,7 @@ export GEMINI_SERVER_URL="https://generativelanguage.googleapis.com"
 # Test the provider
 docker run --rm \
   -v $(pwd)/.env:/opt/crawlagi/.env \
-  crawlagi/crawlagi /opt/crawlagi/bin/ctester -type gemini
+  liruilong/crawlagi /opt/crawlagi/bin/ctester -type gemini
 ```
 
 ### Custom Configuration
@@ -103,14 +103,14 @@ coder:
 # Using pre-configured Gemini provider
 docker run --rm \
   -v $(pwd)/.env:/opt/crawlagi/.env \
-  crawlagi/crawlagi /opt/crawlagi/bin/ctester \
+  liruilong/crawlagi /opt/crawlagi/bin/ctester \
   -config /opt/crawlagi/conf/gemini.provider.yml
 
 # Using custom configuration
 docker run --rm \
   -v $(pwd)/.env:/opt/crawlagi/.env \
   -v $(pwd)/gemini-custom.yml:/opt/crawlagi/gemini-custom.yml \
-  crawlagi/crawlagi /opt/crawlagi/bin/ctester \
+  liruilong/crawlagi /opt/crawlagi/bin/ctester \
   -type gemini \
   -config /opt/crawlagi/gemini-custom.yml
 ```
@@ -202,7 +202,7 @@ The Google AI provider is automatically available when `GEMINI_API_KEY` is set. 
 # Test basic functionality
 docker run --rm \
   -v $(pwd)/.env:/opt/crawlagi/.env \
-  crawlagi/crawlagi /opt/crawlagi/bin/ctester \
+  liruilong/crawlagi /opt/crawlagi/bin/ctester \
   -type gemini \
   -agent simple \
   -prompt "Hello, world!"
@@ -210,7 +210,7 @@ docker run --rm \
 # Test JSON functionality
 docker run --rm \
   -v $(pwd)/.env:/opt/crawlagi/.env \
-  crawlagi/crawlagi /opt/crawlagi/bin/ctester \
+  liruilong/crawlagi /opt/crawlagi/bin/ctester \
   -type gemini \
   -agent simple_json \
   -prompt "Generate a JSON object with name and age fields"
@@ -218,7 +218,7 @@ docker run --rm \
 # Test all agents
 docker run --rm \
   -v $(pwd)/.env:/opt/crawlagi/.env \
-  crawlagi/crawlagi /opt/crawlagi/bin/ctester \
+  liruilong/crawlagi /opt/crawlagi/bin/ctester \
   -type gemini
 ```
 
@@ -227,7 +227,7 @@ docker run --rm \
 - [Google AI Documentation](https://ai.google.dev/docs)
 - [Gemini API Reference](https://ai.google.dev/api)
 - [CrawlAGI Documentation](https://docs.pentagi.com)
-- [Issue Tracker](https://github.com/crawlagi/crawlagi/issues)
+- [Issue Tracker](https://github.com/LIRUILONGS/crawlagi/issues)
 
 For provider-specific issues, include:
 - Provider type: `gemini`

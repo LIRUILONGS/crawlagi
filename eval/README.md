@@ -23,7 +23,7 @@ Required images (the script fails with a clear message if one is absent):
 
 | Image | Built or pulled by |
 |---|---|
-| `crawlagi/crawlagi:latest` | `docker build -t crawlagi/crawlagi:latest .` |
+| `liruilong/crawlagi:latest` | `docker build -t liruilong/crawlagi:latest .` |
 | `crawlagi/toolbox:latest` | `bash scripts/build-sandbox.sh` |
 | `pgvector/pgvector:pg17` | `docker pull` |
 | `vxcontrol/scraper:latest` | `docker pull` |

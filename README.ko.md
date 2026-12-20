@@ -73,11 +73,11 @@ Docker(Compose v2), 최소 2 vCPU, 4 GB 메모리, 약 20 GB 디스크가 필요
 
 시드된 관리자는 `admin@crawlagi.com`, 초기 비밀번호는 `admin`이며, 첫 로그인 때 비밀번호를 변경해야 한다는 플래그가 붙어 있습니다. 로그인 폼은 같은 계정의 짧은 이름 `admin`도 받습니다. 이 레코드는 [`backend/migrations/sql/20241026_115120_initial_state.sql`](backend/migrations/sql/20241026_115120_initial_state.sql)이 삽입하며, 그 안에 저장된 bcrypt 해시는 `admin`의 해시입니다.
 
-애플리케이션 이미지를 받아오지 않고 직접 빌드한다면——`./scripts/build-image.sh`는 `local/crawlagi:<revision-or-version>`을 태그한다——`.env`의 `CRAWLAGI_IMAGE`로 그것을 가리키세요. 기본 `crawlagi/crawlagi:latest`는 레지스트리 참조이기 때문입니다.
+애플리케이션 이미지를 받아오지 않고 직접 빌드한다면——`./scripts/build-image.sh`는 `local/crawlagi:<revision-or-version>`을 태그한다——`.env`의 `CRAWLAGI_IMAGE`로 그것을 가리키세요. 기본 `liruilong/crawlagi:latest`는 레지스트리 참조이기 때문입니다.
 
 ## 인터페이스 언어
 
-웹 인터페이스는 **English, 简体中文, 日本語, 한국어, Español** 다섯 언어로 제공됩니다. 영어가 원본 언어입니다. 모든 UI 문자열은 `frontend/src/locales/en/` 아래에 있고(영역별 JSON 조각 하나), 나머지 네 개 언어 팩은 그 키 집합을 그대로 비춥니다——`frontend/`에서 `pnpm run i18n:check`를 실행하면 키가 빠지거나 남으면 실패합니다. 첫 방문 시 브라우저 언어로 선택하며(일치하는 것이 없으면 영어), 선택은 `localStorage`에 저장되고 사이드바의 계정 메뉴나 **설정 → 계정**에서 언제든 바꿀 수 있습니다. `en`과 `zh-CN`은 엔트리 번들에 포함되고, `ja`, `ko`, `es`는 처음 선택할 때 내려받습니다.
+웹 인터페이스는 **English, 简体中文, 日本語, 한국어, Español** 다섯 언어로 제공됩니다. 영어가 원본 언어입니다. 모든 UI 문자열은 `frontend/src/locales/en/` 아래에 있고(영역별 JSON 조각 하나), 나머지 네 개 언어 팩은 그 키 집합을 그대로 비춥니다——`frontend/`에서 `pnpm run i18n:check`를 실행하면 키가 빠지거나 남으면 실패합니다. **기본 인터페이스 언어는 중국어(简体中文)입니다.** 첫 방문 시 브라우저 언어로 선택하며, 일치하는 것이 없으면 중국어로 떨어집니다, 선택은 `localStorage`에 저장되고 사이드바의 계정 메뉴나 **설정 → 계정**에서 언제든 바꿀 수 있습니다. `en`과 `zh-CN`은 엔트리 번들에 포함되고, `ja`, `ko`, `es`는 처음 선택할 때 내려받습니다.
 
 ## 설정
 

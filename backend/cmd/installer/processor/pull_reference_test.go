@@ -30,7 +30,7 @@ func TestPullReference_PullReferencesForStack_KeepsOnlyResolvedComponentsOfThatS
 		{
 			Stack: "crawlagi",
 			Components: []checker.ComponentUpdate{
-				{Component: "crawlagi", Action: "upgrade", PullReference: "crawlagi/crawlagi:2.3.4"},
+				{Component: "crawlagi", Action: "upgrade", PullReference: "liruilong/crawlagi:2.3.4"},
 				// Written too, or the next `compose up` falls back to the file's default.
 				{Component: "pgvector", Action: "current", PullReference: "vxcontrol/pgvector:latest"},
 				{Component: "scraper", Action: "unknown", Reason: "tag_not_published"},
@@ -45,7 +45,7 @@ func TestPullReference_PullReferencesForStack_KeepsOnlyResolvedComponentsOfThatS
 	}
 
 	assert.Equal(t, map[string]string{
-		"CRAWLAGI_IMAGE": "crawlagi/crawlagi:2.3.4",
+		"CRAWLAGI_IMAGE": "liruilong/crawlagi:2.3.4",
 		"PGVECTOR_IMAGE": "vxcontrol/pgvector:latest",
 	}, pullReferencesForStack(updates, "crawlagi"),
 		"an unresolved component must not be written, and another stack must not leak in")
@@ -60,7 +60,7 @@ func TestPullReference_ApplyPullReferences_WritesTheEnvFileWithoutMakingTheState
 
 	require.NoError(t, p.applyPullReferences(ProductStackCrawlagi))
 
-	assert.Equal(t, map[string]string{"CRAWLAGI_IMAGE": "crawlagi/crawlagi:2.3.4"}, state.written,
+	assert.Equal(t, map[string]string{"CRAWLAGI_IMAGE": "liruilong/crawlagi:2.3.4"}, state.written,
 		"the reference was staged instead of written")
 	assert.False(t, state.IsDirty())
 }

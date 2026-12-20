@@ -23,7 +23,7 @@ ARTIFACT_DIR="$EVAL_DIR/.artifacts"
 cd "$REPO_ROOT"
 
 PROJECT="${PROJECT:-crawlagi-eval}"
-APP_IMAGE="${APP_IMAGE:-crawlagi/crawlagi:latest}"
+APP_IMAGE="${APP_IMAGE:-liruilong/crawlagi:latest}"
 SANDBOX_IMAGE="${SANDBOX_IMAGE:-crawlagi/toolbox:latest}"
 PGVECTOR_IMAGE="${PGVECTOR_IMAGE:-pgvector/pgvector:pg17}"
 SCRAPER_IMAGE="${SCRAPER_IMAGE:-vxcontrol/scraper:latest}"
@@ -186,7 +186,7 @@ run_suite() {
     [[ -f "$CASES_FILE" ]] || die "missing $CASES_FILE"
     [[ -f "$EMPTY_ENV" ]] || die "missing $EMPTY_ENV"
 
-    require_image "$APP_IMAGE" "build it with: docker build -t crawlagi/crawlagi:latest ."
+    require_image "$APP_IMAGE" "build it with: docker build -t liruilong/crawlagi:latest ."
     require_image "$SANDBOX_IMAGE" "build it with: bash scripts/build-sandbox.sh"
     require_image "$PGVECTOR_IMAGE" "pull it with: docker pull $PGVECTOR_IMAGE"
     require_image "$SCRAPER_IMAGE" "pull it with: docker pull $SCRAPER_IMAGE"

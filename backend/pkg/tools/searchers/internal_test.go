@@ -214,11 +214,11 @@ func TestInternal_AppendSources_ListsEachSourceHostAsANumberedLink(t *testing.T)
 	}
 
 	got := appendSources("answer\n\n", []string{
-		"https://github.com/crawlagi/crawlagi",
+		"https://github.com/LIRUILONGS/crawlagi",
 		"https://pentagi.com/get-started",
 	})
 	want := "answer\n\n### Sources\n\n" +
-		"1. [github.com](https://github.com/crawlagi/crawlagi)\n" +
+		"1. [github.com](https://github.com/LIRUILONGS/crawlagi)\n" +
 		"2. [pentagi.com](https://pentagi.com/get-started)\n"
 	if got != want {
 		t.Errorf("appendSources = %q, want %q", got, want)

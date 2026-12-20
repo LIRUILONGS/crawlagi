@@ -13,7 +13,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-IMAGE="${IMAGE:-crawlagi/crawlagi:latest}"
+IMAGE="${IMAGE:-liruilong/crawlagi:latest}"
 VERSION="${PACKAGE_VER:-ce}"
 REVISION="${PACKAGE_REV:-}"
 

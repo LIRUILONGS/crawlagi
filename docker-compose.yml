@@ -23,7 +23,7 @@ networks:
 
 services:
   crawlagi:
-    image: ${CRAWLAGI_IMAGE:-crawlagi/crawlagi:latest}
+    image: ${CRAWLAGI_IMAGE:-liruilong/crawlagi:latest}
     restart: unless-stopped
     container_name: ${CRAWLAGI_CONTAINER_NAME:-crawlagi}
     hostname: crawlagi
@@ -211,6 +211,7 @@ services:
       - DOCKER_INSIDE_CERT_PATH=${DOCKER_INSIDE_CERT_PATH:-}
       - DOCKER_INSIDE_POLICY_TESTS=${DOCKER_INSIDE_POLICY_TESTS:-}
       - DOCKER_NETWORK=${DOCKER_NETWORK:-crawlagi-network}
+      - DOCKER_SANDBOX_EGRESS=${DOCKER_SANDBOX_EGRESS:-internet}
       - DOCKER_PUBLIC_IP=${DOCKER_PUBLIC_IP:-}
       - DOCKER_WORK_DIR=${DOCKER_WORK_DIR:-}
       - DOCKER_DEFAULT_IMAGE=${DOCKER_DEFAULT_IMAGE:-}

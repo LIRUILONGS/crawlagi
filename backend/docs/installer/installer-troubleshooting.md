@@ -142,7 +142,7 @@ func (m *FormModel) ensureFocusVisible() {
 **What is currently known**:
 - Use only the official CrawlAGI installer downloads linked from the project README.
 - Select the archive that matches your Mac CPU architecture: `darwin/amd64` for Intel Macs or `darwin/arm64` for Apple silicon.
-- Maintainer notes in [issue #249](https://github.com/crawlagi/crawlagi/issues/249) report that the installer files are signed with the project certificate and that the checked `arm64` and `amd64` builds had zero VirusTotal detections.
+- Maintainer notes in [issue #249](https://github.com/LIRUILONGS/crawlagi/issues/249) report that the installer files are signed with the project certificate and that the checked `arm64` and `amd64` builds had zero VirusTotal detections.
 - The maintainers have contacted Apple about the warning and are awaiting a response.
 
 **Recommended handling**:
