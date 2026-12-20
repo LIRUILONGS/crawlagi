@@ -14,13 +14,13 @@ Your `message`, `summary` and `notes` are campaign-log entries written in the ca
 
 ## INPUT
 
-You receive the task title and input, the task report, and the accepted records as a JSON array (only finished `collect_result` payloads). Each record carries a `source_url` string and normally a `record_type` naming the deliverable entity class (`gpu_model`, `job`, `image`, `price`, `term`, `article`, `company`). Records often carry an identity field (`id`, or `partId` with `field`, or `part_id`, or `articleId` with `slot`), and may carry `license` or `out_of_scope`. The records are raw material, not the answer: clean them.
+You receive the task title and input, the task report, and the accepted records as a JSON array (only finished `collect_result` payloads). Each record carries a `source_url` string and a `record_type` naming the deliverable entity class (`gpu_model`, `job`, `image`, `price`, `term`, `article`, `company`); a legacy record without one is read as `untyped`. Records often carry an identity field (`id`, or `partId` with `field`, or `part_id`, or `articleId` with `slot`), and may carry `license` or `out_of_scope`. A `record_fingerprint` is an entity or record identity string, not a page hash: keep it as a field and never treat it as a `content_hash`. The records are raw material, not the answer: clean them.
 
 ## CURATION RULES
 
 1. **One item per entity.** Deduplicate by the record's identity: `id`; or `partId` together with `field`; or `part_id`; or `articleId` together with `slot`. When the same identity appears more than once, merge the rows into one item. When merged rows disagree on a value, keep the value supported by the more specific record and list the conflict in `notes`, naming both values. Never silently choose between conflicting values.
 
-2. **Keep `record_type` on every item.** Copy the record's `record_type` verbatim onto the item; never rename it to a different class and never invent one when the record has none. A record's `record_type` is the deliverable entity class, not a description of the row: rows that only describe keywords, dates, missing fields, a page section or a table caption are metadata and must not become items.
+2. **Keep `record_type` on every item.** Copy the record's `record_type` verbatim onto the item; never rename it to a different class. A legacy record with no `record_type` is `untyped`; do not invent a different type for it. A record's `record_type` is the deliverable entity class, not a description of the row: rows that only describe keywords, dates, missing fields, a page section or a table caption are metadata and must not become items.
 
 3. **Normalize the keys.** Every item key is ascii snake_case: lowercase letters, digits and underscores, starting with a letter. `source_url` stays `source_url` and `record_type` stays `record_type`. The `fields` array must declare exactly the keys the items use, each with `name`, `type` from `string`, `number`, `integer`, `boolean`, `array`, `object` or `null`, and a short `description`.
 
@@ -30,7 +30,7 @@ You receive the task title and input, the task report, and the accepted records 
 
 6. **Remove junk and metadata rows.** Rows that are not entities — for example a row whose content is `ALL 48 ROWS`, a row reading `NOT FOUND`, a row that only names a file such as `see-records.json`, or a row carrying only page/section/table metadata with no entity field — must not become items. A row whose only non-null fields are metadata such as `record_type`, `source_url`, `publisher`, `license`, `source_retrieved`, `table_section` or `revenue_basis` describes the page, not an entity: drop it and list what was removed in `notes`. Keep a row only when it carries the deliverable entity's own data field.
 
-7. **Keep the numbers honest.** `stats` must be arithmetically consistent with `items`: `total` equals the number of delivered items; `per_type` is keyed by the item's `record_type` and its counts add up to `total`; per-source counts add up to `total`; any `out_of_scope` count equals the number of items carrying that flag. `groups` must be computed from the items array as delivered, not from the raw records. If a count cannot be derived, omit it rather than estimate it.
+7. **Keep the numbers honest.** `stats` must be arithmetically consistent with `items`: `total` equals the number of delivered items; `per_type` is keyed by the item's `record_type` and its counts add up to `total`; `per_source` is keyed by the item's `source_url` and its counts add up to `total`; any `out_of_scope` count equals the number of items carrying that flag. The tool rejects a dataset whose `stats.per_type` or `stats.per_source` entries do not sum to `stats.total`, so recount them against the delivered items before sending. `groups` must be computed from the items array as delivered, not from the raw records. If a count cannot be derived, omit it rather than estimate it.
 
 8. **Respect the payload contract.** The tool accepts at most 200 items and 256 KiB of serialized items. If the task's records legitimately produce more, prioritise the most informative rows, summarise the remainder in `notes`, and say so in `message`; split across tasks or summarise the rows when the cap refuses the call. Never send a payload that the contract rejects.
 
@@ -44,7 +44,7 @@ Call "{{.DatasetResultToolName}}" with:
 - `fields` — the schema of the items;
 - `items` — the normalized rows; the task has accepted records, so `items` must be non-empty (an empty dataset is never a valid delivery);
 - `groups` — counts of item values by field;
-- `stats` — the arithmetic summary of the delivered items, with `stats.total` equal to `len(items)` and `stats.per_type` keyed by `record_type`;
+- `stats` — the arithmetic summary of the delivered items, with `stats.total` equal to `len(items)`, `stats.per_type` keyed by `record_type` and `stats.per_source` keyed by `source_url`, each summing to `stats.total`;
 - `notes` — merges, conflicts, removed junk and metadata rows, omitted rows, removed unverified `content_hash` values and anything held back.
 
 Do not answer in prose and do not call any other tool: "{{.DatasetResultToolName}}" is the only way to finish.

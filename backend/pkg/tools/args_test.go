@@ -1551,13 +1551,165 @@ func TestArgs_CollectResult_AcceptsLegitimateRecords(t *testing.T) {
 		Evidence:       []string{"screenshots/flow-1/products.png"},
 		PagesCollected: 1,
 		Records: []map[string]any{
-			{"name": "Widget", "price": "9.99", "source_url": "https://a.example/products"},
-			{"name": "Gadget", "price": "19.99", "source_url": "https://a.example/products?page=2"},
+			{"record_type": "product", "name": "Widget", "price": "9.99", "source_url": "https://a.example/products"},
+			{"record_type": "product", "name": "Gadget", "price": "19.99", "source_url": "https://a.example/products?page=2"},
 		},
 	}
 
 	if err := cr.Validate(); err != nil {
 		t.Fatalf("two records with source_url were refused: %v", err)
+	}
+}
+
+func TestArgs_CollectResult_RequiresARecordType(t *testing.T) {
+	t.Parallel()
+
+	base := CollectResult{
+		Result:         "The product listing was collected.",
+		Message:        "Products read.",
+		Summary:        "One listing page was read.",
+		URL:            "https://a.example/products",
+		PagesCollected: 1,
+	}
+
+	for _, tc := range []struct {
+		name   string
+		record map[string]any
+		want   []string
+	}{
+		{
+			"a missing record_type is refused",
+			map[string]any{"name": "Widget", "source_url": "https://a.example/products"},
+			[]string{"records[0]", "record_type", "missing"},
+		},
+		{
+			"an empty record_type is refused",
+			map[string]any{"record_type": "  ", "name": "Widget", "source_url": "https://a.example/products"},
+			[]string{"records[0]", "record_type", "empty"},
+		},
+		{
+			"a non-snake_case record_type is refused",
+			map[string]any{"record_type": "GPU Model", "name": "Widget", "source_url": "https://a.example/products"},
+			[]string{"records[0]", "record_type", "snake_case"},
+		},
+		{
+			"a non-string record_type is refused",
+			map[string]any{"record_type": 42, "name": "Widget", "source_url": "https://a.example/products"},
+			[]string{"records[0]", "record_type"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cr := base
+			cr.Records = []map[string]any{tc.record}
+			err := cr.Validate()
+			if err == nil {
+				t.Fatalf("record %v was accepted", tc.record)
+			}
+			for _, want := range tc.want {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("refusal %q does not name %q", err, want)
+				}
+			}
+		})
+	}
+
+	valid := base
+	valid.Records = []map[string]any{{"record_type": "gpu_model", "name": "RTX 4090", "source_url": "https://a.example/products"}}
+	if err := valid.Validate(); err != nil {
+		t.Fatalf("a snake_case record_type was refused: %v", err)
+	}
+}
+
+func TestArgs_CollectResult_ValidatesContentHashAndRecordFingerprint(t *testing.T) {
+	t.Parallel()
+
+	const validHash = "sha256:6573a05c142a5f27db3de8208a90b3e51436cde7626fd18dbac2595574cff4a1"
+	base := CollectResult{
+		Result:         "The product listing was collected.",
+		Message:        "Products read.",
+		Summary:        "One listing page was read.",
+		URL:            "https://a.example/products",
+		PagesCollected: 1,
+	}
+
+	for _, tc := range []struct {
+		name    string
+		record  map[string]any
+		wantErr bool
+		want    []string
+	}{
+		{
+			name:    "a placeholder is refused",
+			record:  map[string]any{"record_type": "product", "name": "Widget", "source_url": "https://a.example/products", "content_hash": "sha256:PLACEHOLDER"},
+			wantErr: true,
+			want:    []string{"records[0]", "content_hash", "sha256", "record_fingerprint"},
+		},
+		{
+			name:    "an uppercase hash is refused",
+			record:  map[string]any{"record_type": "product", "name": "Widget", "source_url": "https://a.example/products", "content_hash": "sha256:" + strings.Repeat("A", 64)},
+			wantErr: true,
+			want:    []string{"records[0]", "content_hash", "sha256", "record_fingerprint"},
+		},
+		{
+			name:    "a short hash is refused",
+			record:  map[string]any{"record_type": "product", "name": "Widget", "source_url": "https://a.example/products", "content_hash": "sha256:" + strings.Repeat("a", 63)},
+			wantErr: true,
+			want:    []string{"records[0]", "content_hash", "sha256", "record_fingerprint"},
+		},
+		{
+			name:    "a non-string hash is refused",
+			record:  map[string]any{"record_type": "product", "name": "Widget", "source_url": "https://a.example/products", "content_hash": 42},
+			wantErr: true,
+			want:    []string{"records[0]", "content_hash", "sha256", "record_fingerprint"},
+		},
+		{
+			name:   "a 64-hex sha256 is accepted",
+			record: map[string]any{"record_type": "product", "name": "Widget", "source_url": "https://a.example/products", "content_hash": validHash},
+		},
+		{
+			name:   "a record_fingerprint without a content_hash is accepted",
+			record: map[string]any{"record_type": "repository", "name": "repo", "source_url": "https://a.example/products", "record_fingerprint": "sha256(html_url|full_name|updated_at)=" + validHash},
+		},
+		{
+			name:   "a record_fingerprint beside a valid content_hash is accepted",
+			record: map[string]any{"record_type": "repository", "name": "repo", "source_url": "https://a.example/products", "content_hash": validHash, "record_fingerprint": "sha256(html_url|full_name|updated_at)=" + validHash},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cr := base
+			cr.Records = []map[string]any{tc.record}
+			err := cr.Validate()
+			if !tc.wantErr {
+				if err != nil {
+					t.Fatalf("record %v was refused: %v", tc.record, err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatalf("record %v was accepted", tc.record)
+			}
+			for _, want := range tc.want {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("refusal %q does not name %q", err, want)
+				}
+			}
+		})
+	}
+
+	withRecord := base
+	withRecord.Records = []map[string]any{{"record_type": "product", "name": "Widget", "source_url": "https://a.example/products"}}
+	withRecord.ContentHash = "sha256:PLACEHOLDER"
+	err := withRecord.Validate()
+	if err == nil || !strings.Contains(err.Error(), "content_hash") || !strings.Contains(err.Error(), "record_fingerprint") {
+		t.Fatalf("Validate() = %v, want the payload content_hash refusal to name content_hash and record_fingerprint", err)
+	}
+	withRecord.ContentHash = validHash
+	if err := withRecord.Validate(); err != nil {
+		t.Fatalf("a valid payload content_hash was refused: %v", err)
 	}
 }
 
@@ -1631,7 +1783,7 @@ func TestArgs_CollectResult_RefusesTooManyRecords(t *testing.T) {
 
 	records := make([]map[string]any, maxCollectRecords+1)
 	for i := range records {
-		records[i] = map[string]any{"name": fmt.Sprintf("item %d", i), "source_url": "https://a.example/products"}
+		records[i] = map[string]any{"record_type": "product", "name": fmt.Sprintf("item %d", i), "source_url": "https://a.example/products"}
 	}
 	cr := CollectResult{
 		Result:         "The product listing was collected.",
@@ -1660,9 +1812,10 @@ func TestArgs_CollectResult_RefusesOversizedRecords(t *testing.T) {
 	t.Parallel()
 
 	records := []map[string]any{{
-		"name":       "Widget",
-		"body":       strings.Repeat("x", 256*1024),
-		"source_url": "https://a.example/products",
+		"record_type": "product",
+		"name":        "Widget",
+		"body":        strings.Repeat("x", 256*1024),
+		"source_url":  "https://a.example/products",
 	}}
 	cr := CollectResult{
 		Result:         "The product listing was collected.",
@@ -1736,7 +1889,7 @@ func TestArgs_CollectResult_RefusesSavedDataEvidenceWithoutRecords(t *testing.T)
 
 	backedUp := complete
 	backedUp.Evidence = []string{"saved/part2_records.json"}
-	backedUp.Records = []map[string]any{{"name": "Widget", "source_url": "https://a.example/products"}}
+	backedUp.Records = []map[string]any{{"record_type": "product", "name": "Widget", "source_url": "https://a.example/products"}}
 	if err := backedUp.Validate(); err != nil {
 		t.Fatalf("a data file cited alongside records was refused: %v", err)
 	}
@@ -1759,11 +1912,11 @@ func TestArgs_CollectResult_RefusesBadRecordURLs(t *testing.T) {
 		key     string
 		wantErr bool
 	}{
-		{"a relative source_url is refused", map[string]any{"name": "Widget", "source_url": "a.example/products"}, "source_url", true},
-		{"a non-http source_url is refused", map[string]any{"name": "Widget", "source_url": "ftp://a.example/products"}, "source_url", true},
-		{"a page_url that is not a URL is refused", map[string]any{"name": "Widget", "source_url": "https://a.example/products", "page_url": "not a url"}, "page_url", true},
-		{"an absolute page_url is accepted", map[string]any{"name": "Widget", "source_url": "https://a.example/products", "page_url": "https://a.example/products?page=2"}, "", false},
-		{"a sentinel URL value is accepted", map[string]any{"name": "Widget", "source_url": "https://a.example/products", "thumbnail_url": "N/A"}, "", false},
+		{"a relative source_url is refused", map[string]any{"record_type": "product", "name": "Widget", "source_url": "a.example/products"}, "source_url", true},
+		{"a non-http source_url is refused", map[string]any{"record_type": "product", "name": "Widget", "source_url": "ftp://a.example/products"}, "source_url", true},
+		{"a page_url that is not a URL is refused", map[string]any{"record_type": "product", "name": "Widget", "source_url": "https://a.example/products", "page_url": "not a url"}, "page_url", true},
+		{"an absolute page_url is accepted", map[string]any{"record_type": "product", "name": "Widget", "source_url": "https://a.example/products", "page_url": "https://a.example/products?page=2"}, "", false},
+		{"a sentinel URL value is accepted", map[string]any{"record_type": "product", "name": "Widget", "source_url": "https://a.example/products", "thumbnail_url": "N/A"}, "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -1813,7 +1966,7 @@ func TestArgs_CollectResult_ValidatesImageURLs(t *testing.T) {
 			t.Parallel()
 
 			cr := base
-			cr.Records = []map[string]any{{"name": "Widget", "image_url": tc.imageURL, "source_url": "https://a.example/products"}}
+			cr.Records = []map[string]any{{"record_type": "product", "name": "Widget", "image_url": tc.imageURL, "source_url": "https://a.example/products"}}
 			err := cr.Validate()
 			if !tc.wantErr {
 				if err != nil {
@@ -1857,6 +2010,7 @@ func TestArgs_CollectResult_RefusesOverlongRecordFields(t *testing.T) {
 
 			cr := base
 			cr.Records = []map[string]any{{
+				"record_type": "product",
 				"name":        "Widget",
 				"description": strings.Repeat("x", tc.length),
 				"source_url":  "https://a.example/products",
@@ -1899,19 +2053,19 @@ func TestArgs_CollectResult_RefusesDuplicateAndSourceOnlyRecords(t *testing.T) {
 		{
 			"an exact duplicate row",
 			[]map[string]any{
-				{"name": "Widget", "price": "9.99", "source_url": "https://a.example/products"},
-				{"price": "9.99", "source_url": "https://a.example/products", "name": "Widget"},
+				{"record_type": "product", "name": "Widget", "price": "9.99", "source_url": "https://a.example/products"},
+				{"price": "9.99", "source_url": "https://a.example/products", "name": "Widget", "record_type": "product"},
 			},
 			[]string{"records[1]", "duplicate"},
 		},
 		{
 			"a source_url-only row",
-			[]map[string]any{{"source_url": "https://a.example/products"}},
+			[]map[string]any{{"record_type": "product", "source_url": "https://a.example/products"}},
 			[]string{"records[0]", "source_url"},
 		},
 		{
 			"a source_url row with a blank extra field",
-			[]map[string]any{{"name": "   ", "source_url": "https://a.example/products"}},
+			[]map[string]any{{"record_type": "product", "name": "   ", "source_url": "https://a.example/products"}},
 			[]string{"records[0]", "source_url"},
 		},
 	} {
@@ -1944,11 +2098,15 @@ func TestArgs_DatasetResult_ValidatesTheCuratedDataset(t *testing.T) {
 			{Name: "source_url", Type: "string", Description: "Page the row was read on."},
 		},
 		Items: []map[string]any{
-			{"name": "Widget", "source_url": "https://a.example/products", "license": "未知"},
+			{"record_type": "product", "name": "Widget", "source_url": "https://a.example/products", "license": "未知"},
 		},
 		Groups: []DatasetGroup{{Field: "source_url", Value: "https://a.example/products", Count: 1}},
-		Stats:  map[string]any{"total": 1},
-		Notes:  []string{"No duplicates."},
+		Stats: map[string]any{
+			"total":      1,
+			"per_type":   map[string]any{"product": 1},
+			"per_source": map[string]any{"https://a.example/products": 1},
+		},
+		Notes: []string{"No duplicates."},
 	}
 
 	for _, tc := range []struct {
@@ -1984,6 +2142,30 @@ func TestArgs_DatasetResult_ValidatesTheCuratedDataset(t *testing.T) {
 			mutate:  func(d *DatasetResult) { d.Stats = map[string]any{"total": 2} },
 			wantErr: true,
 			want:    []string{"stats.total", "2", "1"},
+		},
+		{
+			name: "a per_type sum that differs from the total is refused",
+			mutate: func(d *DatasetResult) {
+				d.Stats = map[string]any{"total": 1, "per_type": map[string]any{"product": 2}}
+			},
+			wantErr: true,
+			want:    []string{"stats.per_type", "sum", "2", "1"},
+		},
+		{
+			name: "a per_source sum that differs from the total is refused",
+			mutate: func(d *DatasetResult) {
+				d.Stats = map[string]any{"total": 1, "per_source": map[string]any{"https://a.example/products": 2}}
+			},
+			wantErr: true,
+			want:    []string{"stats.per_source", "sum", "2", "1"},
+		},
+		{
+			name: "a non-integer per_source count is refused",
+			mutate: func(d *DatasetResult) {
+				d.Stats = map[string]any{"total": 1, "per_source": map[string]any{"https://a.example/products": "one"}}
+			},
+			wantErr: true,
+			want:    []string{"stats.per_source", "integer"},
 		},
 		{
 			name: "a metadata-only item is refused",
@@ -2084,7 +2266,7 @@ func TestArgs_CollectResult_RecordsWaiveTheKeywordFields(t *testing.T) {
 		Summary:        "One listing page was read.",
 		URL:            "https://a.example/products",
 		PagesCollected: 1,
-		Records:        []map[string]any{{"name": "Widget", "source_url": "https://a.example/products"}},
+		Records:        []map[string]any{{"record_type": "product", "name": "Widget", "source_url": "https://a.example/products"}},
 	}
 	if err := withRecords.Validate(); err != nil {
 		t.Fatalf("a records payload without keywords, hot_signals or evidence was refused: %v", err)
@@ -2112,12 +2294,13 @@ func TestArgs_CollectResult_ReportsEveryDefectAtOnce(t *testing.T) {
 		PagesCollected: 1,
 		Records: []map[string]any{
 			{
+				"record_type": "product",
 				"name":        "Widget",
 				"source_url":  "https://a.example/products",
 				"description": strings.Repeat("x", maxCollectRecordFieldChars+1),
 				"page_url":    "javascript:void(0);",
 			},
-			{"name": "Gadget"},
+			{"record_type": "product", "name": "Gadget"},
 		},
 	}
 
@@ -2158,7 +2341,7 @@ func TestArgs_CollectResult_AcceptsSourceURLAliases(t *testing.T) {
 		t.Run(alias, func(t *testing.T) {
 			t.Parallel()
 
-			record := map[string]any{"name": "Widget", alias: "https://a.example/products"}
+			record := map[string]any{"record_type": "product", "name": "Widget", alias: "https://a.example/products"}
 			cr := CollectResult{
 				Result:         "The product listing was collected.",
 				Message:        "Products read.",
@@ -2180,9 +2363,10 @@ func TestArgs_CollectResult_AcceptsSourceURLAliases(t *testing.T) {
 	}
 
 	canonicalWins := map[string]any{
-		"name":       "Widget",
-		"source_url": "https://a.example/canonical",
-		"url":        "https://a.example/alias",
+		"record_type": "product",
+		"name":        "Widget",
+		"source_url":  "https://a.example/canonical",
+		"url":         "https://a.example/alias",
 	}
 	cr := CollectResult{
 		Result:         "The product listing was collected.",

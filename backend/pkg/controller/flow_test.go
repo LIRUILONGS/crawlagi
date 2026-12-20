@@ -129,14 +129,61 @@ func (t *flowDeadlineTask) Run(ctx context.Context) error {
 func TestFlow_ExecTask_AttachesTheFlowWallClock(t *testing.T) {
 	t.Setenv(flowWallClockEnv, "1h")
 	started := time.Now()
+	q := &createFakeQuerier{flow: database.Flow{ID: reservedFlowID}}
 	task := &flowDeadlineTask{}
-	fw := &flowWorker{ctx: t.Context(), logger: logrus.WithField("component", "test")}
+	fw := &flowWorker{
+		ctx:     t.Context(),
+		logger:  logrus.WithField("component", "test"),
+		flowCtx: &FlowContext{DB: q, FlowID: reservedFlowID},
+	}
 
 	require.NoError(t, fw.execTask(t.Context(), "run", "input", task))
 
 	deadline, ok := task.seen.Value(flowWallClockDeadlineKey{}).(time.Time)
 	require.True(t, ok, "the task must see a flow wall-clock deadline")
 	assert.WithinDuration(t, started.Add(time.Hour), deadline, 5*time.Second)
+	require.True(t, q.flow.WallClockDeadline.Valid, "the deadline must be persisted on the flow row")
+	assert.Equal(t, deadline, q.flow.WallClockDeadline.Time)
+}
+
+func TestFlow_ExecTask_ReusesThePersistedWallClockDeadline(t *testing.T) {
+	t.Setenv(flowWallClockEnv, "1h")
+	persisted := time.Now().Add(15 * time.Minute).Truncate(time.Second)
+	q := &createFakeQuerier{flow: database.Flow{
+		ID:                reservedFlowID,
+		WallClockDeadline: sql.NullTime{Time: persisted, Valid: true},
+	}}
+	task := &flowDeadlineTask{}
+	fw := &flowWorker{
+		ctx:     t.Context(),
+		logger:  logrus.WithField("component", "test"),
+		flowCtx: &FlowContext{DB: q, FlowID: reservedFlowID},
+	}
+
+	require.NoError(t, fw.execTask(t.Context(), "run", "input", task))
+
+	deadline, ok := task.seen.Value(flowWallClockDeadlineKey{}).(time.Time)
+	require.True(t, ok, "the task must see the persisted flow wall-clock deadline")
+	assert.Equal(t, persisted, deadline, "a reload must keep the stored deadline instead of starting a fresh hour")
+}
+
+func TestFlow_SetStatus_ClearsTheWallClockWhenTheFlowLeavesRunning(t *testing.T) {
+	q := &createFakeQuerier{flow: database.Flow{
+		ID:                reservedFlowID,
+		Status:            database.FlowStatusRunning,
+		WallClockDeadline: sql.NullTime{Time: time.Now().Add(time.Hour), Valid: true},
+	}}
+	fw := &flowWorker{
+		logger: logrus.WithField("component", "test"),
+		flowCtx: &FlowContext{
+			DB:        q,
+			FlowID:    reservedFlowID,
+			Publisher: &cascadeFakePublisher{},
+		},
+	}
+
+	require.NoError(t, fw.SetStatus(t.Context(), database.FlowStatusWaiting))
+	assert.False(t, q.flow.WallClockDeadline.Valid, "waiting time must not stay inside the flow budget")
 }
 
 func startScriptedFlowWorker(t *testing.T, tc TaskController) (*flowWorker, *createFakeQuerier) {
@@ -486,6 +533,20 @@ type loadFlowQuerier struct {
 	containers []database.Container
 	tasks      []database.Task
 	statuses   []database.UpdateContainerStatusParams
+}
+
+func (*loadFlowQuerier) EnsureFlowWallClockDeadline(
+	ctx context.Context, _ database.EnsureFlowWallClockDeadlineParams,
+) (sql.NullTime, error) {
+	if err := ctx.Err(); err != nil {
+		return sql.NullTime{}, err
+	}
+
+	return sql.NullTime{}, nil
+}
+
+func (*loadFlowQuerier) ClearFlowWallClockDeadline(ctx context.Context, _ int64) error {
+	return ctx.Err()
 }
 
 func (q *loadFlowQuerier) GetUser(context.Context, int64) (database.GetUserRow, error) {

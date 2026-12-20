@@ -1,6 +1,7 @@
 package docker
 
 import (
+	"archive/tar"
 	"bytes"
 	"context"
 	"encoding/binary"
@@ -19,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"crawlagi/pkg/config"
 	"crawlagi/pkg/database"
 
 	cerrdefs "github.com/containerd/errdefs"
@@ -783,6 +785,92 @@ func TestClient_RunContainer_HostNetworkSkipsPortPublishing(t *testing.T) {
 
 	// /work is still provisioned; host networking only changes reachability
 	require.Equal(t, "/work", mountAt(t, inspect, "/work").Destination)
+}
+
+func TestClient_RunContainer_NoEgressUsesNoNetwork(t *testing.T) {
+	dc, _ := newRunContainerClient(t)
+	dc.egress = config.SandboxEgressNone
+	dc.network = "host"
+	dc.publicIP = "127.0.0.1"
+	dc.portsBase = BaseContainerPortsNumber
+
+	containerConfig := probeConfig()
+	_, inspect := runProbeContainer(t, dc, probeName(t), 26, containerConfig, nil)
+
+	require.Equal(t, container.NetworkMode("none"), inspect.HostConfig.NetworkMode)
+	require.Empty(t, containerConfig.ExposedPorts)
+	require.Empty(t, inspect.HostConfig.PortBindings)
+	require.Empty(t, inspect.NetworkSettings.Ports)
+	require.NotContains(t, inspect.NetworkSettings.Networks, "host")
+	require.Contains(t, inspect.NetworkSettings.Networks, "none")
+}
+
+func TestClient_ResolveSandboxIdentity_ReadsTheContainerUser(t *testing.T) {
+	dc, _ := newRunContainerClient(t)
+	containerConfig := probeConfig()
+	containerConfig.User = "1000:1000"
+
+	row, _ := runProbeContainer(t, dc, probeName(t), 27, containerConfig, nil)
+
+	identity, err := dc.ResolveSandboxIdentity(t.Context(), row.LocalID.String)
+	require.NoError(t, err)
+	require.Equal(t, SandboxIdentity{UID: 1000, GID: 1000}, identity)
+}
+
+func TestClient_ResolveSandboxIdentity_ReportsAMissingContainer(t *testing.T) {
+	dc, _ := newRunContainerClient(t)
+
+	_, err := dc.ResolveSandboxIdentity(t.Context(), probeName(t))
+	require.ErrorContains(t, err, "inspect container")
+}
+
+// A screenshot tar with the sandbox owner lands at the advertised path for both storage types.
+func TestClient_CopyToContainer_LandsAScreenshotOwnedByTheSandboxUser(t *testing.T) {
+	tests := []struct {
+		name string
+		bind bool
+	}{
+		{name: "a named volume"},
+		{name: "a bind mount", bind: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dc, _ := newRunContainerClient(t)
+			if tt.bind {
+				dc.hostDir = dc.dataDir
+			}
+			const flowID = int64(28)
+			containerConfig := probeConfig()
+			containerConfig.User = "1000:1000"
+			row, _ := runProbeContainer(t, dc, probeName(t), flowID, containerConfig, nil)
+
+			var buf bytes.Buffer
+			tw := tar.NewWriter(&buf)
+			for _, dir := range []string{"screenshots", "screenshots/flow-28"} {
+				require.NoError(t, tw.WriteHeader(&tar.Header{
+					Typeflag: tar.TypeDir, Name: dir, Mode: 0o755, Uid: 1000, Gid: 1000,
+				}))
+			}
+			require.NoError(t, tw.WriteHeader(&tar.Header{
+				Typeflag: tar.TypeReg, Name: "screenshots/flow-28/shot.png",
+				Mode: 0o644, Size: int64(len("png")), Uid: 1000, Gid: 1000,
+			}))
+			_, err := tw.Write([]byte("png"))
+			require.NoError(t, err)
+			require.NoError(t, tw.Close())
+
+			require.NoError(t, dc.CopyToContainer(t.Context(), row.LocalID.String, WorkFolderPathInContainer, &buf,
+				client.CopyToContainerOptions{AllowOverwriteDirWithFile: true}))
+
+			stat := runInSandbox(t, dc, row.LocalID.String, "stat -c '%u:%g %a' /work/screenshots/flow-28/shot.png")
+			require.Equal(t, "1000:1000 644", strings.TrimSpace(stat))
+			require.Equal(t, "png", runInSandbox(t, dc, row.LocalID.String, "cat /work/screenshots/flow-28/shot.png"))
+			if tt.bind {
+				require.FileExists(t, filepath.Join(dc.dataDir, "flow-28", "screenshots", "flow-28", "shot.png"))
+			}
+		})
+	}
 }
 
 // An image that cannot be pulled falls back to the default in the config, the row and the daemon.

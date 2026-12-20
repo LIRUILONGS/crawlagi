@@ -146,6 +146,10 @@ func TestTemplates_GetDefaultPrompts_PromptsCarryTheirKeyPhrases(t *testing.T) {
 				"## Scope", "## Coverage", "## Keywords", "## Source mix", "## Caveats", "## Gaps", "## Evidence index", "## Records",
 				"official-only evidence", "image-only benchmark pages", "JS shells", "byte truncation",
 				"no keywords were recorded", "record count", "record types", "top source hosts",
+				"Lead `## Records` with the operator-requested deliverable",
+				"when the operator asked for keywords rather than entities",
+				"lead with the count of keyword rows delivered in `## Keywords`",
+				"Never lead with a supporting type's row count",
 			},
 		},
 		{
@@ -156,6 +160,9 @@ func TestTemplates_GetDefaultPrompts_PromptsCarryTheirKeyPhrases(t *testing.T) {
 				"One item per entity", "source_url", "license", "未知", "out_of_scope",
 				"stats", "groups", "split across tasks", "Never invent a value",
 				"ALL 48 ROWS", "NOT FOUND", "see-records.json", "SUMMARIZATION AWARENESS PROTOCOL",
+				"`per_source` is keyed by the item's `source_url`",
+				"`stats.per_type` or `stats.per_source` entries do not sum to `stats.total`",
+				"record_fingerprint",
 			},
 		},
 		{
@@ -166,6 +173,7 @@ func TestTemplates_GetDefaultPrompts_PromptsCarryTheirKeyPhrases(t *testing.T) {
 				"operator's goal sets the plan", "operator's requested counts", "at most one substitution",
 				"before the page-budget share runs out", "extra stores",
 				"manifest", "expected id list", "subtask's description",
+				"six subtasks", "at most 20 pages", "120 pages",
 			},
 		},
 		{

@@ -23,9 +23,11 @@ import (
 type performerDatasetCuratorQuerier struct {
 	performerChainQuerier
 
-	toolcalls []database.Toolcall
-	tasks     []database.Task
-	chains    []database.CreateMsgChainParams
+	toolcalls        []database.Toolcall
+	tasks            []database.Task
+	chains           []database.CreateMsgChainParams
+	createdToolcalls []database.CreateToolcallParams
+	finishedCalls    []database.UpdateToolcallFinishedResultParams
 }
 
 func (q *performerDatasetCuratorQuerier) GetFlowToolcalls(ctx context.Context, _ int64) ([]database.Toolcall, error) {
@@ -60,6 +62,48 @@ func (q *performerDatasetCuratorQuerier) CreateMsgChain(ctx context.Context, arg
 	q.chains = append(q.chains, arg)
 
 	return database.Msgchain{ID: int64(len(q.chains))}, nil
+}
+
+func (q *performerDatasetCuratorQuerier) CreateToolcall(ctx context.Context, arg database.CreateToolcallParams) (database.Toolcall, error) {
+	if err := ctx.Err(); err != nil {
+		return database.Toolcall{}, err
+	}
+
+	q.createdToolcalls = append(q.createdToolcalls, arg)
+	toolcall := database.Toolcall{
+		ID:        int64(len(q.toolcalls)) + 1000,
+		CallID:    arg.CallID,
+		Status:    arg.Status,
+		Name:      arg.Name,
+		Args:      arg.Args,
+		FlowID:    arg.FlowID,
+		TaskID:    arg.TaskID,
+		SubtaskID: arg.SubtaskID,
+	}
+	q.toolcalls = append(q.toolcalls, toolcall)
+
+	return toolcall, nil
+}
+
+func (q *performerDatasetCuratorQuerier) UpdateToolcallFinishedResult(
+	ctx context.Context, arg database.UpdateToolcallFinishedResultParams,
+) (database.Toolcall, error) {
+	if err := ctx.Err(); err != nil {
+		return database.Toolcall{}, err
+	}
+
+	q.finishedCalls = append(q.finishedCalls, arg)
+	for i := range q.toolcalls {
+		if q.toolcalls[i].ID != arg.ID {
+			continue
+		}
+		q.toolcalls[i].Status = database.ToolcallStatusFinished
+		q.toolcalls[i].Result = arg.Result
+		q.toolcalls[i].DurationSeconds = arg.DurationSeconds
+		return q.toolcalls[i], nil
+	}
+
+	return database.Toolcall{}, errors.New("the fallback tool call was not created before it was finished")
 }
 
 type performerDatasetCuratorFlowExecutor struct {
@@ -249,6 +293,8 @@ func TestPerformer_PerformTaskDatasetCurator_CuratesTheTasksRecordsIntoADatasetC
 	require.Len(t, executor.calls, 1)
 	assert.Equal(t, tools.DatasetResultToolName, executor.calls[0].name)
 	assert.Contains(t, executor.calls[0].args, `"stats":{"total":2}`)
+	assert.Empty(t, db.createdToolcalls, "a successful curator run must not also write a fallback dataset")
+	assert.Empty(t, db.finishedCalls, "a successful curator run must not also finish a fallback dataset")
 }
 
 // A record's content_hash survives only when a crawl page of the task produced
@@ -363,6 +409,118 @@ func TestPerformer_PerformTaskDatasetCurator_RetriesOnceAfterAnEmptyDataset(t *t
 	require.GreaterOrEqual(t, len(executor.calls), 2)
 	assert.Contains(t, executor.calls[0].args, `"items":[]`)
 	assert.Contains(t, executor.calls[len(executor.calls)-1].args, `"stats":{"total":1}`)
+}
+
+func TestPerformer_PerformTaskDatasetCurator_BuildsAFallbackDatasetAfterTwoFailures(t *testing.T) {
+	const taskID = int64(7)
+	recordsArgs, err := json.Marshal(map[string]any{
+		"records": []map[string]any{
+			{"id": "1", "record_type": "job", "title": "Developer", "salary": 100, "source_url": "https://a.example/jobs"},
+			{"title": "Legacy job", "salary": 200, "source_url": "https://b.example/jobs"},
+			{"id": "1", "record_type": "job", "title": "Developer", "salary": 100, "source_url": "https://a.example/jobs"},
+		},
+	})
+	require.NoError(t, err)
+	const invalidArgs = `{"message":"Curated.","items":[{"title":"Developer","source_url":"https://a.example/jobs"}],"stats":{"total":2}}`
+
+	db := &performerDatasetCuratorQuerier{
+		toolcalls: []database.Toolcall{
+			{ID: 1, Name: tools.CollectResultToolName, Args: recordsArgs, TaskID: sql.NullInt64{Int64: taskID, Valid: true}, Status: database.ToolcallStatusFinished},
+		},
+		tasks: []database.Task{{ID: taskID, Title: "Collect jobs", Input: "List the jobs."}},
+	}
+	executor := &performerDatasetCuratorExecutor{}
+	prv := mock.NewProvider(provider.ProviderOpenAI, "openai", "curator-model")
+	prv.SetSequentialResponses(
+		performerDatasetToolCall("call_1", invalidArgs),
+		invalidArgs,
+		invalidArgs,
+		invalidArgs,
+		performerDatasetToolCall("call_2", invalidArgs),
+		invalidArgs,
+		invalidArgs,
+		invalidArgs,
+	)
+
+	fp := newFlowProvider()
+	fp.flowID = 42
+	fp.db = db
+	fp.Provider = prv
+	fp.prompter = templates.NewDefaultPrompter()
+	fp.executor = performerDatasetCuratorFlowExecutor{executor: executor}
+	fp.language = "English"
+	fp.tcIDTemplate = "toolu_{r:24:b}"
+
+	require.NoError(t, fp.performTaskDatasetCurator(context.Background(), taskID))
+
+	var curatorChains []database.CreateMsgChainParams
+	for _, chain := range db.chains {
+		if chain.Type == database.MsgchainTypeDatasetCurator {
+			curatorChains = append(curatorChains, chain)
+		}
+	}
+	require.Len(t, curatorChains, 2, "the curator must run once, fail validation, and be retried once before the fallback")
+
+	require.Len(t, db.createdToolcalls, 1)
+	require.Len(t, db.finishedCalls, 1)
+	created := db.createdToolcalls[0]
+	assert.Equal(t, tools.DatasetResultToolName, created.Name)
+	assert.Equal(t, database.ToolcallStatusRunning, created.Status)
+	assert.Equal(t, sql.NullInt64{Int64: taskID, Valid: true}, created.TaskID)
+	assert.Equal(t, fp.flowID, created.FlowID)
+	assert.NotEmpty(t, created.CallID)
+	assert.Equal(t, "dataset result successfully processed", db.finishedCalls[0].Result)
+
+	var fallbackCall database.Toolcall
+	for _, call := range db.toolcalls {
+		if call.Name == tools.DatasetResultToolName && call.Status == database.ToolcallStatusFinished {
+			fallbackCall = call
+		}
+	}
+	require.NotZero(t, fallbackCall.ID)
+	assert.Equal(t, database.ToolcallStatusFinished, fallbackCall.Status)
+
+	var dataset tools.DatasetResult
+	require.NoError(t, json.Unmarshal(fallbackCall.Args, &dataset))
+	require.NoError(t, dataset.Validate(), "the auto-built dataset must satisfy the dataset contract")
+	require.Len(t, dataset.Items, 2, "the duplicate record must be deduplicated")
+	for _, item := range dataset.Items {
+		assert.NotEmpty(t, item["record_type"], "the fallback must give every item a record_type")
+	}
+	assert.Equal(t, "untyped", dataset.Items[1]["record_type"], "a legacy record without record_type gets untyped")
+
+	assert.Equal(t, float64(2), dataset.Stats["total"])
+	perType := dataset.Stats["per_type"].(map[string]any)
+	assert.Equal(t, float64(1), perType["job"])
+	assert.Equal(t, float64(1), perType["untyped"])
+	perSource := dataset.Stats["per_source"].(map[string]any)
+	assert.Equal(t, float64(1), perSource["https://a.example/jobs"])
+	assert.Equal(t, float64(1), perSource["https://b.example/jobs"])
+
+	groupCounts := map[string]int{}
+	for _, group := range dataset.Groups {
+		value, _ := group.Value.(string)
+		groupCounts[group.Field+":"+value] = group.Count
+	}
+	assert.Equal(t, 1, groupCounts["record_type:job"])
+	assert.Equal(t, 1, groupCounts["record_type:untyped"])
+	assert.Equal(t, 1, groupCounts["source_host:a.example"])
+	assert.Equal(t, 1, groupCounts["source_host:b.example"])
+
+	fieldTypes := map[string]string{}
+	for _, field := range dataset.Fields {
+		fieldTypes[field.Name] = field.Type
+	}
+	assert.Equal(t, "integer", fieldTypes["salary"])
+	assert.NotContains(t, fieldTypes, "link", "the union must contain only record keys")
+	assert.Equal(t, "string", fieldTypes["source_url"])
+	assert.Equal(t, "string", fieldTypes["record_type"])
+
+	assert.Contains(t, dataset.Message, "Auto-built")
+	assert.Contains(t, dataset.Message, "failed after two attempts")
+	joinedNotes := strings.Join(dataset.Notes, " ")
+	assert.Contains(t, joinedNotes, "auto-built")
+	assert.Contains(t, joinedNotes, "dataset curator failed after two attempts")
 }
 
 func performerDatasetToolCall(id, arguments string) *llms.ContentResponse {

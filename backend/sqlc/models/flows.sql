@@ -41,6 +41,17 @@ SET title = $1, model = $2, language = $3, tool_call_id_template = $4, functions
 WHERE id = $7
 RETURNING *;
 
+-- name: EnsureFlowWallClockDeadline :one
+UPDATE flows
+SET wall_clock_deadline = COALESCE(wall_clock_deadline, sqlc.arg(deadline)::timestamptz)
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING wall_clock_deadline;
+
+-- name: ClearFlowWallClockDeadline :exec
+UPDATE flows
+SET wall_clock_deadline = NULL
+WHERE id = $1;
+
 -- name: UpdateFlowStatus :one
 UPDATE flows
 SET status = $1

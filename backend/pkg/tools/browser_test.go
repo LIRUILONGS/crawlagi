@@ -20,7 +20,9 @@ import (
 	"testing"
 	"time"
 
+	"crawlagi/pkg/config"
 	"crawlagi/pkg/crawl"
+	"crawlagi/pkg/docker"
 )
 
 // browserTarget is the only page the stand-in scraper serves.
@@ -1033,6 +1035,45 @@ func TestBrowser_CaptureScreenshot_ReusesTheURLAlreadyInTheFlow(t *testing.T) {
 	}
 	if files := browserScreenshotFiles(t, dataDir); len(files) != 1 {
 		t.Errorf("saved files = %d, want 1: a repeat URL adds no file", len(files))
+	}
+}
+
+// The app data directory is /work only for a bind mount, so every capture is copied into the sandbox too.
+func TestBrowser_CaptureScreenshot_CopiesTheFileIntoTheSandbox(t *testing.T) {
+	ts := browserScraper(t, nil)
+	dataDir := t.TempDir()
+	scp := &browserScreenshotRecorder{}
+	dc := &fakeDockerClient{identity: docker.SandboxIdentity{UID: 1000, GID: 1000}}
+	fte := &flowToolsExecutor{flowID: 7, cfg: &config.Config{DataDir: dataDir}, docker: dc}
+	b := &browser{
+		flowID: 7, dataDir: dataDir, scPubURL: ts.URL, scp: scp, robots: allowRobots(),
+		syncScreenshot: fte.syncScreenshotToContainer,
+	}
+
+	path, err := b.CaptureScreenshot(t.Context(), browserTarget)
+	if err != nil {
+		t.Fatalf("CaptureScreenshot() returned an error: %v", err)
+	}
+	if dc.copies != 1 {
+		t.Fatalf("CopyToContainer() calls = %d, want 1", dc.copies)
+	}
+	if dc.copiedInto != "crawlagi-terminal-7" || dc.copiedTo != "/work" {
+		t.Fatalf("copied into %q at %q, want crawlagi-terminal-7 at /work", dc.copiedInto, dc.copiedTo)
+	}
+
+	tarPath := "screenshots/flow-7/" + filepath.Base(path)
+	if got := dc.copied[tarPath]; got != string(browserScreenshotPNG) {
+		t.Errorf("the copied screenshot holds %d bytes, want the %d rendered bytes", len(got), len(browserScreenshotPNG))
+	}
+	header, ok := dc.copiedHeaders[tarPath]
+	if !ok {
+		t.Fatalf("the copied archive has no header for %q", tarPath)
+	}
+	if header.Uid != 1000 || header.Gid != 1000 {
+		t.Errorf("the copied screenshot is owned by %d:%d, want 1000:1000", header.Uid, header.Gid)
+	}
+	if header.Mode != 0o644 {
+		t.Errorf("the copied screenshot mode = %o, want 644", header.Mode)
 	}
 }
 

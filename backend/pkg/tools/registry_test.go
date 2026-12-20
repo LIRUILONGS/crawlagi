@@ -273,12 +273,12 @@ func TestRegistry_GetRegistryDefinitions_StatesTheArgumentLimits(t *testing.T) {
 		{
 			name: "collect_result records",
 			tool: CollectResultToolName,
-			want: []string{"source_url", "aliases", "4000", "http/https", "200 rows"},
+			want: []string{"source_url", "aliases", "4000", "http/https", "200 rows", "record_type", "record_fingerprint", "sha256"},
 		},
 		{
 			name: "dataset_result strictness",
 			tool: DatasetResultToolName,
-			want: []string{"items must be non-empty", "stats.total", "record_type"},
+			want: []string{"items must be non-empty", "stats.total", "record_type", "per_source", "sum to stats.total"},
 		},
 		{
 			name: "crawl path regexes",

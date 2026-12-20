@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"slices"
 	"sync"
@@ -182,6 +183,20 @@ type finishFakeQuerier struct {
 	subtaskStatus      []database.UpdateSubtaskStatusParams
 	assistantStatus    []database.UpdateAssistantStatusParams
 	assistantStatusErr error
+}
+
+func (*finishFakeQuerier) EnsureFlowWallClockDeadline(
+	ctx context.Context, _ database.EnsureFlowWallClockDeadlineParams,
+) (sql.NullTime, error) {
+	if err := ctx.Err(); err != nil {
+		return sql.NullTime{}, err
+	}
+
+	return sql.NullTime{}, nil
+}
+
+func (*finishFakeQuerier) ClearFlowWallClockDeadline(ctx context.Context, _ int64) error {
+	return ctx.Err()
 }
 
 func (f *finishFakeQuerier) GetFlow(ctx context.Context, _ int64) (database.Flow, error) {
@@ -435,6 +450,34 @@ func (f *createFakeQuerier) UpdateFlowStatus(
 	return f.flow, nil
 }
 
+func (f *createFakeQuerier) EnsureFlowWallClockDeadline(
+	ctx context.Context, arg database.EnsureFlowWallClockDeadlineParams,
+) (sql.NullTime, error) {
+	f.mx.Lock()
+	defer f.mx.Unlock()
+
+	if err := ctx.Err(); err != nil {
+		return sql.NullTime{}, err
+	}
+	if !f.flow.WallClockDeadline.Valid {
+		f.flow.WallClockDeadline = sql.NullTime{Time: arg.Deadline, Valid: true}
+	}
+
+	return f.flow.WallClockDeadline, nil
+}
+
+func (f *createFakeQuerier) ClearFlowWallClockDeadline(ctx context.Context, _ int64) error {
+	f.mx.Lock()
+	defer f.mx.Unlock()
+
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	f.flow.WallClockDeadline = sql.NullTime{}
+
+	return nil
+}
+
 func (f *createFakeQuerier) GetFlowContainers(ctx context.Context, _ int64) ([]database.Container, error) {
 	f.mx.Lock()
 	defer f.mx.Unlock()
@@ -576,6 +619,20 @@ type lifecycleQuerier struct {
 
 	mx          sync.Mutex
 	statusCalls []database.UpdateAssistantStatusParams
+}
+
+func (*lifecycleQuerier) EnsureFlowWallClockDeadline(
+	ctx context.Context, _ database.EnsureFlowWallClockDeadlineParams,
+) (sql.NullTime, error) {
+	if err := ctx.Err(); err != nil {
+		return sql.NullTime{}, err
+	}
+
+	return sql.NullTime{}, nil
+}
+
+func (*lifecycleQuerier) ClearFlowWallClockDeadline(ctx context.Context, _ int64) error {
+	return ctx.Err()
 }
 
 func (*lifecycleQuerier) GetUser(_ context.Context, id int64) (database.GetUserRow, error) {

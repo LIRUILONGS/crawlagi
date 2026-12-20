@@ -128,6 +128,9 @@ type fakeDockerClient struct {
 	removeErr error
 	launchErr error
 
+	identity    docker.SandboxIdentity
+	identityErr error
+
 	probed         []string // the Docker ids the running probe was asked about
 	execContainer  string
 	execCreated    client.ExecCreateOptions
@@ -136,8 +139,9 @@ type fakeDockerClient struct {
 	copies         int
 	copiedInto     string
 	copiedTo       string
-	copied         map[string]string // regular files of the last archive copied in, by tar path
-	writtenContent string            // the first regular file of the last archive copied in
+	copied         map[string]string     // regular files of the last archive copied in, by tar path
+	copiedHeaders  map[string]tar.Header // every header of the last archive copied in, by tar path
+	writtenContent string                // the first regular file of the last archive copied in
 	removed        []dockerRemoval
 	launches       []dockerLaunch
 }
@@ -265,6 +269,7 @@ func (d *fakeDockerClient) CopyToContainer(
 	}
 
 	d.copied, d.writtenContent = map[string]string{}, ""
+	d.copiedHeaders = map[string]tar.Header{}
 	archive := tar.NewReader(src)
 	for {
 		hdr, err := archive.Next()
@@ -274,6 +279,7 @@ func (d *fakeDockerClient) CopyToContainer(
 		if err != nil {
 			return err
 		}
+		d.copiedHeaders[hdr.Name] = *hdr
 		if hdr.Typeflag != tar.TypeReg {
 			continue
 		}
@@ -305,6 +311,16 @@ func (d *fakeDockerClient) CopyFromContainer(context.Context, string, string) (i
 	}
 
 	return io.NopCloser(&chunkedReader{src: bytes.NewReader(archive)}), d.stat, nil
+}
+
+func (d *fakeDockerClient) ResolveSandboxIdentity(ctx context.Context, _ string) (docker.SandboxIdentity, error) {
+	if err := ctx.Err(); err != nil {
+		return docker.SandboxIdentity{}, err
+	}
+	if d.identityErr != nil {
+		return docker.SandboxIdentity{}, d.identityErr
+	}
+	return d.identity, nil
 }
 
 func (d *fakeDockerClient) Cleanup(context.Context) error { return nil }

@@ -355,7 +355,7 @@ func TestReport_AggregateRecords_VerifiesContentHashAgainstCrawlPages(t *testing
 	t.Parallel()
 
 	const realContentHash = "sha256:100a90ec4b68d97bbf124e59777598c14ef1712431150946b4f3f3c41d0e71b3"
-	const reportedHash = "sha256:reported-by-the-crawl"
+	const reportedHash = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	const fabricatedHash = "sha256:2f1b6ad4ee4a2f0f2b0d9e6c5d8f3e0c1a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d"
 
 	const taskID int64 = 7
@@ -374,6 +374,7 @@ func TestReport_AggregateRecords_VerifiesContentHashAgainstCrawlPages(t *testing
 		{"id": "real", "record_type": "article", "source_url": "https://a.example/page", "content_hash": realContentHash},
 		{"id": "reported", "record_type": "article", "source_url": "https://a.example/page", "content_hash": reportedHash},
 		{"id": "fabricated", "record_type": "article", "source_url": "https://a.example/page", "content_hash": fabricatedHash},
+		{"id": "fingerprinted", "record_type": "article", "source_url": "https://a.example/page", "record_fingerprint": realContentHash},
 	}
 	calls := []database.Toolcall{
 		{Name: CrawlToolName, TaskID: database.Int64ToNullInt64(&crawlTask), Status: database.ToolcallStatusFinished, Result: string(crawlResult)},
@@ -407,6 +408,14 @@ func TestReport_AggregateRecords_VerifiesContentHashAgainstCrawlPages(t *testing
 	}
 	if _, ok := toCurate[1]["content_hash"]; ok {
 		t.Error("the fabricated hash survived curation input stripping")
+	}
+
+	fingerprinted := map[string]any{"id": "fingerprinted", "record_fingerprint": realContentHash}
+	if removed := StripUnverifiedContentHashes([]map[string]any{fingerprinted}, map[string]struct{}{}); removed != 0 {
+		t.Errorf("removed = %d, want 0: record_fingerprint is not a content hash", removed)
+	}
+	if got := fingerprinted["record_fingerprint"]; got != realContentHash {
+		t.Errorf("record_fingerprint = %v, want it untouched", got)
 	}
 }
 

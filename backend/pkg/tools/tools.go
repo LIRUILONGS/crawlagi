@@ -1,6 +1,8 @@
 package tools
 
 import (
+	"archive/tar"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -709,13 +711,16 @@ func (fte *flowToolsExecutor) findMissingInContainer(ctx context.Context, entrie
 
 // copyEntriesToContainer writes all missing files as a single tar stream into the container.
 func (fte *flowToolsExecutor) copyEntriesToContainer(ctx context.Context, entries []fileSyncEntry) error {
+	containerName := PrimaryTerminalName(fte.cfg.TenantPrefix(), fte.flowID)
+	uid, gid := sandboxFileOwner(ctx, fte.docker, containerName)
+	owner := flowfiles.TarOwner{UID: uid, GID: gid}
+
 	pr, pw := io.Pipe()
 	errCh := make(chan error, 1)
 	go func() {
-		errCh <- flowfiles.WriteFilesTar(pw, convertSyncEntriesToTarEntries(entries))
+		errCh <- flowfiles.WriteFilesTar(pw, convertSyncEntriesToTarEntries(entries), owner)
 	}()
 
-	containerName := PrimaryTerminalName(fte.cfg.TenantPrefix(), fte.flowID)
 	copyErr := fte.docker.CopyToContainer(ctx, containerName, docker.WorkFolderPathInContainer, pr,
 		client.CopyToContainerOptions{AllowOverwriteDirWithFile: true})
 	pr.Close()
@@ -737,6 +742,66 @@ func convertSyncEntriesToTarEntries(entries []fileSyncEntry) []flowfiles.TarEntr
 		})
 	}
 	return tarEntries
+}
+
+func (fte *flowToolsExecutor) newBrowserTool(taskID, subtaskID *int64) Tool {
+	tool := NewBrowserTool(
+		fte.flowID, taskID, subtaskID,
+		fte.cfg.DataDir, fte.cfg.ScraperPrivateURL, fte.cfg.ScraperPublicURL,
+		fte.scp,
+	)
+	if b, ok := tool.(*browser); ok && fte.docker != nil {
+		b.syncScreenshot = fte.syncScreenshotToContainer
+	}
+
+	return tool
+}
+
+// syncScreenshotToContainer copies a screenshot into the sandbox so it is
+// reachable at /work/screenshots/flow-<id>/<name> for a bind mount and a named
+// volume alike, since the app's data directory is only the former.
+func (fte *flowToolsExecutor) syncScreenshotToContainer(ctx context.Context, name string, data []byte) error {
+	containerName := PrimaryTerminalName(fte.cfg.TenantPrefix(), fte.flowID)
+	uid, gid := sandboxFileOwner(ctx, fte.docker, containerName)
+
+	tarBuffer := &bytes.Buffer{}
+	archiveWriter := tar.NewWriter(tarBuffer)
+	flowDir := path.Join(flowfiles.ScreenshotsDirName, fmt.Sprintf("flow-%d", fte.flowID))
+	for _, dir := range []string{flowfiles.ScreenshotsDirName, flowDir} {
+		if err := archiveWriter.WriteHeader(&tar.Header{
+			Typeflag: tar.TypeDir,
+			Name:     dir,
+			Mode:     0755,
+			ModTime:  time.Now(),
+			Uid:      uid,
+			Gid:      gid,
+		}); err != nil {
+			return fmt.Errorf("tar archive header generation failed: %w", err)
+		}
+	}
+	if err := archiveWriter.WriteHeader(&tar.Header{
+		Typeflag: tar.TypeReg,
+		Name:     path.Join(flowDir, name),
+		Mode:     0644,
+		Size:     int64(len(data)),
+		ModTime:  time.Now(),
+		Uid:      uid,
+		Gid:      gid,
+	}); err != nil {
+		return fmt.Errorf("tar archive header generation failed: %w", err)
+	}
+	if _, err := archiveWriter.Write(data); err != nil {
+		return fmt.Errorf("tar archive content serialization failed: %w", err)
+	}
+	if err := archiveWriter.Close(); err != nil {
+		return fmt.Errorf("failed to close tar writer: %w", err)
+	}
+
+	if err := fte.docker.CopyToContainer(ctx, containerName, docker.WorkFolderPathInContainer, tarBuffer,
+		client.CopyToContainerOptions{AllowOverwriteDirWithFile: true}); err != nil {
+		return fmt.Errorf("container screenshot transfer failed: %w", err)
+	}
+	return nil
 }
 
 func (fte *flowToolsExecutor) cachedUploadsDir() (string, error) {
@@ -872,13 +937,7 @@ func (fte *flowToolsExecutor) GetAssistantExecutor(cfg AssistantExecutorConfig) 
 		FileToolName:     term.Handle,
 	}
 
-	browser := NewBrowserTool(
-		fte.flowID, nil, nil,
-		fte.cfg.DataDir,
-		fte.cfg.ScraperPrivateURL,
-		fte.cfg.ScraperPublicURL,
-		fte.scp,
-	)
+	browser := fte.newBrowserTool(nil, nil)
 	if browser.IsAvailable() {
 		definitions = append(definitions, registryDefinitions[BrowserToolName])
 		handlers[BrowserToolName] = browser.Handle
@@ -1149,15 +1208,7 @@ func (fte *flowToolsExecutor) GetInstallerExecutor(cfg InstallerExecutorConfig) 
 		summarizer: cfg.Summarizer,
 	}
 
-	browser := NewBrowserTool(
-		fte.flowID,
-		cfg.TaskID,
-		cfg.SubtaskID,
-		fte.cfg.DataDir,
-		fte.cfg.ScraperPrivateURL,
-		fte.cfg.ScraperPublicURL,
-		fte.scp,
-	)
+	browser := fte.newBrowserTool(cfg.TaskID, cfg.SubtaskID)
 	if browser.IsAvailable() {
 		ce.definitions = append(ce.definitions, registryDefinitions[BrowserToolName])
 		ce.handlers[BrowserToolName] = browser.Handle
@@ -1258,15 +1309,7 @@ func (fte *flowToolsExecutor) GetCoderExecutor(cfg CoderExecutorConfig) (Context
 		summarizer: cfg.Summarizer,
 	}
 
-	browser := NewBrowserTool(
-		fte.flowID,
-		cfg.TaskID,
-		cfg.SubtaskID,
-		fte.cfg.DataDir,
-		fte.cfg.ScraperPrivateURL,
-		fte.cfg.ScraperPublicURL,
-		fte.scp,
-	)
+	browser := fte.newBrowserTool(cfg.TaskID, cfg.SubtaskID)
 	if browser.IsAvailable() {
 		ce.definitions = append(ce.definitions, registryDefinitions[BrowserToolName])
 		ce.handlers[BrowserToolName] = browser.Handle
@@ -1386,15 +1429,7 @@ func (fte *flowToolsExecutor) GetCrawlerExecutor(cfg CrawlerExecutorConfig) (Con
 		summarizer: cfg.Summarizer,
 	}
 
-	browser := NewBrowserTool(
-		fte.flowID,
-		cfg.TaskID,
-		cfg.SubtaskID,
-		fte.cfg.DataDir,
-		fte.cfg.ScraperPrivateURL,
-		fte.cfg.ScraperPublicURL,
-		fte.scp,
-	)
+	browser := fte.newBrowserTool(cfg.TaskID, cfg.SubtaskID)
 	if browser.IsAvailable() {
 		ce.definitions = append(ce.definitions, registryDefinitions[BrowserToolName])
 		ce.handlers[BrowserToolName] = browser.Handle
@@ -1456,11 +1491,7 @@ func (fte *flowToolsExecutor) buildCrawlHandler(taskID, subtaskID *int64) (Execu
 		return fte.crawlHandlerFactory(fte.cfg)
 	}
 
-	browserTool := NewBrowserTool(
-		fte.flowID, taskID, subtaskID,
-		fte.cfg.DataDir, fte.cfg.ScraperPrivateURL, fte.cfg.ScraperPublicURL,
-		fte.scp,
-	)
+	browserTool := fte.newBrowserTool(taskID, subtaskID)
 
 	var capture func(context.Context, string) (string, error)
 	if capturer, ok := browserTool.(*browser); ok {
@@ -1509,15 +1540,7 @@ func (fte *flowToolsExecutor) GetSearcherExecutor(cfg SearcherExecutorConfig) (C
 		summarizer: cfg.Summarizer,
 	}
 
-	browser := NewBrowserTool(
-		fte.flowID,
-		cfg.TaskID,
-		cfg.SubtaskID,
-		fte.cfg.DataDir,
-		fte.cfg.ScraperPrivateURL,
-		fte.cfg.ScraperPublicURL,
-		fte.scp,
-	)
+	browser := fte.newBrowserTool(cfg.TaskID, cfg.SubtaskID)
 	if browser.IsAvailable() {
 		ce.definitions = append(ce.definitions, registryDefinitions[BrowserToolName])
 		ce.handlers[BrowserToolName] = browser.Handle
@@ -1605,15 +1628,7 @@ func (fte *flowToolsExecutor) GetGeneratorExecutor(cfg GeneratorExecutorConfig) 
 		barriers: map[string]struct{}{SubtaskListToolName: {}},
 	}
 
-	browser := NewBrowserTool(
-		fte.flowID,
-		&cfg.TaskID,
-		nil,
-		fte.cfg.DataDir,
-		fte.cfg.ScraperPrivateURL,
-		fte.cfg.ScraperPublicURL,
-		fte.scp,
-	)
+	browser := fte.newBrowserTool(&cfg.TaskID, nil)
 	if browser.IsAvailable() {
 		ce.definitions = append(ce.definitions, registryDefinitions[BrowserToolName])
 		ce.handlers[BrowserToolName] = browser.Handle
@@ -1675,15 +1690,7 @@ func (fte *flowToolsExecutor) GetRefinerExecutor(cfg RefinerExecutorConfig) (Con
 		barriers: map[string]struct{}{SubtaskPatchToolName: {}},
 	}
 
-	browser := NewBrowserTool(
-		fte.flowID,
-		&cfg.TaskID,
-		nil,
-		fte.cfg.DataDir,
-		fte.cfg.ScraperPrivateURL,
-		fte.cfg.ScraperPublicURL,
-		fte.scp,
-	)
+	browser := fte.newBrowserTool(&cfg.TaskID, nil)
 	if browser.IsAvailable() {
 		ce.definitions = append(ce.definitions, registryDefinitions[BrowserToolName])
 		ce.handlers[BrowserToolName] = browser.Handle
@@ -1839,15 +1846,7 @@ func (fte *flowToolsExecutor) GetEnricherExecutor(cfg EnricherExecutorConfig) (C
 		ce.handlers[GraphitiSearchToolName] = graphitiSearch.Handle
 	}
 
-	browser := NewBrowserTool(
-		fte.flowID,
-		cfg.TaskID,
-		cfg.SubtaskID,
-		fte.cfg.DataDir,
-		fte.cfg.ScraperPrivateURL,
-		fte.cfg.ScraperPublicURL,
-		fte.scp,
-	)
+	browser := fte.newBrowserTool(cfg.TaskID, cfg.SubtaskID)
 	if browser.IsAvailable() {
 		ce.definitions = append(ce.definitions, registryDefinitions[BrowserToolName])
 		ce.handlers[BrowserToolName] = browser.Handle

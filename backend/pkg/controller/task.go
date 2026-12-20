@@ -19,6 +19,7 @@ import (
 const (
 	defaultFlowWallClock = 4 * time.Hour
 	flowWallClockEnv     = "FLOW_WALL_CLOCK"
+	maxSubtasksPerTask   = 6
 )
 
 type flowWallClockDeadlineKey struct{}
@@ -35,7 +36,38 @@ func withFlowWallClock(ctx context.Context, budget time.Duration) context.Contex
 		return ctx
 	}
 
-	return context.WithValue(ctx, flowWallClockDeadlineKey{}, time.Now().Add(budget))
+	return withFlowWallClockDeadline(ctx, time.Now().Add(budget))
+}
+
+func withFlowWallClockDeadline(ctx context.Context, deadline time.Time) context.Context {
+	return context.WithValue(ctx, flowWallClockDeadlineKey{}, deadline)
+}
+
+// attachFlowWallClock reuses the deadline persisted on the flow row so a
+// reload resumes the budget instead of starting a fresh one. The row is cleared
+// when the flow leaves Running, which keeps waiting time out of the budget.
+func (fw *flowWorker) attachFlowWallClock(ctx context.Context) context.Context {
+	budget := flowWallClock()
+	if budget <= 0 {
+		return ctx
+	}
+
+	deadline := time.Now().Add(budget)
+	if fw.flowCtx != nil && fw.flowCtx.DB != nil {
+		stored, err := fw.flowCtx.DB.EnsureFlowWallClockDeadline(ctx, database.EnsureFlowWallClockDeadlineParams{
+			ID:       fw.flowCtx.FlowID,
+			Deadline: deadline,
+		})
+		if err != nil {
+			if fw.logger != nil {
+				fw.logger.WithError(err).Warn("failed to persist the flow wall-clock deadline; using an in-memory fallback")
+			}
+		} else if stored.Valid {
+			deadline = stored.Time
+		}
+	}
+
+	return withFlowWallClockDeadline(ctx, deadline)
 }
 
 func flowWallClockExhausted(ctx context.Context) bool {

@@ -88,6 +88,12 @@ INSERT INTO subtasks (
 )
 RETURNING *;
 
+-- name: MarkSubtaskStarted :one
+UPDATE subtasks
+SET started_at = COALESCE(started_at, sqlc.arg(started_at)::timestamptz)
+WHERE id = $1
+RETURNING *;
+
 -- name: UpdateSubtaskStatus :one
 UPDATE subtasks
 SET status = $1

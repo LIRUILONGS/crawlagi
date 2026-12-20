@@ -35,6 +35,20 @@ type cascadeFakeQuerier struct {
 	containersErr    error
 }
 
+func (*cascadeFakeQuerier) EnsureFlowWallClockDeadline(
+	ctx context.Context, _ database.EnsureFlowWallClockDeadlineParams,
+) (sql.NullTime, error) {
+	if err := ctx.Err(); err != nil {
+		return sql.NullTime{}, err
+	}
+
+	return sql.NullTime{}, nil
+}
+
+func (*cascadeFakeQuerier) ClearFlowWallClockDeadline(ctx context.Context, _ int64) error {
+	return ctx.Err()
+}
+
 func (f *cascadeFakeQuerier) UpdateFlowsProviderNameByOldName(
 	ctx context.Context, arg database.UpdateFlowsProviderNameByOldNameParams,
 ) ([]database.Flow, error) {

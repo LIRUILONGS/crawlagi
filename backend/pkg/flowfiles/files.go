@@ -54,6 +54,20 @@ type TarEntry struct {
 	TarPath   string
 }
 
+// TarOwner is the numeric user and group every archive header carries, so a
+// file copied into a sandbox belongs to the user that runs there.
+type TarOwner struct {
+	UID int
+	GID int
+}
+
+func firstTarOwner(owners []TarOwner) TarOwner {
+	if len(owners) == 0 {
+		return TarOwner{}
+	}
+	return owners[0]
+}
+
 func List(dataDir string, flowID uint64) (Files, error) {
 	uploadsEntries, err := ListDirEntries(FlowUploadsDir(dataDir, flowID), UploadsDirName)
 	if err != nil {
@@ -421,8 +435,8 @@ func ResolvePulledStagedTarget(stagingDir, cacheRelPath string) string {
 	return ""
 }
 
-func WriteUploadsTar(w *io.PipeWriter, uploadDir string) error {
-	return writeDirectoryTar(w, uploadDir, UploadsDirName, "upload", "uploads")
+func WriteUploadsTar(w *io.PipeWriter, uploadDir string, owner ...TarOwner) error {
+	return writeDirectoryTar(w, uploadDir, UploadsDirName, "upload", "uploads", owner...)
 }
 
 func ExtractTar(r io.Reader, destDir string) error {
@@ -691,11 +705,12 @@ func copyFile(src, dst string) error {
 
 // WriteResourcesTar writes flow-{id}-data/resources/ as a tar stream
 // with entries prefixed as "resources/<path>", mirroring WriteUploadsTar.
-func WriteResourcesTar(w *io.PipeWriter, resourcesDir string) error {
-	return writeDirectoryTar(w, resourcesDir, ResourcesDirName, "resource", "resources")
+func WriteResourcesTar(w *io.PipeWriter, resourcesDir string, owner ...TarOwner) error {
+	return writeDirectoryTar(w, resourcesDir, ResourcesDirName, "resource", "resources", owner...)
 }
 
-func writeDirectoryTar(w *io.PipeWriter, rootDir, tarRootName, entryLabel, cacheLabel string) error {
+func writeDirectoryTar(w *io.PipeWriter, rootDir, tarRootName, entryLabel, cacheLabel string, owner ...TarOwner) error {
+	o := firstTarOwner(owner)
 	tw := tar.NewWriter(w)
 	defer w.Close()
 	defer tw.Close()
@@ -705,6 +720,8 @@ func writeDirectoryTar(w *io.PipeWriter, rootDir, tarRootName, entryLabel, cache
 		Name:     tarRootName,
 		Mode:     0755,
 		ModTime:  time.Now(),
+		Uid:      o.UID,
+		Gid:      o.GID,
 	}); err != nil {
 		w.CloseWithError(err)
 		return fmt.Errorf("failed to write %s directory tar header: %w", cacheLabel, err)
@@ -746,6 +763,8 @@ func writeDirectoryTar(w *io.PipeWriter, rootDir, tarRootName, entryLabel, cache
 				Name:     headerName,
 				Mode:     int64(info.Mode().Perm()),
 				ModTime:  info.ModTime(),
+				Uid:      o.UID,
+				Gid:      o.GID,
 			}); err != nil {
 				w.CloseWithError(err)
 				return fmt.Errorf("failed to write %s directory tar header: %w", entryLabel, err)
@@ -772,6 +791,8 @@ func writeDirectoryTar(w *io.PipeWriter, rootDir, tarRootName, entryLabel, cache
 			Mode:     int64(info.Mode().Perm()),
 			Size:     info.Size(),
 			ModTime:  info.ModTime(),
+			Uid:      o.UID,
+			Gid:      o.GID,
 		}); err != nil {
 			w.CloseWithError(err)
 			return fmt.Errorf("failed to write %s file tar header: %w", entryLabel, err)
@@ -977,14 +998,15 @@ func BaseName(p string) string {
 
 // WriteSingleFileTar writes a single regular file as a tar stream.
 // tarName is the path inside the tar archive (e.g. "resources/creds/pass.txt").
-func WriteSingleFileTar(w *io.PipeWriter, absPath, tarName string) error {
-	return WriteFilesTar(w, []TarEntry{{LocalPath: absPath, TarPath: tarName}})
+func WriteSingleFileTar(w *io.PipeWriter, absPath, tarName string, owner ...TarOwner) error {
+	return WriteFilesTar(w, []TarEntry{{LocalPath: absPath, TarPath: tarName}}, owner...)
 }
 
 // WriteFilesTar writes regular files into a tar stream and emits parent
 // directory headers once per archive. Missing files are skipped to tolerate
 // concurrent cache changes between listing and copying.
-func WriteFilesTar(w *io.PipeWriter, entries []TarEntry) error {
+func WriteFilesTar(w *io.PipeWriter, entries []TarEntry, owner ...TarOwner) error {
+	o := firstTarOwner(owner)
 	tw := tar.NewWriter(w)
 	defer w.Close()
 	defer tw.Close()
@@ -1010,7 +1032,7 @@ func WriteFilesTar(w *io.PipeWriter, entries []TarEntry) error {
 			continue
 		}
 
-		if err := writeTarParentDirs(tw, path.Dir(tarName), createdDirs); err != nil {
+		if err := writeTarParentDirs(tw, path.Dir(tarName), createdDirs, o); err != nil {
 			w.CloseWithError(err)
 			return fmt.Errorf("failed to write directory tar headers for '%s': %w", tarName, err)
 		}
@@ -1021,6 +1043,8 @@ func WriteFilesTar(w *io.PipeWriter, entries []TarEntry) error {
 			Mode:     int64(info.Mode().Perm()),
 			Size:     info.Size(),
 			ModTime:  info.ModTime(),
+			Uid:      o.UID,
+			Gid:      o.GID,
 		}); err != nil {
 			w.CloseWithError(err)
 			return fmt.Errorf("failed to write file tar header for '%s': %w", tarName, err)
@@ -1042,7 +1066,7 @@ func WriteFilesTar(w *io.PipeWriter, entries []TarEntry) error {
 	return nil
 }
 
-func writeTarParentDirs(tw *tar.Writer, dirPath string, created map[string]bool) error {
+func writeTarParentDirs(tw *tar.Writer, dirPath string, created map[string]bool, owner TarOwner) error {
 	parts := strings.Split(dirPath, "/")
 	built := ""
 	for _, part := range parts {
@@ -1062,6 +1086,8 @@ func writeTarParentDirs(tw *tar.Writer, dirPath string, created map[string]bool)
 			Name:     built,
 			Mode:     0755,
 			ModTime:  time.Now(),
+			Uid:      owner.UID,
+			Gid:      owner.GID,
 		}); err != nil {
 			return err
 		}

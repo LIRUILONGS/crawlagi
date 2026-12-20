@@ -83,6 +83,7 @@ type dockerClient struct {
 	defImage             string
 	socket               string
 	network              string
+	egress               string
 	publicIP             string
 	portsBase            int
 	labels               map[string]string
@@ -106,9 +107,14 @@ type DockerClient interface {
 	ListContainerDir(ctx context.Context, containerID string, dirPath string) (ContainerDirListing, error)
 	CopyToContainer(ctx context.Context, containerID string, dstPath string, content io.Reader, options client.CopyToContainerOptions) error
 	CopyFromContainer(ctx context.Context, containerID string, srcPath string) (io.ReadCloser, container.PathStat, error)
+	ResolveSandboxIdentity(ctx context.Context, containerID string) (SandboxIdentity, error)
 	Cleanup(ctx context.Context) error
 	GetDefaultImage() string
 }
+
+// SandboxIdentity is the numeric user and group a sandbox runs as, resolved the
+// same way RunContainer resolves it when it chowns /work.
+type SandboxIdentity = sandboxIdentity
 
 // IsNotFound keeps the containerd error taxonomy inside this package, so callers
 // in pkg/server can ask the question without importing it themselves.
@@ -197,6 +203,7 @@ func NewDockerClient(ctx context.Context, db database.Querier, cfg *config.Confi
 		defImage:             defImage,
 		socket:               socket,
 		network:              netName,
+		egress:               cfg.SandboxEgressMode(),
 		publicIP:             publicIP,
 		portsBase:            cfg.DockerPortsBase,
 		labels:               cfg.TenantLabels(),
@@ -237,6 +244,17 @@ func (dc *dockerClient) applyWorkerDockerAccess(config *container.Config, hostCo
 	}
 }
 
+func (dc *dockerClient) sandboxEgress() string {
+	if dc.egress == config.SandboxEgressNone {
+		return config.SandboxEgressNone
+	}
+	return config.SandboxEgressInternet
+}
+
+func (dc *dockerClient) egressDisabled() bool {
+	return dc.sandboxEgress() == config.SandboxEgressNone
+}
+
 func (dc *dockerClient) RunContainer(
 	ctx context.Context,
 	containerName string,
@@ -259,12 +277,13 @@ func (dc *dockerClient) RunContainer(
 		hostDir = filepath.Join(hostDir, fmt.Sprintf(containerLocalCwdTemplate, flowID))
 	}
 	logger := dc.logger.WithContext(ctx).WithFields(logrus.Fields{
-		"image":    config.Image,
-		"name":     containerName,
-		"type":     containerType,
-		"flow_id":  flowID,
-		"work_dir": workDir,
-		"host_dir": hostDir,
+		"image":          config.Image,
+		"name":           containerName,
+		"type":           containerType,
+		"flow_id":        flowID,
+		"work_dir":       workDir,
+		"host_dir":       hostDir,
+		"sandbox_egress": dc.sandboxEgress(),
 	})
 	logger.Info("running container")
 
@@ -396,12 +415,16 @@ func (dc *dockerClient) RunContainer(
 
 	// Configure network mode and port bindings
 	var networkingConfig *network.NetworkingConfig
-	if dc.network == "host" {
+	switch {
+	case dc.egressDisabled():
+		hostConfig.NetworkMode = container.NetworkMode("none")
+		logger.Info("sandbox egress disabled: container created with network mode none")
+	case dc.network == "host":
 		// Host network mode: container uses host network stack directly
 		// No port bindings needed as container has direct access to host interfaces
 		hostConfig.NetworkMode = container.NetworkMode("host")
-		logger.Debug("using host network mode - container will have direct access to host network interfaces")
-	} else {
+		logger.Debug("using host network mode - container will have direct access to host interfaces")
+	default:
 		// Bridge network mode: configure port bindings and custom network
 		if hostConfig.PortBindings == nil {
 			hostConfig.PortBindings = network.PortMap{}
@@ -1267,6 +1290,26 @@ func (dc *dockerClient) CopyFromContainer(
 ) (io.ReadCloser, container.PathStat, error) {
 	result, err := dc.client.CopyFromContainer(ctx, containerID, client.CopyFromContainerOptions{SourcePath: srcPath})
 	return result.Content, result.Stat, err
+}
+
+// ResolveSandboxIdentity reads the effective container user the same way
+// RunContainer does for the /work chown: the container's configured user, else
+// the image's, resolved through the container's /etc/passwd and /etc/group.
+func (dc *dockerClient) ResolveSandboxIdentity(ctx context.Context, containerID string) (SandboxIdentity, error) {
+	result, err := dc.client.ContainerInspect(ctx, containerID, client.ContainerInspectOptions{})
+	if err != nil {
+		return SandboxIdentity{}, fmt.Errorf("inspect container %q: %w", containerID, err)
+	}
+	inspection := result.Container
+	if inspection.Config == nil {
+		return SandboxIdentity{}, fmt.Errorf("container %q has no configuration", containerID)
+	}
+	image := inspection.Config.Image
+	if image == "" {
+		return SandboxIdentity{}, fmt.Errorf("container %q has no image to resolve the sandbox user from", containerID)
+	}
+
+	return dc.resolveSandboxIdentity(ctx, containerID, image, inspection.Config.User)
 }
 
 func (dc *dockerClient) pullImage(ctx context.Context, imageName string) error {

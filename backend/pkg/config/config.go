@@ -19,6 +19,15 @@ import (
 	"github.com/vxcontrol/cloud/sdk"
 )
 
+const (
+	// SandboxEgressInternet is the default: a sandbox is created with whatever
+	// DOCKER_NETWORK configures, exactly as before.
+	SandboxEgressInternet = "internet"
+	// SandboxEgressNone creates a sandbox with Docker's "none" network mode.
+	// The app-side crawl, browser and search tools keep their own network.
+	SandboxEgressNone = "none"
+)
+
 type Config struct {
 	// === Core System Configuration ===
 	Debug   bool   `env:"DEBUG" envDefault:"false"`
@@ -60,7 +69,10 @@ type Config struct {
 	// have that arrangement proven rather than assumed.
 	DockerInsidePolicyTests bool `env:"DOCKER_INSIDE_POLICY_TESTS" envDefault:"false"`
 
-	DockerNetwork                string `env:"DOCKER_NETWORK"`
+	DockerNetwork string `env:"DOCKER_NETWORK"`
+	// DockerSandboxEgress is the sandbox's outbound network: "internet" keeps
+	// the historical behaviour, "none" disables it without affecting the app.
+	DockerSandboxEgress          string `env:"DOCKER_SANDBOX_EGRESS" envDefault:"internet"`
 	DockerPublicIP               string `env:"DOCKER_PUBLIC_IP" envDefault:"0.0.0.0"`
 	DockerWorkDir                string `env:"DOCKER_WORK_DIR"`
 	DockerPortsBase              int    `env:"DOCKER_PORTS_BASE" envDefault:"28000"`
@@ -372,6 +384,10 @@ func NewConfig() (*Config, error) {
 		return nil, err
 	}
 
+	if err := config.ValidateSandboxEgress(); err != nil {
+		return nil, err
+	}
+
 	ensureInstallationID(&config)
 	ensureLicenseKey(&config)
 
@@ -498,6 +514,33 @@ func (c *Config) WorkerNetwork() string {
 		return ""
 	}
 	return c.DockerNetwork
+}
+
+// SandboxEgressMode returns the normalized DOCKER_SANDBOX_EGRESS value. An
+// empty value is the historical internet mode, so a config built without the
+// environment still creates containers the way it always did.
+func (c *Config) SandboxEgressMode() string {
+	if c == nil {
+		return SandboxEgressInternet
+	}
+	switch strings.ToLower(strings.TrimSpace(c.DockerSandboxEgress)) {
+	case SandboxEgressNone:
+		return SandboxEgressNone
+	default:
+		return SandboxEgressInternet
+	}
+}
+
+// ValidateSandboxEgress rejects a DOCKER_SANDBOX_EGRESS value the Docker client
+// would otherwise silently treat as internet.
+func (c *Config) ValidateSandboxEgress() error {
+	value := strings.ToLower(strings.TrimSpace(c.DockerSandboxEgress))
+	if value == "" || value == SandboxEgressInternet || value == SandboxEgressNone {
+		return nil
+	}
+
+	return fmt.Errorf("DOCKER_SANDBOX_EGRESS must be %q or %q, got %q",
+		SandboxEgressInternet, SandboxEgressNone, c.DockerSandboxEgress)
 }
 
 // LLMServerURLsList returns LLM_SERVER_URLS with blank entries removed. An unset

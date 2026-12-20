@@ -345,17 +345,30 @@ func (stw *subtaskWorker) Run(ctx context.Context) error {
 		msgChainID = stw.subtaskCtx.MsgChainID
 	)
 
-	if err := stw.subtaskCtx.Provider.EnsureChainConsistency(ctx, msgChainID); err != nil {
-		stw.handleInterrupting(err)
-		return fmt.Errorf("failed to ensure chain consistency for subtask %d: %w", subtaskID, err)
-	}
-
 	runCtx := ctx
 	wallClock := subtaskWallClock()
 	if wallClock > 0 {
+		startedAt, err := stw.markStarted(ctx)
+		if err != nil {
+			stw.handleInterrupting(err)
+			return err
+		}
+		remaining := time.Until(startedAt.Add(wallClock))
+		if remaining <= 0 {
+			return stw.stopAfterWallClock(ctx, msgChainID, wallClock)
+		}
+
 		var cancel context.CancelFunc
-		runCtx, cancel = context.WithTimeout(ctx, wallClock)
+		runCtx, cancel = context.WithTimeout(ctx, remaining)
 		defer cancel()
+	}
+
+	if err := stw.subtaskCtx.Provider.EnsureChainConsistency(runCtx, msgChainID); err != nil {
+		if runCtx.Err() == context.DeadlineExceeded && ctx.Err() == nil {
+			return stw.stopAfterWallClock(ctx, msgChainID, wallClock)
+		}
+		stw.handleInterrupting(err)
+		return fmt.Errorf("failed to ensure chain consistency for subtask %d: %w", subtaskID, err)
 	}
 
 	performResult, err := stw.subtaskCtx.Provider.PerformAgentChain(runCtx, taskID, subtaskID, msgChainID)
@@ -398,6 +411,26 @@ func (stw *subtaskWorker) Run(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+func (stw *subtaskWorker) markStarted(ctx context.Context) (time.Time, error) {
+	startedAt := time.Now()
+	if stw.subtaskCtx.DB == nil {
+		return startedAt, nil
+	}
+
+	subtask, err := stw.subtaskCtx.DB.MarkSubtaskStarted(ctx, database.MarkSubtaskStartedParams{
+		ID:        stw.subtaskCtx.SubtaskID,
+		StartedAt: startedAt,
+	})
+	if err != nil {
+		return time.Time{}, fmt.Errorf("failed to record the start of subtask %d: %w", stw.subtaskCtx.SubtaskID, err)
+	}
+	if subtask.StartedAt.Valid {
+		return subtask.StartedAt.Time, nil
+	}
+
+	return startedAt, nil
 }
 
 func (stw *subtaskWorker) stopAfterWallClock(ctx context.Context, msgChainID int64, limit time.Duration) error {

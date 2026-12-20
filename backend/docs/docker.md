@@ -92,6 +92,7 @@ The Docker client is configured through several environment variables defined in
 | `DOCKER_DEFAULT_IMAGE_FOR_TEST` | `crawlagi/toolbox:latest` | Worker the startup test runs in, and the image it pulls into the sandbox to prove an agent could |
 | `DOCKER_PORTS_BASE` | `28000` | First host port of this instance's per-flow allocation window |
 | `DOCKER_NETWORK` | | Docker network for container communication (bridge mode) or `host` for host network mode |
+| `DOCKER_SANDBOX_EGRESS` | `internet` | Sandbox outbound network: `internet` keeps the configured network, `none` creates the sandbox with Docker's `none` network mode. Crawl, browser and web_search run in the app and still work with `none`; the terminal (including curl) has no network then |
 | `DOCKER_PUBLIC_IP` | `0.0.0.0` | Public IP for port binding (bridge mode only) |
 | `DOCKER_WORK_DIR` | | Custom work directory path on host |
 | `DOCKER_DEFAULT_IMAGE` | `debian:latest` | Fallback image if AI-selected image fails |
@@ -113,6 +114,7 @@ type Config struct {
     DockerInsideCertPath  string `env:"DOCKER_INSIDE_CERT_PATH"`
 
     DockerNetwork                string `env:"DOCKER_NETWORK"`
+    DockerSandboxEgress          string `env:"DOCKER_SANDBOX_EGRESS" envDefault:"internet"`
     DockerPublicIP               string `env:"DOCKER_PUBLIC_IP" envDefault:"0.0.0.0"`
     DockerWorkDir                string `env:"DOCKER_WORK_DIR"`
     DockerPortsBase              int    `env:"DOCKER_PORTS_BASE" envDefault:"28000"`
@@ -276,6 +278,10 @@ When `DOCKER_NETWORK` is set to the special value `host`, containers use the hos
 
 **Security Consideration**: Host network mode reduces isolation. Use only when necessary for penetration testing tasks requiring direct host network access.
 
+#### No Egress Mode
+
+`DOCKER_SANDBOX_EGRESS=none` creates every sandbox with `HostConfig.NetworkMode = "none"`, which removes its outbound network regardless of `DOCKER_NETWORK` (it wins over `host` too) and skips port publishing. The default is `internet`, which keeps the network configuration above unchanged. Crawl, browser and web_search still work with `none` because they fetch from the CrawlAGI/scraper side, not from the sandbox; a `terminal` command such as `curl` has no network and fails to resolve or connect. With `DOCKER_INSIDE=true`, a sandbox that reaches Docker through a TCP `DOCKER_INSIDE_HOST` endpoint also loses that path; a mounted Unix socket still works.
+
 ## Core Interfaces
 
 ### DockerClient Interface
@@ -301,6 +307,7 @@ type DockerClient interface {
     ListContainerDir(ctx context.Context, containerID string, dirPath string) (ContainerDirListing, error)
     CopyToContainer(ctx context.Context, containerID string, dstPath string, content io.Reader, options container.CopyToContainerOptions) error
     CopyFromContainer(ctx context.Context, containerID string, srcPath string) (io.ReadCloser, container.PathStat, error)
+    ResolveSandboxIdentity(ctx context.Context, containerID string) (SandboxIdentity, error)
 
     // Utility methods
     Cleanup(ctx context.Context) error
@@ -357,12 +364,14 @@ The `RunContainer` method handles the complete container creation workflow:
    - Creates dedicated volume or bind mount
    - Mounts work directory to `/work` in container
    - Resolves the effective container user from the configured user or the image config and the image's `/etc/passwd` and `/etc/group`, then chowns `/work` recursively to that uid/gid before starting so an unprivileged sandbox user can write there; bind mounts are chowned host-side, named volumes through a one-shot root helper container. A non-root app logs a warning and continues, and Windows skips the host chown.
+   - Files later written into the sandbox from the app (`file` tool writes and edits, uploads/resources sync, and captured screenshots) carry that same resolved uid/gid on their tar headers, so they stay readable by the sandbox user. Screenshots are copied into `/work/screenshots/flow-<id>/<name>` right after capture, which reaches the same path for a bind mount and a named volume.
    - When `DOCKER_INSIDE=true`: optionally mounts a Docker socket, injects the `DOCKER_*` environment derived from `DOCKER_INSIDE_*`, and mounts the TLS certificate directory read-only — see [Worker Docker Access](#worker-docker-access)
 
 5. **Network and Ports**:
    - **Bridge Mode**: Assigns flow-specific ports with the collision-safe allocator and binds them to the public IP
    - **Host Mode** (`DOCKER_NETWORK=host`): Uses host network stack and skips port bindings, while still recording the chosen pair for advertisement
-   - Connects to specified Docker network (unless host mode)
+   - **No Egress** (`DOCKER_SANDBOX_EGRESS=none`): Uses Docker's `none` network mode and skips port bindings, taking precedence over the configured network
+   - Connects to specified Docker network (unless host mode or no egress)
 
 6. **Container Startup**:
    - Creates container with all configurations

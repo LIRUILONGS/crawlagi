@@ -511,6 +511,21 @@ func (t *terminal) WriteFile(ctx context.Context, flowID int64, content string, 
 	return fmt.Sprintf("Successfully wrote %d bytes to %s", len(content), path), nil
 }
 
+// sandboxFileOwner resolves the uid/gid files copied into a container must
+// carry. Unknown ownership stays root, as every write did before.
+func sandboxFileOwner(ctx context.Context, dc docker.DockerClient, containerName string) (int, int) {
+	if dc == nil {
+		return 0, 0
+	}
+	identity, err := dc.ResolveSandboxIdentity(ctx, containerName)
+	if err != nil {
+		logrus.WithContext(ctx).WithError(err).WithField("container", containerName).
+			Warn("failed to resolve the sandbox user; files written into the sandbox will be root-owned")
+		return 0, 0
+	}
+	return identity.UID, identity.GID
+}
+
 // writeFileToContainer copies content into the flow's container at path,
 // overwriting it. It performs no terminal-log writes; WriteFile and EditFile
 // each log their own, differently-worded, success message.
@@ -527,11 +542,14 @@ func (t *terminal) writeFileToContainer(ctx context.Context, flowID int64, path,
 	archiveWriter := tar.NewWriter(tarBuffer)
 	defer archiveWriter.Close()
 
+	uid, gid := sandboxFileOwner(ctx, t.dockerClient, containerName)
 	filename := filepath.Base(path)
 	fileDescriptor := &tar.Header{
 		Name: filename,
 		Mode: 0600,
 		Size: int64(len(content)),
+		Uid:  uid,
+		Gid:  gid,
 	}
 	err = archiveWriter.WriteHeader(fileDescriptor)
 	if err != nil {

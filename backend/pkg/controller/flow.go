@@ -80,6 +80,20 @@ type flowWorker struct {
 	sandboxMX    sync.Mutex
 	sandboxReady bool
 	sandboxLazy  bool
+
+	budgetMX   sync.Mutex
+	toolBudget *tools.ToolBudget
+}
+
+func (fw *flowWorker) runToolBudget() *tools.ToolBudget {
+	fw.budgetMX.Lock()
+	defer fw.budgetMX.Unlock()
+
+	if fw.toolBudget == nil {
+		fw.toolBudget = tools.NewToolBudget()
+	}
+
+	return fw.toolBudget
 }
 
 type newFlowWorkerCtx struct {
@@ -702,6 +716,12 @@ func (fw *flowWorker) SetStatus(ctx context.Context, status database.FlowStatus)
 	}
 
 	fw.flowCtx.Publisher.FlowUpdated(ctx, flow, containers)
+
+	if status != database.FlowStatusRunning && fw.flowCtx.DB != nil {
+		if err := fw.flowCtx.DB.ClearFlowWallClockDeadline(ctx, fw.flowCtx.FlowID); err != nil {
+			fw.logger.WithError(err).Warn("failed to clear the flow wall-clock deadline")
+		}
+	}
 
 	return nil
 }
@@ -1643,7 +1663,8 @@ func (fw *flowWorker) execTask(ctx context.Context, spanName, input string, task
 	)
 
 	ctx, _ = span.Observation(ctx)
-	ctx = withFlowWallClock(ctx, flowWallClock())
+	ctx = fw.attachFlowWallClock(ctx)
+	ctx = tools.WithToolBudget(ctx, fw.runToolBudget())
 
 	if err := task.Run(ctx); err != nil {
 		// if task is stopped by user and it's not finished yet

@@ -157,6 +157,63 @@ func TestTerminal_Handle_DispatchesAnExtraQuotedFileAction(t *testing.T) {
 	assert.Equal(t, "print(1)", mock.writtenContent)
 }
 
+func TestTerminal_Handle_WritesTheSandboxOwnerIntoTheFileArchive(t *testing.T) {
+	const ownerUID, ownerGID = 1000, 1000
+
+	tests := []struct {
+		name        string
+		args        map[string]any
+		wantContent string
+	}{
+		{
+			name:        "a write",
+			args:        map[string]any{"action": "write_file", "path": "/work/test.py", "content": "print(1)", "message": "m"},
+			wantContent: "print(1)",
+		},
+		{
+			name:        "an edit",
+			args:        map[string]any{"action": "edit_file", "path": "/work/test.py", "diff": "@@ -1 +1 @@\n-a\n+b\n", "message": "m"},
+			wantContent: "b\n",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mock := &fakeDockerClient{
+				isRunning:       true,
+				readFileContent: "a\n",
+				identity:        docker.SandboxIdentity{UID: ownerUID, GID: ownerGID},
+			}
+
+			_, err := terminalFor(mock, &recordingTermLog{}).Handle(t.Context(), FileToolName, mustJSON(tt.args))
+
+			require.NoError(t, err)
+			header, ok := mock.copiedHeaders["test.py"]
+			require.True(t, ok, "the archive has no header for the written file")
+			assert.Equal(t, ownerUID, header.Uid)
+			assert.Equal(t, ownerGID, header.Gid)
+			assert.Equal(t, int64(0o600), header.Mode, "the file stays private")
+			assert.Equal(t, tt.wantContent, mock.writtenContent)
+		})
+	}
+}
+
+// An unresolved user keeps the old root ownership rather than failing the write.
+func TestTerminal_Handle_FallsBackToRootWhenTheSandboxUserIsUnknown(t *testing.T) {
+	mock := &fakeDockerClient{isRunning: true, identityErr: errors.New("inspect failed")}
+
+	result, err := terminalFor(mock, &recordingTermLog{}).Handle(t.Context(), FileToolName,
+		mustJSON(map[string]any{"action": "write_file", "path": "/work/test.py", "content": "print(1)", "message": "m"}))
+
+	require.NoError(t, err)
+	assert.Equal(t, "Successfully wrote 8 bytes to /work/test.py", result)
+	header, ok := mock.copiedHeaders["test.py"]
+	require.True(t, ok, "the archive has no header for the written file")
+	assert.Zero(t, header.Uid)
+	assert.Zero(t, header.Gid)
+	assert.Equal(t, int64(0o600), header.Mode)
+}
+
 func TestTerminal_Handle_RequiresAFilePath(t *testing.T) {
 	tests := []struct {
 		name string

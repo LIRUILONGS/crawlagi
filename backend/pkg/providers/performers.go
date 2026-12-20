@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
+	"net/url"
+	"sort"
 	"strings"
 	"time"
 
@@ -252,20 +255,258 @@ func (fp *flowProvider) performTaskDatasetCurator(ctx context.Context, taskID in
 	}
 
 	err = run(userTmpl)
-	if err != nil && errors.Is(err, tools.ErrEmptyDatasetItems) {
-		logrus.WithContext(ctx).WithError(err).Warn("dataset curator returned no items for a task with accepted records; retrying the chain once with a correction")
-		correction := fmt.Sprintf("\n\nThe previous dataset curation run failed: %v\nThis task has %d accepted records, so the retry must return a non-empty items array with one item per entity, stats.total equal to len(items), and no metadata-only rows.", err, len(records))
+	if err != nil {
+		logrus.WithContext(ctx).WithError(err).Warn("dataset curator failed for a task with accepted records; retrying the chain once with a correction")
+		correction := fmt.Sprintf("\n\nThe previous dataset curation run failed: %v\nThis task has %d accepted records. Retry and return a valid non-empty dataset_result: items must be non-empty and cover the accepted records, stats.total equal to len(items), stats.per_type and stats.per_source each adding up to stats.total, and no item may be metadata-only.", err, len(records))
 		err = run(userTmpl + correction)
 	}
 	if err != nil {
-		logrus.WithContext(ctx).WithError(err).Error("dataset curation failed for a task with accepted records")
-		if fp.msgLog != nil {
-			_, _ = fp.msgLog.PutMsg(ctx, database.MsglogTypeThoughts, &taskID, nil, 0, "", fmt.Sprintf("Dataset curation failed for task %d: %v", taskID, err))
+		logrus.WithContext(ctx).WithError(err).Warn("dataset curator failed twice for a task with accepted records; auto-building a fallback dataset")
+		fallback := buildFallbackDataset(records, removedHashes, err)
+		if persistErr := fp.persistDatasetResult(ctx, taskID, fallback); persistErr != nil {
+			logrus.WithContext(ctx).WithError(persistErr).Error("failed to store the auto-built fallback dataset")
+			if fp.msgLog != nil {
+				_, _ = fp.msgLog.PutMsg(ctx, database.MsglogTypeThoughts, &taskID, nil, 0, "", fmt.Sprintf("Dataset curation failed for task %d and the fallback dataset could not be stored: %v", taskID, persistErr))
+			}
+			return fmt.Errorf("dataset curator failed for task %d with %d accepted records and the fallback dataset could not be stored: %w (curation: %v)", taskID, len(records), persistErr, err)
 		}
-		return fmt.Errorf("dataset curator failed for task %d with %d accepted records: %w", taskID, len(records), err)
+		if fp.msgLog != nil {
+			_, _ = fp.msgLog.PutMsg(ctx, database.MsglogTypeThoughts, &taskID, nil, 0, "", fmt.Sprintf("Dataset curation failed for task %d twice; a fallback dataset was auto-built from %d accepted records: %v", taskID, len(records), err))
+		}
+		return nil
 	}
 
 	return nil
+}
+
+// persistDatasetResult stores the fallback through the same toolcall rows the
+// curator's executor writes, so the flow query and Data tab show it as a finished
+// dataset_result even though no model produced it.
+func (fp *flowProvider) persistDatasetResult(ctx context.Context, taskID int64, dataset tools.DatasetResult) error {
+	args, err := json.Marshal(dataset)
+	if err != nil {
+		return fmt.Errorf("failed to serialize fallback dataset: %w", err)
+	}
+	callID := fmt.Sprintf("dataset_fallback_%d", taskID)
+	if fp.tcIDTemplate != "" {
+		callID = templates.GenerateFromPattern(fp.tcIDTemplate, tools.DatasetResultToolName)
+	}
+	persistCtx := context.WithoutCancel(ctx)
+	toolcall, err := fp.db.CreateToolcall(persistCtx, database.CreateToolcallParams{
+		CallID: callID,
+		Status: database.ToolcallStatusRunning,
+		Name:   tools.DatasetResultToolName,
+		Args:   args,
+		FlowID: fp.flowID,
+		TaskID: database.Int64ToNullInt64(&taskID),
+	})
+	if err != nil {
+		return fmt.Errorf("failed to create fallback dataset tool call: %w", err)
+	}
+	if _, err := fp.db.UpdateToolcallFinishedResult(persistCtx, database.UpdateToolcallFinishedResultParams{
+		Result:          "dataset result successfully processed",
+		DurationSeconds: 0,
+		ID:              toolcall.ID,
+	}); err != nil {
+		return fmt.Errorf("failed to finish fallback dataset tool call: %w", err)
+	}
+	return nil
+}
+
+func buildFallbackDataset(records []map[string]any, removedHashes int, failure error) tools.DatasetResult {
+	items := make([]map[string]any, 0, len(records))
+	seen := make(map[string]struct{}, len(records))
+	for _, record := range records {
+		if record == nil {
+			continue
+		}
+		item := make(map[string]any, len(record)+1)
+		for key, value := range record {
+			item[key] = value
+		}
+		tools.CanonicalizeRecordSourceURL(item)
+		recordType, ok := item["record_type"].(string)
+		if !ok || strings.TrimSpace(recordType) == "" {
+			item["record_type"] = "untyped"
+		}
+		canonical, err := json.Marshal(item)
+		if err != nil {
+			continue
+		}
+		if _, exists := seen[string(canonical)]; exists {
+			continue
+		}
+		seen[string(canonical)] = struct{}{}
+		items = append(items, item)
+	}
+
+	fields := fallbackDatasetFields(items)
+	typeCounts := map[string]int{}
+	hostCounts := map[string]int{}
+	sourceCounts := map[string]int{}
+	for _, item := range items {
+		recordType, _ := item["record_type"].(string)
+		typeCounts[recordType]++
+		source := fallbackSourceURL(item)
+		if source == "" {
+			source = "unknown"
+		}
+		sourceCounts[source]++
+		host := fallbackSourceHost(source)
+		if host == "" {
+			host = "unknown"
+		}
+		hostCounts[host]++
+	}
+
+	groups := make([]tools.DatasetGroup, 0, len(typeCounts)+len(hostCounts))
+	for _, entry := range sortedFallbackCounts(typeCounts) {
+		groups = append(groups, tools.DatasetGroup{Field: "record_type", Value: entry.name, Count: entry.count})
+	}
+	for _, entry := range sortedFallbackCounts(hostCounts) {
+		groups = append(groups, tools.DatasetGroup{Field: "source_host", Value: entry.name, Count: entry.count})
+	}
+
+	reason := fallbackFailureText(failure)
+	notes := []string{fmt.Sprintf("The dataset curator failed after two attempts (%s); this dataset was auto-built from the task's %d accepted records without curator normalization.", reason, len(records))}
+	if removedHashes > 0 {
+		notes = append(notes, fmt.Sprintf("Removed %d unverified content_hash value(s) because no crawl page of this task produced them.", removedHashes))
+	}
+
+	return tools.DatasetResult{
+		Message: fmt.Sprintf("Auto-built a fallback dataset from %d accepted records after dataset curation failed after two attempts: %s", len(records), reason),
+		Summary: "Auto-built fallback dataset from the accepted collect_result records; its fields, items and counts were derived mechanically and were not normalized by the curator.",
+		Fields:  fields,
+		Items:   items,
+		Groups:  groups,
+		Stats: map[string]any{
+			"total":      len(items),
+			"per_type":   typeCounts,
+			"per_source": sourceCounts,
+		},
+		Notes: notes,
+	}
+}
+
+func fallbackDatasetFields(items []map[string]any) []tools.DatasetField {
+	types := map[string]string{}
+	for _, item := range items {
+		for key, value := range item {
+			types[key] = mergeFallbackType(types[key], fallbackValueType(value))
+		}
+	}
+	names := make([]string, 0, len(types))
+	for name := range types {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	fields := make([]tools.DatasetField, 0, len(names))
+	for _, name := range names {
+		fields = append(fields, tools.DatasetField{
+			Name:        name,
+			Type:        types[name],
+			Description: "Type inferred from the accepted records; the fallback dataset was not normalized by the curator.",
+		})
+	}
+	return fields
+}
+
+func fallbackValueType(value any) string {
+	switch typed := value.(type) {
+	case nil:
+		return "null"
+	case string:
+		return "string"
+	case bool:
+		return "boolean"
+	case float64:
+		if math.Trunc(typed) == typed {
+			return "integer"
+		}
+		return "number"
+	case float32:
+		if math.Trunc(float64(typed)) == float64(typed) {
+			return "integer"
+		}
+		return "number"
+	case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64:
+		return "integer"
+	case json.Number:
+		if _, err := typed.Int64(); err == nil {
+			return "integer"
+		}
+		return "number"
+	case []any:
+		return "array"
+	case map[string]any:
+		return "object"
+	default:
+		return "string"
+	}
+}
+
+func mergeFallbackType(current, next string) string {
+	if current == "" {
+		return next
+	}
+	if next == "" || current == next {
+		return current
+	}
+	if current == "null" {
+		return next
+	}
+	if next == "null" {
+		return current
+	}
+	if (current == "integer" && next == "number") || (current == "number" && next == "integer") {
+		return "number"
+	}
+	return "string"
+}
+
+func fallbackSourceURL(item map[string]any) string {
+	source, _ := item["source_url"].(string)
+	return strings.TrimSpace(source)
+}
+
+func fallbackSourceHost(raw string) string {
+	parsed, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return ""
+	}
+	return strings.ToLower(parsed.Hostname())
+}
+
+type fallbackCount struct {
+	name  string
+	count int
+}
+
+func sortedFallbackCounts(counts map[string]int) []fallbackCount {
+	entries := make([]fallbackCount, 0, len(counts))
+	for name, count := range counts {
+		entries = append(entries, fallbackCount{name: name, count: count})
+	}
+	sort.Slice(entries, func(i, j int) bool {
+		if entries[i].count != entries[j].count {
+			return entries[i].count > entries[j].count
+		}
+		return entries[i].name < entries[j].name
+	})
+	return entries
+}
+
+func fallbackFailureText(err error) string {
+	if err == nil {
+		return "unknown error"
+	}
+	text := strings.Join(strings.Fields(err.Error()), " ")
+	const limit = 300
+	runes := []rune(text)
+	if len(runes) > limit {
+		return string(runes[:limit]) + "..."
+	}
+	return text
 }
 
 func datasetNotesMentionContentHash(notes []string) bool {

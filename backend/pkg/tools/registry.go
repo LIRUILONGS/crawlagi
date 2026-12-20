@@ -200,7 +200,8 @@ var registryDefinitions = map[string]llms.FunctionDefinition{
 		Name: DatasetResultToolName,
 		Description: "Finish the dataset curation run with one normalized dataset: schema, rows, groups, stats and notes. " +
 			"The curator only runs when the task has accepted records, so items must be non-empty; stats.total must equal len(items), " +
-			"stats.per_type is keyed by record_type, and an item must carry at least one data field besides source_url/record_type metadata.",
+			"stats.per_type is keyed by record_type, when per_source or per_type is present its entry values must sum to stats.total, " +
+			"and an item must carry at least one data field besides source_url/record_type metadata.",
 		Parameters: reflector.Reflect(&DatasetResult{}),
 	},
 	SubtaskListToolName: {
@@ -405,7 +406,8 @@ var registryDefinitions = map[string]llms.FunctionDefinition{
 	CollectResultToolName: {
 		Name: CollectResultToolName,
 		Description: "Finish the collection subtask: a structured payload with the pages kept, the keywords and their hot signals, and the evidence. " +
-			"Every record needs source_url (url, page_url and from_url are accepted as aliases when source_url is empty); " +
+			"Every record needs a non-empty record_type (an ascii snake_case entity class) and source_url (url, page_url and from_url are accepted as aliases when source_url is empty); " +
+			"content_hash must be the page's sha256:<64 lowercase hex> value (sha256 hex), while any entity or record identity value belongs in the optional free-string record_fingerprint field; " +
 			"each field value is capped at 4000 characters; every key ending in url must be an absolute http/https URL (or unknown/n/a/null/none); " +
 			"records are capped at 200 rows and 256 KiB serialized. Validation reports every defect in one response, not one at a time.",
 		Parameters: reflector.Reflect(&CollectResult{}),

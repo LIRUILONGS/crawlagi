@@ -116,7 +116,7 @@ func clearConfigEnv(t *testing.T) {
 
 	envVars := []string{
 		"DATABASE_URL", "DEBUG", "DATA_DIR", "ASK_USER", "TENANT_ID", "INSTALLATION_ID", "LICENSE_KEY",
-		"DOCKER_INSIDE", "DOCKER_NET_ADMIN", "DOCKER_SOCKET", "DOCKER_NETWORK",
+		"DOCKER_INSIDE", "DOCKER_NET_ADMIN", "DOCKER_SOCKET", "DOCKER_NETWORK", "DOCKER_SANDBOX_EGRESS",
 		"DOCKER_INSIDE_HOST", "DOCKER_INSIDE_TLS_VERIFY", "DOCKER_INSIDE_CERT_PATH",
 		"DOCKER_INSIDE_POLICY_TESTS",
 		"DOCKER_DEFAULT_IMAGE_FOR_TEST",
@@ -191,6 +191,7 @@ func TestConfig_NewConfig_FillsDefaultsForAnEmptyEnvironment(t *testing.T) {
 	assert.Equal(t, []string{"*"}, config.CorsOrigins)
 	assert.Equal(t, 600, config.HTTPClientTimeout)
 	assert.Equal(t, 1200, config.TerminalToolTimeout)
+	assert.Equal(t, "internet", config.SandboxEgressMode())
 	assert.Equal(t, "debian:latest", config.DockerDefaultImage)
 	assert.Equal(t, "crawlagi/toolbox:latest", config.DockerDefaultImageForPentest)
 
@@ -257,6 +258,7 @@ func TestConfig_NewConfig_ReadsTheEnvironment(t *testing.T) {
 			"MAX_GENERAL_AGENT_TOOL_CALLS":       "150",
 			"MAX_LIMITED_AGENT_TOOL_CALLS":       "30",
 			"AGENT_PLANNING_STEP_ENABLED":        "true",
+			"DOCKER_SANDBOX_EGRESS":              "none",
 		} {
 			t.Setenv(name, value)
 		}
@@ -279,6 +281,7 @@ func TestConfig_NewConfig_ReadsTheEnvironment(t *testing.T) {
 		assert.Equal(t, 150, config.MaxGeneralAgentToolCalls)
 		assert.Equal(t, 30, config.MaxLimitedAgentToolCalls)
 		assert.Equal(t, true, config.AgentPlanningStepEnabled)
+		assert.Equal(t, "none", config.SandboxEgressMode())
 	})
 
 	t.Run("zero timeouts are kept rather than defaulted", func(t *testing.T) {
@@ -291,6 +294,17 @@ func TestConfig_NewConfig_ReadsTheEnvironment(t *testing.T) {
 		assert.Equal(t, 0, config.HTTPClientTimeout)
 		assert.Equal(t, 0, config.TerminalToolTimeout)
 	})
+}
+
+// An unknown egress value must be refused rather than quietly treated as internet.
+func TestConfig_NewConfig_RejectsAnUnknownSandboxEgress(t *testing.T) {
+	clearConfigEnv(t)
+	t.Chdir(t.TempDir())
+
+	t.Setenv("DOCKER_SANDBOX_EGRESS", "offline")
+
+	_, err := NewConfig()
+	require.ErrorContains(t, err, "DOCKER_SANDBOX_EGRESS")
 }
 
 func TestConfig_EnsureInstallationID_KeepsAValidIDAndReplacesTheRest(t *testing.T) {

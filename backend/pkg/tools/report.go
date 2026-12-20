@@ -253,7 +253,11 @@ func AggregateRecords(calls []database.Toolcall, taskID int64) RecordsAggregate 
 				}
 			}
 			if raw, ok := record["content_hash"]; ok && !emptyRecordValue(raw) {
-				if value, ok := raw.(string); ok && contentHashVerified(value, pageHashes) {
+				value, isString := raw.(string)
+				if !isString || !validContentHash(value) {
+					continue
+				}
+				if contentHashVerified(value, pageHashes) {
 					agg.ContentHashesVerified++
 				} else {
 					agg.ContentHashesUnverified++
@@ -308,11 +312,10 @@ func normalizeContentHash(hash string) string {
 }
 
 func contentHashVerified(hash string, pageHashes map[string]struct{}) bool {
-	normalized := normalizeContentHash(hash)
-	if normalized == "" {
+	if !validContentHash(hash) {
 		return false
 	}
-	_, ok := pageHashes[normalized]
+	_, ok := pageHashes[normalizeContentHash(hash)]
 	return ok
 }
 

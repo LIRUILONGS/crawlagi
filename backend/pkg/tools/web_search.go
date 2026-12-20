@@ -448,7 +448,7 @@ func (f *browserPageFetcher) FetchMarkdown(ctx context.Context, url string) (str
 // Returns nil when the scraper is not configured, which disables the internal
 // analytics engine (its IsAvailable() then reports false).
 func newBrowserPageFetcher(fte *flowToolsExecutor, taskID, subtaskID *int64) searchers.PageFetcher {
-	return NewBrowserPageFetcher(fte.flowID, taskID, subtaskID, fte.cfg, fte.scp)
+	return browserPageFetcherFromTool(fte.newBrowserTool(taskID, subtaskID))
 }
 
 // NewBrowserPageFetcher builds a browser/scraper-backed page fetcher for the internal
@@ -466,7 +466,11 @@ func NewBrowserPageFetcher(
 		cfg.DataDir, cfg.ScraperPrivateURL, cfg.ScraperPublicURL,
 		scp,
 	)
-	reader, ok := b.(browserMDReader)
+	return browserPageFetcherFromTool(b)
+}
+
+func browserPageFetcherFromTool(tool Tool) searchers.PageFetcher {
+	reader, ok := tool.(browserMDReader)
 	if !ok || !reader.IsAvailable() {
 		return nil
 	}

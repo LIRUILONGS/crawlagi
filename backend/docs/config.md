@@ -431,11 +431,16 @@ These settings control how CrawlAGI interacts with Docker, which is used for ter
 | DockerInsidePolicyTests      | `DOCKER_INSIDE_POLICY_TESTS`       | `false`                | Test the sandbox once at startup: the daemon must be separate from CrawlAGI's and must refuse host-escape requests. Its only effect is whether agents get Docker — a failure turns the sandbox off and CrawlAGI still starts. Off by default |
 | DockerDefaultImageForTest    | `DOCKER_DEFAULT_IMAGE_FOR_TEST`    | `crawlagi/toolbox:latest` | Worker the startup test runs in, and the image it pulls into the sandbox |
 | DockerNetwork                | `DOCKER_NETWORK`                   | *(none)*               | Docker network name for bridge mode, or `host` for host network mode. See network modes below. |
+| DockerSandboxEgress          | `DOCKER_SANDBOX_EGRESS`            | `internet`             | Sandbox outbound network: `internet` keeps the configured network, `none` creates the sandbox with Docker's `none` network mode. Crawl, browser and web_search run in the app and still work with `none`; terminal/curl has no network. See [No Egress Mode](docker.md#no-egress-mode). |
 | DockerPublicIP               | `DOCKER_PUBLIC_IP`                 | `0.0.0.0`              | Public IP address for Docker containers' port bindings (bridge mode only) |
 | DockerWorkDir                | `DOCKER_WORK_DIR`                  | *(none)*               | Custom working directory inside Docker containers |
 | DockerDefaultImage           | `DOCKER_DEFAULT_IMAGE`             | `debian:latest`        | Default Docker image for containers when specific images fail |
 | DockerDefaultImageForPentest | `DOCKER_DEFAULT_IMAGE_FOR_PENTEST` | `crawlagi/toolbox:latest` | Default Docker image for penetration testing tasks |
 | TerminalToolTimeout          | `TERMINAL_TOOL_TIMEOUT`            | `1200`                 | Default execution timeout in seconds applied when an agent requests `timeout=0` or a negative value. Accepted range: `1`–`10800` (3 hours). Values `<= 0` or above `10800` are clamped to the 3-hour maximum. Negative values are treated identically to `0`. |
+
+### Sandbox Egress (`DOCKER_SANDBOX_EGRESS`)
+
+`DOCKER_SANDBOX_EGRESS=internet` is the default and leaves the sandbox on the network configured by `DOCKER_NETWORK`. `DOCKER_SANDBOX_EGRESS=none` creates every sandbox with Docker's `none` network mode, taking precedence over `DOCKER_NETWORK` (including `host`) and skipping port publishing. This only affects the sandbox: the crawl engine, browser and web_search tools fetch from the CrawlAGI/scraper side and still work; the terminal tool, including `curl`, has no network. With `DOCKER_INSIDE=true`, a TCP `DOCKER_INSIDE_HOST` endpoint also becomes unreachable from the sandbox; a mounted Unix socket still works. See [No Egress Mode](docker.md#no-egress-mode).
 
 ### Worker Docker Access (`DOCKER_INSIDE_*`)
 

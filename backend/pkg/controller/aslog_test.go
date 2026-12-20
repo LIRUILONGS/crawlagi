@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"slices"
 	"sync"
@@ -34,6 +35,20 @@ type persistFakeQuerier struct {
 	failGetFrom   int
 	getCalls      int
 	readBack      int
+}
+
+func (*persistFakeQuerier) EnsureFlowWallClockDeadline(
+	ctx context.Context, _ database.EnsureFlowWallClockDeadlineParams,
+) (sql.NullTime, error) {
+	if err := ctx.Err(); err != nil {
+		return sql.NullTime{}, err
+	}
+
+	return sql.NullTime{}, nil
+}
+
+func (*persistFakeQuerier) ClearFlowWallClockDeadline(ctx context.Context, _ int64) error {
+	return ctx.Err()
 }
 
 func (q *persistFakeQuerier) GetFlowAssistantLog(ctx context.Context, id int64) (database.Assistantlog, error) {

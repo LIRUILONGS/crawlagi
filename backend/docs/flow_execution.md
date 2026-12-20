@@ -23,7 +23,7 @@ This document describes the internal architecture and execution workflow of Flow
 
 ### AI Agents
 - **Primary Agent** - Main orchestrator that coordinates all other agents within a Subtask
-- **Generator Agent** - Decomposes Tasks into ordered lists of Subtasks (max 15)
+- **Generator Agent** - Decomposes Tasks into ordered lists of Subtasks (max 6, controller-enforced)
 - **Refiner Agent** - Reviews and updates planned Subtask list after each Subtask completion (can add/remove/modify planned Subtasks)
 - **Reporter Agent** - Creates comprehensive final reports for completed Tasks
 - **Coder Agent** - Writes and maintains code for specific requirements
@@ -715,8 +715,8 @@ The Refiner Agent uses a sophisticated analysis approach:
 2. **Analyzes remaining planned Subtasks** for relevance
 3. **Considers overall Task progress** and user requirements
 4. **Updates the Subtask plan** by removing obsolete tasks and adding necessary ones
-5. **Maintains execution efficiency** by limiting total Subtasks to 15 maximum
-6. **Dynamic limit calculation** - Available slots = 15 minus completed Subtasks count
+5. **Maintains execution efficiency** by limiting total Subtasks to 6 maximum
+6. **Dynamic limit calculation** - Available slots = 6 minus the subtasks the refiner cannot delete
 7. **Completion detection** - Returns empty list when Task objectives are achieved
 
 ### Memory and Knowledge Management
@@ -877,18 +877,20 @@ The system uses 25+ dedicated prompt types for specific functions:
 Several mechanisms ensure efficient execution:
 
 **Execution Limits**:
-- **Subtask Limits** - Maximum 15 Subtasks per Task (TasksNumberLimit)
-- **Refiner Calculations** - Available slots = 15 minus completed Subtasks count
+- **Subtask Limits** - Maximum 6 Subtasks per Task; the controller truncates a larger generator plan and refuses refiner replacements once the task already holds 6 subtasks. The provider's `TasksNumberLimit` of 15 remains the outer prompt ceiling only.
+- **Refiner Calculations** - Available slots = 6 minus the subtasks the refiner cannot delete (finished, failed, running, waiting); a replacement that does not fit is dropped and the existing plan is kept.
 - **Reflector Iterations** - Maximum 3 corrections per agent chain
 - **Tool Call Retries** - Maximum 3 attempts for failed executions
 - **Repeating Detection** - Blocks repeated tool calls after 3 attempts
-- **Identical Tool-Call Loop Detection** - In the per-subtask executor, the same tool called with the same canonical arguments more than 5 times in a row is refused before execution with `loop detected: <tool> called 5 times with the same arguments; change approach or use another tool`. The operator-facing `message` field is ignored when comparing arguments, and a different call resets the counter.
+- **Tool-Call Loop Guard** - In the per-subtask executor, the same tool called with the same canonical arguments more than 5 times within the last 20 tool calls of that subtask is refused before execution with `loop detected: <tool> called 5 times with the same arguments within the last 20 tool calls; change approach or use another tool`. The operator-facing `message` field is ignored when comparing arguments, a different call does not reset the window, and the history is shared by every agent chain of the same subtask.
+- **Tool-Call Budget** - Configurable via `SUBTASK_MAX_TOOL_CALLS` (default: 120; `0` disables; invalid or negative values fall back to the default). One subtask, across all its agent chains, may make at most that many tool calls; the next non-barrier call returns `subtask tool-call budget exhausted; wrap up with what you have` as a tool answer instead of running the handler. Barrier tools (`done`, `ask`) still run so the agent can close the subtask.
+- **Page Budget** - Configurable via `SUBTASK_MAX_PAGES` (default: 30) and `FLOW_MAX_PAGES` (default: 120); `0` disables a limit and invalid or negative values fall back to the default. Every successful `crawl` result contributes its `fetched` count to the subtask and to the flow. Each new `crawl` call has its `max_pages` clamped to the smaller remaining budget; when either budget is exhausted the executor refuses the call with `crawl refused: <scope> page budget exhausted (<used> of <limit> pages fetched); stop crawling and submit what you have with collect_result`. The counts are held for the flow run and shared by every subtask, so refiner replacements draw from the same flow budget; they reset on process restart.
 - **Search Action Economy** - Searcher limited to 3-5 actions per query
 
 **Timeout Configuration**:
 - **Terminal Operations** - Configurable via `TERMINAL_TOOL_TIMEOUT` (default: 1200s); hard limit 3h/10800s; 0 or negative values clamped to hard limit
-- **Subtask Wall Clock** - Configurable via `SUBTASK_WALL_CLOCK` (default: 45m; `0` disables; invalid or negative values fall back to the default). Each `PerformAgentChain` runs under this deadline. On expiry the chain is closed on a detached context and the subtask is marked `Failed` with the result `subtask stopped after <d> wall clock; partial results kept`; the task stays open, continues with its next subtask, and still runs the reporter and dataset curator over the accepted records.
-- **Flow Wall Clock** - Configurable via `FLOW_WALL_CLOCK` (default: 4h; `0` disables; invalid or negative values fall back to the default). The task checks it before scheduling each subtask and before asking the refiner for more work. Once it expires no new subtask is scheduled; the current task still writes its report and the flow finishes with the data collected so far. The budget starts with each task run, so time spent waiting for operator input does not count.
+- **Subtask Wall Clock** - Configurable via `SUBTASK_WALL_CLOCK` (default: 45m; `0` disables; invalid or negative values fall back to the default). The first run of a subtask records `subtasks.started_at`; every later run (after a reload, a retry, or an `ask` round trip) computes the remaining time from that timestamp, so the budget covers the whole subtask and survives a process reload. On expiry the chain is closed on a detached context and the subtask is marked `Failed` with the result `subtask stopped after <d> wall clock; partial results kept`; the task stays open, continues with its next subtask, and still runs the reporter and dataset curator over the accepted records. A replacement created by the refiner is a new subtask row with a new `started_at` and its own budget. The deadline is a cooperative context cancellation, so a tool that ignores its context can delay the stop until it returns; the persisted start still charges that delay to the same subtask.
+- **Flow Wall Clock** - Configurable via `FLOW_WALL_CLOCK` (default: 4h; `0` disables; invalid or negative values fall back to the default). The deadline is persisted in `flows.wall_clock_deadline` when the task run starts and cleared when the flow leaves Running (Waiting, Finished, Failed), so a reload resumes the remaining time instead of resetting it while time waiting for operator input still does not count. The task checks it before scheduling each subtask and before asking the refiner for more work. Once it expires no new subtask is scheduled; the current task still writes its report and the flow finishes with the data collected so far.
 - **LLM API Calls** - 3 retries with 5-second delays between attempts  
 - **Vector Search** - Threshold 0.2, max 3 results per query
 - **Tool Result Summarization** - Triggered at 16KB result size
@@ -897,7 +899,7 @@ Several mechanisms ensure efficient execution:
 - **Flow Management Operations** - 15 second timeout for `stop_flow` and `submit_flow_input` handlers
 
 **Container Resource Management**:
-- **Generator Scope** - The generator derives its task count and page budget from the operator's goal text rather than a fixed default: "the latest 2 articles" is 2 requested items and no 20-page or 14-day sweep, "at least 3 store prices" is 3 stores. Extra stores and queries are not added; a blocked seed may be substituted at most once. Each task description states the operator's requested counts and requires the executor to submit its records before its page share runs out.
+- **Generator Scope** - The generator derives its task count and page budget from the operator's goal text rather than a fixed default: "the latest 2 articles" is 2 requested items and no 20-page or 14-day sweep, "at least 3 store prices" is 3 stores. Extra stores and queries are not added; a blocked seed may be substituted at most once. Each task description states the operator's requested counts and requires the executor to submit its records before its page share runs out. The prompt and the controller enforce the same hard caps: at most 6 subtasks per task, at most 20 pages of share per subtask, and at most 120 pages per flow; the executor enforces the 30-page subtask and 120-page flow ceilings.
 - **Port Allocation** - 2 ports per Flow starting from base 28000
 - **Volume Management** - Per-flow data directories with cleanup
 - **File Sync** - Incremental sync of `uploads/` and `resources/` into `/work/uploads` and `/work/resources`

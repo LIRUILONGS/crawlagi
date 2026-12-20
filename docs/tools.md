@@ -12,7 +12,7 @@ A tool is offered to an agent only if its executor lists it; `GetCrawlerExecutor
 
 ### `crawl` — frontier traversal
 
-The tool that advances a frontier. It fetches each seed, extracts links, and walks breadth-first. There is no ration on collection: the depth and page arguments default high enough to walk a site broadly, and the ceilings exist only to stop a runaway loop.
+The tool that advances a frontier. It fetches each seed, extracts links, and walks breadth-first. Collection is rationed: every call's `max_pages` is clamped to the smaller of the remaining subtask and flow page budgets (`SUBTASK_MAX_PAGES`, default 30; `FLOW_MAX_PAGES`, default 120), and the executor refuses further crawls when either budget is exhausted.
 
 Arguments (`CrawlAction` in `args.go`):
 
@@ -20,7 +20,7 @@ Arguments (`CrawlAction` in `args.go`):
 |---|---|---|---|
 | `seed_urls` | string[] | required | absolute URLs; one per site or section |
 | `max_depth` | int | 3 | hops from a seed; runaway ceiling 10 |
-| `max_pages` | int | 100 | pages for this call; runaway ceiling 1000, nothing is rationed |
+| `max_pages` | int | 100 | pages for this call; the executor clamps it to the remaining subtask/flow page budget; runaway ceiling 1000 |
 | `allow_off_host` | bool | false | leave false to stay on the seed's registrable domain |
 | `ignore_robots` | bool | false | leave false; robots-disallowed paths are refused |
 | `allow_paths` | string[] | — | only follow paths matching one of these Go RE2 regexes; lookahead/lookbehind are invalid and are refused before the crawl starts |
@@ -61,7 +61,7 @@ When `capture_screenshots` is on, each screenshot is written under the flow's sc
 
 Behaviour of the engine:
 
-- `max_pages` and `max_depth` are clamped to their runaway ceilings and `clamped` reports it when the breaker trips;
+- `max_pages` and `max_depth` are clamped to their runaway ceilings and `clamped` reports it when the breaker trips; before the engine runs, the executor clamps `max_pages` to the remaining subtask and flow page budgets and refuses a crawl once either is exhausted;
 - `same_host` compares the *registrable* domain, so `www.` and `blog.` on one site count as one target;
 - a redirect that leaves the registrable domain is reported as `off-host`, with its body discarded and its links not queued; a same-site landing renames the page to the final URL when that URL is already canonical;
 - `respect_robots` fetches and caches `robots.txt` per host (15-minute TTL, allow-all on 404/5xx) and refuses disallowed paths, reporting `skipped_reason: "robots"`;
@@ -77,6 +77,10 @@ The engine also bounds hostile input itself: at most 2000 links are followed fro
 ### `browser` — one page
 
 The scraper client: `ContentMD`, `ContentHTML`, `Links`, `Screenshot` against the `scraper` service. It answers "what does *this* URL say", never "what else is on this site". It is offered to the crawler and to the other executors — the searcher, enricher and assistant among them. The crawler uses it for one known URL, a JavaScript-heavy page, or a screenshot; `crawl` is the tool for walking a site. `browser` checks the host's robots.txt and refuses a disallowed URL with an explicit refusal instead of fetching it.
+
+### `collect_result` — the collection exit
+
+The crawler's barrier tool. Besides the prose fields it carries `keywords`, `hot_signals`, `records` and `evidence`. Every record must carry a non-empty ascii snake_case `record_type` (for example `gpu_model`, `job`, `image`, `price`, `term`, `article` or `company`) and a non-empty `source_url`; a record with only `source_url` and `record_type` metadata is refused. Rows a campaign asked for go in `records[]`, not in a saved JSON, JSONL or CSV file: `Validate()` rejects an empty `records` whose `evidence` cites such a data file, and the crawler prompt requires every row a file holds to be submitted through `collect_result.records` rather than stopping at a subset written to disk. A record's `content_hash` is accepted only as `sha256:<64 lowercase hex>` (matches `^sha256:[0-9a-f]{64}$`); any other value is refused with a pointer to the optional free-string `record_fingerprint` field, which holds entity or record identity values and is never treated as a page hash. The runtime verifies valid `content_hash` values against the task's crawl pages and strips unverified ones before curation; `record_fingerprint` is preserved.
 
 ### `web_search` — discovery
 
@@ -107,11 +111,11 @@ The `crawler` has the full `terminal` too, including `curl` and `wget`: `crawl` 
 
 ### `report_result` — the task report
 
-The reporter's exit tool. It carries `TaskResult` (`success`, `result`, `message`); `success` decides whether the task is recorded as finished or failed, and the report itself is `result`.
+The reporter's exit tool. It carries `TaskResult` (`success`, `result`, `message`); `success` decides whether the task is recorded as finished or failed, and the report itself is `result`. In the report, `## Records` leads with the operator-requested deliverable's count — the requested entity type's count, or the delivered keyword-row count when the operator asked for keywords — before the per-type table and totals, never with a supporting type's row count.
 
 ### `dataset_result` — the curated dataset
 
-The dataset curator's exit tool. It is offered only by `GetDatasetCuratorExecutor`, whose barrier it is. It receives the task's finished `collect_result.records` plus the task report and returns one normalized dataset: `message`, `summary`, `fields` (the schema), `items` (one object per entity), `groups` (counts by field value), `stats` and `notes`. `DatasetResult.Validate()` requires `message`, rejects a non-object item and any URL-shaped item field that is not an absolute http(s) URL, requires `items` to be non-empty and `stats.total` to equal `len(items)`, rejects an item with only metadata keys (`record_type`, `source_url`, `out_of_scope`) and no data field, and caps the dataset at 200 items and 256 KiB of serialized items. The runtime stops the curator from running when the task has no finished records, retries the chain once after an empty-items refusal, and records a visible failure when the retry fails too. `stats.per_type` follows `record_type`. The payload example and the curation rules are in `docs/agents.md`; the reporter's computed ground truth renders per-type record counts, content-hash verification and hot-signal weights.
+The dataset curator's exit tool. It is offered only by `GetDatasetCuratorExecutor`, whose barrier it is. It receives the task's finished `collect_result.records` plus the task report and returns one normalized dataset: `message`, `summary`, `fields` (the schema), `items` (one object per entity), `groups` (counts by field value), `stats` and `notes`. `DatasetResult.Validate()` requires `message`, rejects a non-object item and any URL-shaped item field that is not an absolute http(s) URL, requires `items` to be non-empty and `stats.total` to equal `len(items)`, rejects `stats.per_type` or `stats.per_source` whose entry values do not sum to `stats.total`, rejects an item with only metadata keys (`record_type`, `source_url`, `out_of_scope`) and no data field, and caps the dataset at 200 items and 256 KiB of serialized items. The runtime stops the curator from running when the task has no finished records and retries the chain once when a dataset is refused or empty. If the retry also fails, it synthesises a deterministic fallback dataset from the accepted records — fields from the union of record keys with inferred types, items deduplicated by canonical JSON, groups by `record_type` and source host, and `stats` with `total`, `per_type` and `per_source` — and stores it as a finished `dataset_result` tool call on the task, with `message` and `notes` saying it was auto-built and which curator step failed. A valid curator dataset is always preferred. `stats.per_type` follows `record_type`. The payload example and the curation rules are in `docs/agents.md`; the reporter's computed ground truth renders per-type record counts, content-hash verification and hot-signal weights.
 
 ## Adding a tool
 

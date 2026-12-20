@@ -3607,8 +3607,11 @@ func (f *fakeDockerClient) CopyFromContainer(_ context.Context, _ string, contai
 	}
 	return io.NopCloser(bytes.NewReader(f.copyFromBody)), f.copyFromStat, nil
 }
-func (f *fakeDockerClient) Cleanup(_ context.Context) error                        { return nil }
-func (f *fakeDockerClient) GetDefaultImage() string                                { return "test-image" }
+func (f *fakeDockerClient) Cleanup(_ context.Context) error { return nil }
+func (f *fakeDockerClient) GetDefaultImage() string         { return "test-image" }
+func (f *fakeDockerClient) ResolveSandboxIdentity(context.Context, string) (docker.SandboxIdentity, error) {
+	return docker.SandboxIdentity{}, nil
+}
 func (f *fakeDockerClient) VerifyWorkerDockerPolicy(context.Context, string) error { return nil }
 
 type flowFileEvent struct {

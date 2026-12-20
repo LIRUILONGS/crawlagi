@@ -93,6 +93,9 @@ type browser struct {
 	scPubURL  string
 	scp       ScreenshotProvider
 	robots    robotsGate
+	// syncScreenshot copies a captured file into the flow's sandbox. Nil when
+	// this browser has no sandbox (the function tester, most unit tests).
+	syncScreenshot func(ctx context.Context, name string, data []byte) error
 }
 
 type robotsGate interface {
@@ -460,16 +463,16 @@ func (b *browser) resolveUrl(targetURL string) (*url.URL, error) {
 	return parsed, nil
 }
 
-func (b *browser) saveScreenshotData(screenshot []byte) (string, error) {
+func (b *browser) saveScreenshotData(ctx context.Context, screenshot []byte) (string, error) {
 	screenshotName := fmt.Sprintf("screenshot-%d.png", time.Now().Unix())
-	if err := b.writeScreenshot(screenshotName, screenshot); err != nil {
+	if err := b.writeScreenshot(ctx, screenshotName, screenshot); err != nil {
 		return "", err
 	}
 
 	return screenshotName, nil
 }
 
-func (b *browser) writeScreenshot(name string, screenshot []byte) error {
+func (b *browser) writeScreenshot(ctx context.Context, name string, screenshot []byte) error {
 	if !flowfiles.ValidScreenshotName(name) {
 		return fmt.Errorf("invalid screenshot name %q", name)
 	}
@@ -484,6 +487,11 @@ func (b *browser) writeScreenshot(name string, screenshot []byte) error {
 	}
 	if err := verifyScreenshotFile(path, screenshot); err != nil {
 		return fmt.Errorf("screenshot is not readable at the advertised path: %w", err)
+	}
+	if b.syncScreenshot != nil {
+		if err := b.syncScreenshot(ctx, name, screenshot); err != nil {
+			return fmt.Errorf("failed to copy screenshot into the sandbox: %w", err)
+		}
 	}
 
 	return nil
@@ -510,7 +518,7 @@ func verifyScreenshotFile(path string, want []byte) error {
 // ensureStoredScreenshot keeps a row that predates the move reachable: a file
 // still in the legacy directory is copied into the work directory under the
 // same name. A row with no usable file returns false so the caller re-renders.
-func (b *browser) ensureStoredScreenshot(name string) (bool, error) {
+func (b *browser) ensureStoredScreenshot(ctx context.Context, name string) (bool, error) {
 	if !flowfiles.ValidScreenshotName(name) {
 		return false, nil
 	}
@@ -528,11 +536,29 @@ func (b *browser) ensureStoredScreenshot(name string) (bool, error) {
 	if err != nil {
 		return false, nil
 	}
-	if err := b.writeScreenshot(name, data); err != nil {
+	if err := b.writeScreenshot(ctx, name, data); err != nil {
 		return false, err
 	}
 
 	return true, nil
+}
+
+// syncStoredScreenshot re-copies a row's file into the sandbox; a row recorded
+// before the screenshot sync existed is still absent from a named volume.
+func (b *browser) syncStoredScreenshot(ctx context.Context, name string) error {
+	if b.syncScreenshot == nil {
+		return nil
+	}
+	path := filepath.Join(flowfiles.FlowScreenshotDir(b.dataDir, uint64(b.flowID)), name)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf("failed to read screenshot %q to copy it into the sandbox: %w", name, err)
+	}
+	if err := b.syncScreenshot(ctx, name, data); err != nil {
+		return fmt.Errorf("failed to copy screenshot into the sandbox: %w", err)
+	}
+
+	return nil
 }
 
 func (b *browser) getMD(ctx context.Context, targetURL string) (string, error) {
@@ -738,7 +764,7 @@ func (b *browser) getScreenshot(ctx context.Context, targetURL string) (string, 
 		return "", err
 	}
 
-	return b.saveScreenshotData(content)
+	return b.saveScreenshotData(ctx, content)
 }
 
 // CaptureScreenshot renders target once, stores the PNG under the flow's
@@ -771,9 +797,12 @@ func (b *browser) CaptureScreenshot(ctx context.Context, target string) (string,
 	if found {
 		if !flowfiles.ValidScreenshotName(existingName) {
 			found = false
-		} else if reachable, err := b.ensureStoredScreenshot(existingName); err != nil {
+		} else if reachable, err := b.ensureStoredScreenshot(ctx, existingName); err != nil {
 			return "", err
 		} else if reachable {
+			if err := b.syncStoredScreenshot(ctx, existingName); err != nil {
+				return "", err
+			}
 			return flowScreenshotPath(b.flowID, existingName), nil
 		} else {
 			reuseName = existingName
@@ -792,7 +821,7 @@ func (b *browser) CaptureScreenshot(ctx context.Context, target string) (string,
 	if reuseName == "" {
 		reuseName = fmt.Sprintf("screenshot-%d.png", time.Now().Unix())
 	}
-	if err := b.writeScreenshot(reuseName, content); err != nil {
+	if err := b.writeScreenshot(ctx, reuseName, content); err != nil {
 		return "", err
 	}
 	if !found {

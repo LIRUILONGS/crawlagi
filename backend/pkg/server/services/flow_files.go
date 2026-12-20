@@ -31,6 +31,7 @@ import (
 	"github.com/jinzhu/gorm"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
+	"github.com/sirupsen/logrus"
 )
 
 // Local storage layout under {dataDir}/flow-{id}-data/:
@@ -1279,10 +1280,18 @@ func (s *FlowFileService) copyLocalFilesToPrimaryWork(ctx context.Context, flowI
 		return nil
 	}
 
+	owner := flowfiles.TarOwner{}
+	if identity, err := s.dockerClient.ResolveSandboxIdentity(ctx, containerName); err != nil {
+		logrus.WithContext(ctx).WithError(err).WithField("flow_id", flowID).
+			Warn("failed to resolve the sandbox user; pushed files will be root-owned")
+	} else {
+		owner = flowfiles.TarOwner{UID: identity.UID, GID: identity.GID}
+	}
+
 	pr, pw := io.Pipe()
 	errCh := make(chan error, 1)
 	go func() {
-		errCh <- flowfiles.WriteFilesTar(pw, entries)
+		errCh <- flowfiles.WriteFilesTar(pw, entries, owner)
 	}()
 
 	copyErr := s.dockerClient.CopyToContainer(ctx, containerName, docker.WorkFolderPathInContainer, pr,

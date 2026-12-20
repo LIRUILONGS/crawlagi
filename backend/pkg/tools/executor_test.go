@@ -24,6 +24,7 @@ import (
 
 	"github.com/moby/moby/client"
 	"github.com/sirupsen/logrus"
+	"github.com/stretchr/testify/assert"
 	"github.com/vxcontrol/langchaingo/llms"
 )
 
@@ -279,58 +280,197 @@ func TestExecutor_Execute_AnswersACallItCannotRunWithACorrection(t *testing.T) {
 	}
 }
 
-func TestExecutor_Execute_RefusesARepeatedIdenticalCall(t *testing.T) {
+func TestExecutor_Execute_RefusesARepeatedCallAcrossTheWindow(t *testing.T) {
 	var runs atomic.Int32
-	ce := &customExecutor{
-		mlp:  &executorMsgLog{},
-		tclp: &executorToolCallLog{},
-		handlers: map[string]ExecutorHandler{
-			TerminalToolName: func(context.Context, string, json.RawMessage) (string, error) {
-				runs.Add(1)
-				return "ran", nil
-			},
-		},
+	handler := func(context.Context, string, json.RawMessage) (string, error) {
+		runs.Add(1)
+		return "ran", nil
 	}
+	subtaskID := int64(7)
+	ceOne, ceTwo := &customExecutor{
+		subtaskID: &subtaskID,
+		mlp:       &executorMsgLog{},
+		tclp:      &executorToolCallLog{},
+		handlers:  map[string]ExecutorHandler{TerminalToolName: handler},
+	}, &customExecutor{
+		subtaskID: &subtaskID,
+		mlp:       &executorMsgLog{},
+		tclp:      &executorToolCallLog{},
+		handlers:  map[string]ExecutorHandler{TerminalToolName: handler},
+	}
+	ctx := WithToolBudget(t.Context(), NewToolBudget())
 	command := func(comment string) json.RawMessage {
 		return mustJSON(map[string]any{"input": "python -c 'import __pycache__'", "message": comment})
 	}
+	execute := func(ce *customExecutor, id string, args json.RawMessage) (string, error) {
+		return ce.Execute(ctx, 1, id, TerminalToolName, "", "", args)
+	}
 
 	for attempt := 1; attempt <= maxIdenticalToolCalls; attempt++ {
-		answer, err := ce.Execute(t.Context(), 1, fmt.Sprintf("call-%d", attempt), TerminalToolName, "", "", command(fmt.Sprintf("attempt %d", attempt)))
+		answer, err := execute(ceOne, fmt.Sprintf("call-%d", attempt), command(fmt.Sprintf("attempt %d", attempt)))
 		if err != nil || answer != "ran" {
 			t.Fatalf("identical call %d must still run, got answer %q and error %v", attempt, answer, err)
 		}
 	}
-	if got := runs.Load(); got != maxIdenticalToolCalls {
-		t.Fatalf("the handler ran %d times before the guard, want %d", got, maxIdenticalToolCalls)
+	answer, err := execute(ceTwo, "call-other", mustJSON(map[string]any{"input": "ls"}))
+	if err != nil || answer != "ran" {
+		t.Fatalf("a different call must run, got answer %q and error %v", answer, err)
 	}
 
-	answer, err := ce.Execute(t.Context(), 1, "call-refused", TerminalToolName, "", "", command("one more try"))
+	answer, err = execute(ceTwo, "call-refused", command("one more try"))
 	if err == nil {
 		t.Fatalf("the %dth identical call must be refused, yet it returned %q", maxIdenticalToolCalls+1, answer)
 	}
-	const want = "loop detected: terminal called 5 times with the same arguments; change approach or use another tool"
+	const want = "loop detected: terminal called 5 times with the same arguments within the last 20 tool calls; change approach or use another tool"
 	if err.Error() != want {
 		t.Fatalf("refusal = %q, want %q", err.Error(), want)
 	}
 	if answer != "" {
 		t.Fatalf("a refused call must not return a tool answer, got %q", answer)
 	}
-	if got := runs.Load(); got != maxIdenticalToolCalls {
-		t.Fatalf("the refused call reached the handler: %d runs, want %d", got, maxIdenticalToolCalls)
+	if got := runs.Load(); got != maxIdenticalToolCalls+1 {
+		t.Fatalf("handler runs = %d, want %d: the different call must not reset the window", got, maxIdenticalToolCalls+1)
+	}
+}
+
+func TestExecutor_Execute_RefusesCallsAfterTheSubtaskToolBudget(t *testing.T) {
+	t.Setenv(subtaskMaxCallsEnv, "3")
+
+	var runs atomic.Int32
+	handler := func(_ context.Context, name string, _ json.RawMessage) (string, error) {
+		runs.Add(1)
+		return name + " ran", nil
+	}
+	subtaskID := int64(8)
+	ce := &customExecutor{
+		subtaskID: &subtaskID,
+		mlp:       &executorMsgLog{},
+		tclp:      &executorToolCallLog{},
+		barriers:  map[string]struct{}{FinalyToolName: {}},
+		handlers: map[string]ExecutorHandler{
+			TerminalToolName: handler,
+			FinalyToolName:   handler,
+		},
+	}
+	ctx := WithToolBudget(t.Context(), NewToolBudget())
+
+	for i := 1; i <= 3; i++ {
+		args := mustJSON(map[string]any{"input": fmt.Sprintf("command %d", i)})
+		if answer, err := ce.Execute(ctx, 1, fmt.Sprintf("call-%d", i), TerminalToolName, "", "", args); err != nil || answer != "terminal ran" {
+			t.Fatalf("call %d must run, got answer %q and error %v", i, answer, err)
+		}
 	}
 
-	answer, err = ce.Execute(t.Context(), 1, "call-other", TerminalToolName, "", "", mustJSON(map[string]any{"input": "ls"}))
-	if err != nil || answer != "ran" {
-		t.Fatalf("different arguments must pass, got answer %q and error %v", answer, err)
+	answer, err := ce.Execute(ctx, 1, "call-over", TerminalToolName, "", "", mustJSON(map[string]any{"input": "one more"}))
+	if err != nil {
+		t.Fatalf("the budget refusal must be a tool answer, got error %v", err)
 	}
-	answer, err = ce.Execute(t.Context(), 1, "call-again", TerminalToolName, "", "", command("after the reset"))
-	if err != nil || answer != "ran" {
-		t.Fatalf("the counter must reset on a different call, got answer %q and error %v", answer, err)
+	assert.Equal(t, "subtask tool-call budget exhausted; wrap up with what you have", answer)
+	if got := runs.Load(); got != 3 {
+		t.Fatalf("the refused call reached the handler: %d runs, want 3", got)
 	}
-	if got := runs.Load(); got != maxIdenticalToolCalls+2 {
-		t.Fatalf("handler runs = %d, want %d", got, maxIdenticalToolCalls+2)
+
+	answer, err = ce.Execute(ctx, 1, "call-done", FinalyToolName, "", "", mustJSON(map[string]any{"success": true, "result": "done"}))
+	if err != nil || answer != "done ran" {
+		t.Fatalf("a barrier must still close an exhausted subtask, got answer %q and error %v", answer, err)
 	}
+}
+
+func TestExecutor_Execute_ClampsAndRefusesCrawlsAgainstThePageBudget(t *testing.T) {
+	t.Setenv(subtaskMaxPagesEnv, "10")
+	t.Setenv(flowMaxPagesEnv, "100")
+
+	var requested []int
+	handler := func(_ context.Context, _ string, args json.RawMessage) (string, error) {
+		var action CrawlAction
+		if err := json.Unmarshal(args, &action); err != nil {
+			return "", err
+		}
+		requested = append(requested, action.MaxPages)
+		return fmt.Sprintf(`{"fetched":%d}`, action.MaxPages), nil
+	}
+	subtaskID := int64(9)
+	ce := &customExecutor{
+		subtaskID: &subtaskID,
+		mlp:       &executorMsgLog{},
+		tclp:      &executorToolCallLog{},
+		handlers:  map[string]ExecutorHandler{CrawlToolName: handler},
+	}
+	ctx := WithToolBudget(t.Context(), NewToolBudget())
+
+	crawl := func(id string, maxPages int) (string, error) {
+		return ce.Execute(ctx, 1, id, CrawlToolName, CrawlToolName, "", mustJSON(map[string]any{
+			"seed_urls": []string{"https://example.com"}, "max_pages": maxPages,
+		}))
+	}
+
+	answer, err := crawl("call-1", 8)
+	if err != nil || !strings.Contains(answer, `"fetched":8`) {
+		t.Fatalf("the first crawl must run with its requested budget, got answer %q and error %v", answer, err)
+	}
+	answer, err = crawl("call-2", 8)
+	if err != nil || !strings.Contains(answer, `"fetched":2`) {
+		t.Fatalf("the second crawl must be clamped to the remaining 2 pages, got answer %q and error %v", answer, err)
+	}
+	answer, err = crawl("call-3", 8)
+	if err != nil {
+		t.Fatalf("the exhausted crawl refusal must be a tool answer, got error %v", err)
+	}
+	const want = "crawl refused: subtask page budget exhausted (10 of 10 pages fetched); stop crawling and submit what you have with collect_result"
+	if answer != want {
+		t.Fatalf("refusal = %q, want %q", answer, want)
+	}
+	assert.Equal(t, []int{8, 2}, requested, "the handler must see the requested and the clamped max_pages")
+}
+
+func TestExecutor_Execute_SharesTheFlowPageBudgetAcrossSubtasks(t *testing.T) {
+	t.Setenv(subtaskMaxPagesEnv, "100")
+	t.Setenv(flowMaxPagesEnv, "10")
+
+	var seen []int
+	handler := func(_ context.Context, _ string, args json.RawMessage) (string, error) {
+		var action CrawlAction
+		if err := json.Unmarshal(args, &action); err != nil {
+			return "", err
+		}
+		seen = append(seen, action.MaxPages)
+		return fmt.Sprintf(`{"fetched":%d}`, action.MaxPages), nil
+	}
+	subtaskOne, subtaskTwo := int64(10), int64(11)
+	ceOne := &customExecutor{
+		subtaskID: &subtaskOne,
+		mlp:       &executorMsgLog{},
+		tclp:      &executorToolCallLog{},
+		handlers:  map[string]ExecutorHandler{CrawlToolName: handler},
+	}
+	ceTwo := &customExecutor{
+		subtaskID: &subtaskTwo,
+		mlp:       &executorMsgLog{},
+		tclp:      &executorToolCallLog{},
+		handlers:  map[string]ExecutorHandler{CrawlToolName: handler},
+	}
+	ctx := WithToolBudget(t.Context(), NewToolBudget())
+	crawl := func(ce *customExecutor, id string) (string, error) {
+		return ce.Execute(ctx, 1, id, CrawlToolName, CrawlToolName, "", mustJSON(map[string]any{
+			"seed_urls": []string{"https://example.com"}, "max_pages": 8,
+		}))
+	}
+
+	if _, err := crawl(ceOne, "call-1"); err != nil {
+		t.Fatalf("the first subtask's crawl failed: %v", err)
+	}
+	if _, err := crawl(ceTwo, "call-2"); err != nil {
+		t.Fatalf("the second subtask's crawl failed: %v", err)
+	}
+	answer, err := crawl(ceOne, "call-3")
+	if err != nil {
+		t.Fatalf("the flow-exhausted refusal must be a tool answer, got error %v", err)
+	}
+	const want = "crawl refused: flow page budget exhausted (10 of 10 pages fetched); stop crawling and submit what you have with collect_result"
+	if answer != want {
+		t.Fatalf("refusal = %q, want %q", answer, want)
+	}
+	assert.Equal(t, []int{8, 2}, seen)
 }
 
 func TestExecutor_Execute_ReportsALoggingFailureOnlyBeforeTheToolRuns(t *testing.T) {

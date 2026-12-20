@@ -6,8 +6,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"os"
 	"slices"
+	"strconv"
 	"strings"
+	"sync"
 	"text/template"
 	"time"
 	"unicode/utf8"
@@ -30,11 +33,242 @@ const DefaultResultSizeLimit = 16 * 1024 // 16 KB
 
 const maxArgValueLength = 1024 // 1 KB limit for argument values
 
-// maxIdenticalToolCalls is the run of identical calls one subtask may make before
-// the executor refuses the next one. The provider's repeating guard compares
-// literal tool calls; a model that varies its commentary while repeating the
-// same command otherwise loops until the iteration limit.
+// maxIdenticalToolCalls is how many identical calls may appear in the recent
+// window before the next one is refused. The provider's repeating guard only
+// compares literal consecutive calls; a model that varies its commentary or
+// interleaves other tools otherwise loops until the iteration limit.
 const maxIdenticalToolCalls = 5
+
+const (
+	toolCallWindow         = 20
+	defaultSubtaskMaxCalls = 120
+	defaultSubtaskMaxPages = 30
+	defaultFlowMaxPages    = 120
+	subtaskMaxCallsEnv     = "SUBTASK_MAX_TOOL_CALLS"
+	subtaskMaxPagesEnv     = "SUBTASK_MAX_PAGES"
+	flowMaxPagesEnv        = "FLOW_MAX_PAGES"
+	crawlDefaultMaxPages   = 100
+)
+
+func toolBudgetFromEnv(name string, fallback int) int {
+	value := strings.TrimSpace(os.Getenv(name))
+	if value == "" {
+		return fallback
+	}
+
+	limit, err := strconv.Atoi(value)
+	if err != nil || limit < 0 {
+		logrus.WithError(err).WithField("env", name).Warn("ignoring an invalid tool budget; using the default")
+
+		return fallback
+	}
+
+	return limit
+}
+
+func subtaskMaxToolCalls() int {
+	return toolBudgetFromEnv(subtaskMaxCallsEnv, defaultSubtaskMaxCalls)
+}
+
+func subtaskMaxPages() int {
+	return toolBudgetFromEnv(subtaskMaxPagesEnv, defaultSubtaskMaxPages)
+}
+
+func flowMaxPages() int {
+	return toolBudgetFromEnv(flowMaxPagesEnv, defaultFlowMaxPages)
+}
+
+type toolCallVerdict int
+
+const (
+	toolCallAllowed toolCallVerdict = iota
+	toolCallLoop
+	toolCallBudgetExhausted
+)
+
+type subtaskToolBudget struct {
+	calls  int
+	pages  int
+	recent []string
+}
+
+// ToolBudget holds the per-subtask call history and the flow-wide page count
+// that a whole flow run shares; the controller attaches it to the run context so
+// every agent executor in the same flow draws from one budget.
+type ToolBudget struct {
+	mx        sync.Mutex
+	subtasks  map[int64]*subtaskToolBudget
+	flowPages int
+}
+
+// NewToolBudget returns an empty budget for one flow run.
+func NewToolBudget() *ToolBudget {
+	return &ToolBudget{subtasks: make(map[int64]*subtaskToolBudget)}
+}
+
+type toolBudgetKey struct{}
+
+// WithToolBudget attaches budget to ctx; a nil budget leaves ctx unchanged.
+func WithToolBudget(ctx context.Context, budget *ToolBudget) context.Context {
+	if budget == nil {
+		return ctx
+	}
+
+	return context.WithValue(ctx, toolBudgetKey{}, budget)
+}
+
+func toolBudgetFromContext(ctx context.Context) *ToolBudget {
+	budget, _ := ctx.Value(toolBudgetKey{}).(*ToolBudget)
+
+	return budget
+}
+
+func (b *ToolBudget) state(subtaskID int64) *subtaskToolBudget {
+	state, ok := b.subtasks[subtaskID]
+	if !ok {
+		state = &subtaskToolBudget{}
+		b.subtasks[subtaskID] = state
+	}
+
+	return state
+}
+
+func (b *ToolBudget) beginToolCall(subtaskID int64, hasSubtask bool, callKey string, barrier bool) (toolCallVerdict, int) {
+	callLimit := subtaskMaxToolCalls()
+
+	b.mx.Lock()
+	defer b.mx.Unlock()
+
+	state := b.state(subtaskID)
+	prior := 0
+	for _, recent := range state.recent {
+		if recent == callKey {
+			prior++
+		}
+	}
+	if prior >= maxIdenticalToolCalls {
+		return toolCallLoop, prior
+	}
+	if hasSubtask && !barrier && callLimit > 0 && state.calls >= callLimit {
+		return toolCallBudgetExhausted, prior
+	}
+
+	state.calls++
+	state.recent = append(state.recent, callKey)
+	if len(state.recent) > toolCallWindow {
+		state.recent = state.recent[len(state.recent)-toolCallWindow:]
+	}
+
+	return toolCallAllowed, prior
+}
+
+type crawlBudgetSnapshot struct {
+	subtaskUsed  int
+	subtaskLimit int
+	flowUsed     int
+	flowLimit    int
+}
+
+func (b *ToolBudget) crawlBudget(subtaskID int64, hasSubtask bool) crawlBudgetSnapshot {
+	b.mx.Lock()
+	defer b.mx.Unlock()
+
+	snapshot := crawlBudgetSnapshot{
+		flowUsed:  b.flowPages,
+		flowLimit: flowMaxPages(),
+	}
+	if !hasSubtask {
+		return snapshot
+	}
+
+	snapshot.subtaskLimit = subtaskMaxPages()
+	if state, ok := b.subtasks[subtaskID]; ok {
+		snapshot.subtaskUsed = state.pages
+	}
+
+	return snapshot
+}
+
+func (s crawlBudgetSnapshot) remaining() int {
+	remaining := -1
+	if s.subtaskLimit > 0 {
+		remaining = max(s.subtaskLimit-s.subtaskUsed, 0)
+	}
+	if s.flowLimit > 0 {
+		flowRemaining := max(s.flowLimit-s.flowUsed, 0)
+		if remaining < 0 || flowRemaining < remaining {
+			remaining = flowRemaining
+		}
+	}
+
+	return remaining
+}
+
+func (s crawlBudgetSnapshot) refusalMessage() string {
+	if s.subtaskLimit > 0 && s.subtaskUsed >= s.subtaskLimit {
+		return fmt.Sprintf("crawl refused: subtask page budget exhausted (%d of %d pages fetched); stop crawling and submit what you have with collect_result",
+			s.subtaskUsed, s.subtaskLimit)
+	}
+
+	return fmt.Sprintf("crawl refused: flow page budget exhausted (%d of %d pages fetched); stop crawling and submit what you have with collect_result",
+		s.flowUsed, s.flowLimit)
+}
+
+func (b *ToolBudget) addCrawlPages(subtaskID int64, hasSubtask bool, fetched int) {
+	if fetched <= 0 {
+		return
+	}
+
+	b.mx.Lock()
+	defer b.mx.Unlock()
+
+	b.flowPages += fetched
+	if hasSubtask {
+		b.state(subtaskID).pages += fetched
+	}
+}
+
+func clampCrawlMaxPages(args json.RawMessage, remaining int) json.RawMessage {
+	var action CrawlAction
+	if err := json.Unmarshal(args, &action); err != nil {
+		return args
+	}
+
+	requested := action.MaxPages
+	if requested == 0 {
+		requested = crawlDefaultMaxPages
+	}
+	if requested < 1 {
+		requested = 1
+	}
+	if requested <= remaining {
+		return args
+	}
+
+	var object map[string]any
+	if err := json.Unmarshal(args, &object); err != nil || object == nil {
+		return args
+	}
+	object["max_pages"] = remaining
+
+	clamped, err := json.Marshal(object)
+	if err != nil {
+		return args
+	}
+
+	return clamped
+}
+
+func crawlFetchedPages(result string) int {
+	var payload struct {
+		Fetched int `json:"fetched"`
+	}
+	if err := json.Unmarshal([]byte(result), &payload); err != nil {
+		return 0
+	}
+
+	return payload.Fetched
+}
 
 // closingWriteTimeout bounds the writes that must still land after the flow's
 // context is gone. Without a bound a cancelled flow could hold a connection for
@@ -162,8 +396,16 @@ type customExecutor struct {
 	barriers    map[string]struct{}
 	summarizer  SummarizeHandler
 
-	lastToolCall       string
-	identicalCallCount int
+	localBudgetOnce sync.Once
+	localBudget     *ToolBudget
+}
+
+func (ce *customExecutor) localToolBudget() *ToolBudget {
+	ce.localBudgetOnce.Do(func() {
+		ce.localBudget = NewToolBudget()
+	})
+
+	return ce.localBudget
 }
 
 func (ce *customExecutor) Tools() []llms.Tool {
@@ -307,11 +549,38 @@ func (ce *customExecutor) Execute(
 		return fmt.Sprintf("failed to unmarshal '%s' tool call arguments: %v: fix it", name, err), nil
 	}
 
-	if ce.isIdenticalToolCall(name, args) {
+	budget := toolBudgetFromContext(ctx)
+	if budget == nil {
+		budget = ce.localToolBudget()
+	}
+	hasSubtask := ce.subtaskID != nil
+	var subtaskID int64
+	if hasSubtask {
+		subtaskID = *ce.subtaskID
+	}
+	_, isBarrier := ce.barriers[name]
+	verdict, priorCalls := budget.beginToolCall(
+		subtaskID, hasSubtask, name+"\x00"+canonicalToolCallArguments(args), isBarrier,
+	)
+	switch verdict {
+	case toolCallLoop:
 		return "", fmt.Errorf(
-			"loop detected: %s called %d times with the same arguments; change approach or use another tool",
-			name, maxIdenticalToolCalls,
+			"loop detected: %s called %d times with the same arguments within the last %d tool calls; change approach or use another tool",
+			name, priorCalls, toolCallWindow,
 		)
+	case toolCallBudgetExhausted:
+		return "subtask tool-call budget exhausted; wrap up with what you have", nil
+	}
+
+	if name == CrawlToolName {
+		snapshot := budget.crawlBudget(subtaskID, hasSubtask)
+		remaining := snapshot.remaining()
+		if remaining == 0 {
+			return snapshot.refusalMessage(), nil
+		}
+		if remaining > 0 {
+			args = clampCrawlMaxPages(args, remaining)
+		}
 	}
 
 	toolType := GetToolType(name)
@@ -359,6 +628,9 @@ func (ce *customExecutor) Execute(
 		result, err := handler(ctx, name, args)
 		persistCtx := context.WithoutCancel(ctx)
 
+		if err == nil && name == CrawlToolName {
+			budget.addCrawlPages(subtaskID, hasSubtask, crawlFetchedPages(result))
+		}
 		if err != nil {
 			durationDelta := time.Since(startTime).Seconds()
 			failureResult := fmt.Sprintf("failed to execute handler: %s", err.Error())
@@ -599,19 +871,6 @@ The summary must provide the same practical value as the original while being co
 	}
 
 	return buf.String(), nil
-}
-
-func (ce *customExecutor) isIdenticalToolCall(name string, args json.RawMessage) bool {
-	key := name + "\x00" + canonicalToolCallArguments(args)
-	if key != ce.lastToolCall {
-		ce.lastToolCall = key
-		ce.identicalCallCount = 1
-		return false
-	}
-
-	ce.identicalCallCount++
-
-	return ce.identicalCallCount > maxIdenticalToolCalls
 }
 
 // canonicalToolCallArguments drops the operator-facing message so a model that

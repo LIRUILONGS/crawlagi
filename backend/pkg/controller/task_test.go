@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -94,6 +95,25 @@ func (q *generatorFakeQuerier) GetTaskSubtasks(context.Context, int64) ([]databa
 	}
 
 	return q.subtasks, nil
+}
+
+func (q *generatorFakeQuerier) DeleteSubtasks(ctx context.Context, ids []int64) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	deleted := make(map[int64]struct{}, len(ids))
+	for _, id := range ids {
+		deleted[id] = struct{}{}
+	}
+	kept := q.subtasks[:0]
+	for _, subtask := range q.subtasks {
+		if _, ok := deleted[subtask.ID]; !ok {
+			kept = append(kept, subtask)
+		}
+	}
+	q.subtasks = kept
+
+	return nil
 }
 
 type generatorFakeMsgLog struct {
@@ -198,10 +218,11 @@ func TestTask_Run_StopsSchedulingWhenTheFlowWallClockIsExhausted(t *testing.T) {
 type generatorFakeProvider struct {
 	providers.FlowProvider
 
-	plan      []tools.SubtaskInfo
-	err       error
-	cancel    context.CancelFunc
-	refineErr error
+	plan       []tools.SubtaskInfo
+	refinePlan []tools.SubtaskInfo
+	err        error
+	cancel     context.CancelFunc
+	refineErr  error
 }
 
 func (generatorFakeProvider) GetTaskTitle(context.Context, string) (string, error) {
@@ -219,7 +240,74 @@ func (p generatorFakeProvider) GenerateSubtasks(ctx context.Context, _ int64) ([
 }
 
 func (p generatorFakeProvider) RefineSubtasks(context.Context, int64) ([]tools.SubtaskInfo, error) {
-	return nil, p.refineErr
+	return p.refinePlan, p.refineErr
+}
+
+func TestTask_GeneratedPlanIsCappedAtThePerTaskLimit(t *testing.T) {
+	q := &generatorFakeQuerier{}
+	plan := make([]tools.SubtaskInfo, maxSubtasksPerTask+2)
+	for i := range plan {
+		plan[i] = tools.SubtaskInfo{Title: fmt.Sprintf("task %d", i+1)}
+	}
+	flowCtx := &FlowContext{
+		DB: q, UserID: 3, FlowID: 7,
+		Provider:  generatorFakeProvider{plan: plan},
+		Publisher: &cascadeFakePublisher{}, MsgLog: generatorFakeMsgLog{},
+	}
+
+	_, err := NewTaskWorker(context.Background(), flowCtx, "input", nil)
+
+	require.NoError(t, err)
+	require.Len(t, q.subtasks, maxSubtasksPerTask, "the generator must not create more than the per-task cap")
+	for i, subtask := range q.subtasks {
+		assert.Equal(t, plan[i].Title, subtask.Title)
+	}
+}
+
+func TestTask_RefinerReplacementCannotExceedThePerTaskLimit(t *testing.T) {
+	replacement := make([]tools.SubtaskInfo, maxSubtasksPerTask)
+	for i := range replacement {
+		replacement[i] = tools.SubtaskInfo{Title: fmt.Sprintf("replacement %d", i+1)}
+	}
+
+	t.Run("new subtasks fill only the available slots", func(t *testing.T) {
+		q := &generatorFakeQuerier{subtasks: []database.Subtask{
+			{ID: 1, Status: database.SubtaskStatusFinished},
+			{ID: 2, Status: database.SubtaskStatusFailed},
+			{ID: 3, Status: database.SubtaskStatusCreated},
+		}}
+		stc := NewSubtaskController(&TaskContext{
+			TaskID:      5,
+			FlowContext: FlowContext{DB: q, Provider: generatorFakeProvider{refinePlan: replacement}},
+		})
+
+		require.NoError(t, stc.RefineSubtasks(t.Context()))
+
+		require.Len(t, q.subtasks, maxSubtasksPerTask)
+		assert.Equal(t, []database.SubtaskStatus{
+			database.SubtaskStatusFinished,
+			database.SubtaskStatusFailed,
+		}, []database.SubtaskStatus{q.subtasks[0].Status, q.subtasks[1].Status})
+	})
+
+	t.Run("no replacement is created once the cap is reached", func(t *testing.T) {
+		existing := []database.Subtask{
+			{ID: 1, Status: database.SubtaskStatusFinished},
+			{ID: 2, Status: database.SubtaskStatusFinished},
+			{ID: 3, Status: database.SubtaskStatusFinished},
+			{ID: 4, Status: database.SubtaskStatusFailed},
+			{ID: 5, Status: database.SubtaskStatusFailed},
+			{ID: 6, Status: database.SubtaskStatusFailed},
+		}
+		q := &generatorFakeQuerier{subtasks: slices.Clone(existing)}
+		stc := NewSubtaskController(&TaskContext{
+			TaskID:      5,
+			FlowContext: FlowContext{DB: q, Provider: generatorFakeProvider{refinePlan: replacement}},
+		})
+
+		require.NoError(t, stc.RefineSubtasks(t.Context()))
+		assert.Equal(t, existing, q.subtasks)
+	})
 }
 
 func TestTask_AnExplicitlyEmptyGeneratorPlanRunsTheOriginalRequest(t *testing.T) {

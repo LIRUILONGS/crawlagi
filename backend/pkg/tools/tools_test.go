@@ -25,6 +25,7 @@ import (
 	"crawlagi/pkg/config"
 	"crawlagi/pkg/database"
 	"crawlagi/pkg/database/knowledge/limits"
+	"crawlagi/pkg/docker"
 	"crawlagi/pkg/flowfiles"
 	"crawlagi/pkg/graphiti"
 	"crawlagi/pkg/providers/embeddings"
@@ -365,6 +366,7 @@ func TestTools_Prepare_SyncsTheFilesTheSandboxLacks(t *testing.T) {
 				attachErr:      tc.attachErr,
 				inspectErr:     tc.inspectErr,
 				copyToErr:      tc.copyErr,
+				identity:       docker.SandboxIdentity{UID: 1000, GID: 1000},
 			}
 			fte := &flowToolsExecutor{
 				db: &fakeContainerDB{row: tc.row}, cfg: &config.Config{DataDir: dataDir}, docker: docker, flowID: 42,
@@ -407,6 +409,12 @@ func TestTools_Prepare_SyncsTheFilesTheSandboxLacks(t *testing.T) {
 			if tc.wantCopies > 0 {
 				assert.Equal(t, "crawlagi-terminal-42", docker.copiedInto)
 				assert.Equal(t, "/work", docker.copiedTo)
+				for name := range tc.wantCopied {
+					header, ok := docker.copiedHeaders[name]
+					require.True(t, ok, "missing header for %q", name)
+					assert.Equal(t, 1000, header.Uid, name)
+					assert.Equal(t, 1000, header.Gid, name)
+				}
 			}
 		})
 	}

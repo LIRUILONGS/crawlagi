@@ -413,9 +413,9 @@ type CollectResult struct {
 	Language       string           `json:"language,omitempty" jsonschema:"title=page language" jsonschema_description:"BCP-47 language tag of the page content."`
 	Keywords       []string         `json:"keywords,omitempty" jsonschema:"title=keywords" jsonschema_description:"Keywords and phrases the collected pages actually contain, lowercase, deduplicated, most specific first."`
 	HotSignals     []HotSignal      `json:"hot_signals,omitempty" jsonschema:"title=hot signals" jsonschema_description:"Per-keyword heat judgements for the one page this payload reports. Each signal's source_url is that page."`
-	Records        []map[string]any `json:"records,omitempty" jsonschema:"title=structured records" jsonschema_description:"Structured rows the campaign asked for (e.g. one object per product/article/term). Each record must carry a non-empty source_url string - the page it was read on; url, page_url and from_url are accepted as aliases when source_url is empty. Each field value is at most 4000 characters, every key ending in url must be an absolute http/https URL (or unknown/n/a/null/none), and no two records in one payload may be identical. Put rows here instead of only in prose; the report stays a narrative."`
+	Records        []map[string]any `json:"records,omitempty" jsonschema:"title=structured records" jsonschema_description:"Structured rows the campaign asked for (e.g. one object per product/article/term). Each record must carry a non-empty record_type string, an ascii snake_case entity class such as gpu_model, job, image, price, term, article or company, and a non-empty source_url string - the page it was read on; url, page_url and from_url are accepted as aliases when source_url is empty. A record's content_hash, when present, must be the page's sha256:<64 lowercase hex> value; an entity or record identity value (a fingerprint over url/name/updated_at, for example) belongs in the separate optional record_fingerprint free-string field, never in content_hash. Each field value is at most 4000 characters, every key ending in url must be an absolute http/https URL (or unknown/n/a/null/none), and no two records in one payload may be identical. Put rows here instead of only in prose; the report stays a narrative."`
 	Excerpt        string           `json:"excerpt,omitempty" jsonschema:"title=excerpt" jsonschema_description:"Two or three sentences of the decisive content, quoted or closely paraphrased, in the page language."`
-	ContentHash    string           `json:"content_hash,omitempty" jsonschema:"title=content hash" jsonschema_description:"sha256:<hex> computed from a crawl result's page content (sha256 over the exact UTF-8 bytes of that page's content string as returned); omit it when no crawl page of this task was read rather than inventing one."`
+	ContentHash    string           `json:"content_hash,omitempty" jsonschema:"title=content hash" jsonschema_description:"sha256:<64 lowercase hex> (matches ^sha256:[0-9a-f]{64}$) computed from a crawl result's page content (sha256 over the exact UTF-8 bytes of that page's content string as returned); omit it when no crawl page of this task was read rather than inventing one. Any other value is refused: an entity or record identity value belongs in a record's optional free-string record_fingerprint field, never here."`
 	PagesCollected int              `json:"pages_collected" jsonschema:"title=pages collected" jsonschema_description:"How many pages this subtask actually fetched and kept."`
 	PagesSkipped   int              `json:"pages_skipped" jsonschema:"title=pages skipped" jsonschema_description:"How many candidate URLs were skipped and why (robots, off-host, binary, duplicate, budget)."`
 	Evidence       []string         `json:"evidence,omitempty" jsonschema:"title=evidence" jsonschema_description:"Paths of screenshots or saved artefacts that back the claims, relative to the workspace."`
@@ -440,7 +440,7 @@ type DatasetResult struct {
 	Fields  []DatasetField   `json:"fields,omitempty" jsonschema:"title=normalized schema" jsonschema_description:"One entry for every item key: the normalized schema of the dataset."`
 	Items   []map[string]any `json:"items,omitempty" jsonschema:"title=normalized rows" jsonschema_description:"The normalized rows, one object per entity. The curator only runs when accepted records exist, so items must be non-empty; every item carries a non-metadata data field beside source_url, and record_type is kept from the source record."`
 	Groups  []DatasetGroup   `json:"groups,omitempty" jsonschema:"title=group counts" jsonschema_description:"Counts by field value, computed from the items array."`
-	Stats   map[string]any   `json:"stats,omitempty" jsonschema:"title=dataset statistics" jsonschema_description:"Arithmetic summary that must agree with the items and groups arrays: total must equal the number of delivered items, per_type is keyed by record_type, and per-source counts add up."`
+	Stats   map[string]any   `json:"stats,omitempty" jsonschema:"title=dataset statistics" jsonschema_description:"Arithmetic summary that must agree with the items and groups arrays: total must equal the number of delivered items, per_type is keyed by record_type, and when per_source or per_type is present its entry values must sum to total."`
 	Notes   []string         `json:"notes,omitempty" jsonschema:"title=curation notes" jsonschema_description:"Short statements about merged duplicates, conflicts, removed junk rows and omitted fields. Written in the engagement language declared by your system prompt."`
 }
 
@@ -511,6 +511,9 @@ func (cr CollectResult) Validate() error {
 	}
 	if strings.TrimSpace(cr.Summary) == "" {
 		add(fmt.Errorf("summary is required: state what the batch establishes and what remains unknown"))
+	}
+	if strings.TrimSpace(cr.ContentHash) != "" && !validContentHash(cr.ContentHash) {
+		add(fmt.Errorf("content_hash is %q: a content_hash must be the page's sha256 as sha256:<64 lowercase hex> (matches ^sha256:[0-9a-f]{64}$); omit it when no crawl page of this task was read, or put an entity or record identity value in the record's optional record_fingerprint field", cr.ContentHash))
 	}
 
 	for _, record := range cr.Records {
@@ -584,6 +587,15 @@ const (
 	maxCollectRecordFieldChars = 4000
 )
 
+var (
+	recordTypePattern  = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+	contentHashPattern = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+)
+
+func validContentHash(hash string) bool {
+	return contentHashPattern.MatchString(hash)
+}
+
 // validateRecords keeps the structured payload bounded, source-bearing and
 // unambiguous: rows are handed to other agents, so a record without a page
 // reference cannot be checked, an image URL that points at data is not an image,
@@ -645,6 +657,15 @@ func validateRecord(index int, record map[string]any) error {
 	if !ok || strings.TrimSpace(source) == "" {
 		errs = append(errs, fmt.Errorf("records[%d] is missing source_url: add the non-empty source_url string of the page the record was read on (url, page_url and from_url are accepted aliases)", index))
 	}
+	recordType, typeIsString := record["record_type"].(string)
+	switch {
+	case !typeIsString:
+		errs = append(errs, fmt.Errorf("records[%d] is missing record_type: add a non-empty ascii snake_case entity class such as gpu_model, job, image, price, term, article or company", index))
+	case strings.TrimSpace(recordType) == "":
+		errs = append(errs, fmt.Errorf("records[%d] has an empty record_type: add a non-empty ascii snake_case entity class such as gpu_model, job, image, price, term, article or company", index))
+	case !recordTypePattern.MatchString(recordType):
+		errs = append(errs, fmt.Errorf("records[%d] record_type is %q: use an ascii snake_case entity class such as gpu_model, job, image, price, term, article or company (lowercase letters, digits and underscores, starting with a letter)", index, recordType))
+	}
 
 	keys := make([]string, 0, len(record))
 	for key := range record {
@@ -655,8 +676,17 @@ func validateRecord(index int, record map[string]any) error {
 	hasContent := false
 	for _, key := range keys {
 		value := record[key]
-		if key != "source_url" && !emptyRecordValue(value) {
+		if key != "source_url" && key != "record_type" && !emptyRecordValue(value) {
 			hasContent = true
+		}
+		if key == "content_hash" && !emptyRecordValue(value) {
+			text, isString := value.(string)
+			switch {
+			case !isString:
+				errs = append(errs, fmt.Errorf("records[%d] content_hash is %v: a content_hash must be the page's sha256 as sha256:<64 lowercase hex> (matches ^sha256:[0-9a-f]{64}$); any entity or record identity value belongs in the separate optional record_fingerprint field (a free string)", index, value))
+			case !validContentHash(text):
+				errs = append(errs, fmt.Errorf("records[%d] content_hash is %q: a content_hash must be the page's sha256 as sha256:<64 lowercase hex> (matches ^sha256:[0-9a-f]{64}$); any entity or record identity value belongs in the separate optional record_fingerprint field (a free string)", index, text))
+			}
 		}
 		if text, ok := value.(string); ok {
 			if strings.HasSuffix(strings.ToLower(key), "url") {
@@ -675,7 +705,7 @@ func validateRecord(index int, record map[string]any) error {
 		}
 	}
 	if !hasContent {
-		errs = append(errs, fmt.Errorf("records[%d] carries only source_url: add at least one non-empty field besides source_url so the row has content", index))
+		errs = append(errs, fmt.Errorf("records[%d] carries only source_url/record_type metadata: add at least one non-empty data field besides source_url and record_type so the row has content", index))
 	}
 	return errors.Join(errs...)
 }
@@ -780,6 +810,7 @@ func (dr DatasetResult) Validate() error {
 		}
 	}
 	add(validateDatasetStatsTotal(dr.Stats, len(dr.Items)))
+	add(validateDatasetStatsSums(dr.Stats))
 
 	for i, item := range dr.Items {
 		if item == nil {
@@ -833,6 +864,69 @@ func validateDatasetStatsTotal(stats map[string]any, items int) error {
 		return fmt.Errorf("stats.total is %d but items has %d entries: set stats.total to the delivered item count", total, items)
 	}
 	return nil
+}
+
+func validateDatasetStatsSums(stats map[string]any) error {
+	if stats == nil {
+		return nil
+	}
+	rawTotal, ok := stats["total"]
+	if !ok {
+		return nil
+	}
+	total, ok := datasetInteger(rawTotal)
+	if !ok {
+		return nil
+	}
+	var errs []error
+	for _, field := range []string{"per_type", "per_source"} {
+		raw, exists := stats[field]
+		if !exists || raw == nil {
+			continue
+		}
+		counts, ok := datasetCountMap(raw)
+		if !ok {
+			errs = append(errs, fmt.Errorf("stats.%s is %v, not an object of integer counts; key it by the item values and make its counts add up to stats.total", field, raw))
+			continue
+		}
+		keys := make([]string, 0, len(counts))
+		for key := range counts {
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
+		sum, invalid := 0, false
+		for _, key := range keys {
+			count, ok := datasetInteger(counts[key])
+			if !ok {
+				errs = append(errs, fmt.Errorf("stats.%s[%q] is %v, not an integer; every %s count must be an integer that adds up to stats.total", field, key, counts[key], field))
+				invalid = true
+				continue
+			}
+			sum += count
+		}
+		if invalid {
+			continue
+		}
+		if sum != total {
+			errs = append(errs, fmt.Errorf("stats.%s entries sum to %d but stats.total is %d: make the %s counts add up to the delivered item count", field, sum, total, field))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func datasetCountMap(value any) (map[string]any, bool) {
+	switch typed := value.(type) {
+	case map[string]any:
+		return typed, true
+	case map[string]int:
+		counts := make(map[string]any, len(typed))
+		for key, count := range typed {
+			counts[key] = count
+		}
+		return counts, true
+	default:
+		return nil, false
+	}
 }
 
 func datasetInteger(value any) (int, bool) {

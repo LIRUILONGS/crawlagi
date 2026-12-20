@@ -57,12 +57,12 @@ func buildTar(t *testing.T, entries []tarTestEntry) *bytes.Buffer {
 	return &buf
 }
 
-// filesStreamTar runs write against a pipe and returns the directory headers and file contents a reader saw,
+// filesStreamTar runs write against a pipe and returns the directory headers, file contents and every header a reader saw,
 // the error that ended the stream, and write's own error.
 func filesStreamTar(
 	t *testing.T,
 	write func(*io.PipeWriter) error,
-) (dirs map[string]bool, contents map[string]string, readErr, writeErr error) {
+) (dirs map[string]bool, contents map[string]string, headers map[string]tar.Header, readErr, writeErr error) {
 	t.Helper()
 
 	pr, pw := io.Pipe()
@@ -70,7 +70,7 @@ func filesStreamTar(
 	writeDone := make(chan error, 1)
 	go func() { writeDone <- write(pw) }()
 
-	dirs, contents = map[string]bool{}, map[string]string{}
+	dirs, contents, headers = map[string]bool{}, map[string]string{}, map[string]tar.Header{}
 	readDone := make(chan error, 1)
 	go func() {
 		tr := tar.NewReader(pr)
@@ -83,6 +83,7 @@ func filesStreamTar(
 				readDone <- err
 				return
 			}
+			headers[hdr.Name] = *hdr
 			switch hdr.Typeflag {
 			case tar.TypeDir:
 				dirs[hdr.Name] = true
@@ -110,13 +111,13 @@ func filesStreamTar(
 	case <-timeout:
 		t.Fatal("the tar writer never returned after its stream ended")
 	}
-	return dirs, contents, readErr, writeErr
+	return dirs, contents, headers, readErr, writeErr
 }
 
 func filesReadTar(t *testing.T, write func(*io.PipeWriter) error) (map[string]bool, map[string]string) {
 	t.Helper()
 
-	dirs, contents, readErr, writeErr := filesStreamTar(t, write)
+	dirs, contents, _, readErr, writeErr := filesStreamTar(t, write)
 	require.NoError(t, readErr)
 	require.NoError(t, writeErr)
 	return dirs, contents
@@ -468,7 +469,7 @@ func TestFiles_ResolvePulledStagedTarget_FindsTheFileInsideStagingOnly(t *testin
 func TestFiles_WriteDirectoryTar_PrefixesEntriesAndSkipsSymlinks(t *testing.T) {
 	tests := []struct {
 		name  string
-		write func(*io.PipeWriter, string) error
+		write func(*io.PipeWriter, string, ...TarOwner) error
 		root  string
 	}{
 		{name: "the uploads tar is rooted at uploads", write: WriteUploadsTar, root: "uploads"},
@@ -611,12 +612,84 @@ func TestFiles_WriteFilesTar_RejectsAnEscapingTarPath(t *testing.T) {
 	filePath := filepath.Join(t.TempDir(), "passwords.txt")
 	require.NoError(t, os.WriteFile(filePath, []byte("secret"), 0644))
 
-	_, _, readErr, writeErr := filesStreamTar(t, func(pw *io.PipeWriter) error {
+	_, _, _, readErr, writeErr := filesStreamTar(t, func(pw *io.PipeWriter) error {
 		return WriteFilesTar(pw, []TarEntry{{LocalPath: filePath, TarPath: "../evil.txt"}})
 	})
 
 	assert.ErrorContains(t, readErr, "invalid tar entry path", "the reader must see the failure")
 	assert.ErrorContains(t, writeErr, "invalid tar entry path")
+}
+
+func TestFiles_WriteFilesTar_WritesTheSandboxOwnerOnEveryHeader(t *testing.T) {
+	filePath := filepath.Join(t.TempDir(), "passwords.txt")
+	require.NoError(t, os.WriteFile(filePath, []byte("secret"), 0644))
+	owner := TarOwner{UID: 1000, GID: 1000}
+
+	_, contents, headers, readErr, writeErr := filesStreamTar(t, func(pw *io.PipeWriter) error {
+		return WriteFilesTar(pw, []TarEntry{{LocalPath: filePath, TarPath: "resources/creds/passwords.txt"}}, owner)
+	})
+
+	require.NoError(t, readErr)
+	require.NoError(t, writeErr)
+	assert.Equal(t, map[string]string{"resources/creds/passwords.txt": "secret"}, contents)
+	for _, name := range []string{"resources", "resources/creds", "resources/creds/passwords.txt"} {
+		header, ok := headers[name]
+		require.True(t, ok, "missing header for %q", name)
+		assert.Equal(t, owner.UID, header.Uid, name)
+		assert.Equal(t, owner.GID, header.Gid, name)
+	}
+}
+
+func TestFiles_WriteDirectoryTar_WritesTheSandboxOwnerOnEveryHeader(t *testing.T) {
+	tests := []struct {
+		name  string
+		write func(*io.PipeWriter, string, ...TarOwner) error
+		root  string
+	}{
+		{name: "the uploads tar", write: WriteUploadsTar, root: "uploads"},
+		{name: "the resources tar", write: WriteResourcesTar, root: "resources"},
+	}
+
+	owner := TarOwner{UID: 1000, GID: 1000}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			require.NoError(t, os.Mkdir(filepath.Join(dir, "sub"), 0755))
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "a.txt"), []byte("alpha"), 0644))
+
+			_, _, headers, readErr, writeErr := filesStreamTar(t, func(pw *io.PipeWriter) error {
+				return tt.write(pw, dir, owner)
+			})
+
+			require.NoError(t, readErr)
+			require.NoError(t, writeErr)
+			for _, name := range []string{tt.root, tt.root + "/sub", tt.root + "/a.txt"} {
+				header, ok := headers[name]
+				require.True(t, ok, "missing header for %q", name)
+				assert.Equal(t, owner.UID, header.Uid, name)
+				assert.Equal(t, owner.GID, header.Gid, name)
+			}
+		})
+	}
+}
+
+func TestFiles_WriteSingleFileTar_WritesTheSandboxOwner(t *testing.T) {
+	filePath := filepath.Join(t.TempDir(), "passwords.txt")
+	require.NoError(t, os.WriteFile(filePath, []byte("secret"), 0644))
+	owner := TarOwner{UID: 1000, GID: 1000}
+
+	_, _, headers, readErr, writeErr := filesStreamTar(t, func(pw *io.PipeWriter) error {
+		return WriteSingleFileTar(pw, filePath, "resources/creds/passwords.txt", owner)
+	})
+
+	require.NoError(t, readErr)
+	require.NoError(t, writeErr)
+	for _, name := range []string{"resources", "resources/creds", "resources/creds/passwords.txt"} {
+		header, ok := headers[name]
+		require.True(t, ok, "missing header for %q", name)
+		assert.Equal(t, owner.UID, header.Uid, name)
+		assert.Equal(t, owner.GID, header.Gid, name)
+	}
 }
 
 func TestFiles_ExtractTar_WritesOnlyRegularFilesInsideTheDestination(t *testing.T) {

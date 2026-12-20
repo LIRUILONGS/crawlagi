@@ -4,7 +4,7 @@
 
 CrawlAGI stores application state in PostgreSQL and uses the `vector` extension for agent memory and knowledge search. The database layer combines:
 
-- **sqlc v1.27.0** for the main type-safe query API (`backend/pkg/database`);
+- **sqlc v1.30.0** for the main type-safe query API (`backend/pkg/database`);
 - **GORM v1** (`github.com/jinzhu/gorm`) for HTTP server models and handlers (`backend/pkg/server/models`);
 - **goose v3** for embedded, ordered schema migrations (`backend/migrations`);
 - **lib/pq** for the shared `database/sql` pool used by sqlc and GORM;
@@ -204,6 +204,8 @@ PostgreSQL enums are migrated explicitly and generated as Go string types in `mo
 
 Never add an enum value only in Go code. Add or replace the PostgreSQL enum in a goose migration, regenerate sqlc, and update backend validation where applicable. Provider and search-engine additions have additional project steps documented in `CLAUDE.md`.
 
+sqlc's static parser does not execute `DO $$ ... $$` blocks, so enum values added or renamed inside one (for example `MSGCHAIN_TYPE` labels `crawler` and `dataset_curator`) are lost on the next `sqlc generate`. After regenerating, restore those labels in `backend/pkg/database/models.go` from the live enum and verify `go build ./...` before committing; the generated query code for the other enums does not carry the same risk.
+
 ### Data lifecycle and integrity
 
 Primary keys use PostgreSQL identity columns. Foreign keys define ownership and use `ON DELETE CASCADE` for records that have no meaning without their parent, including user-owned settings/content and flow-owned execution data. Cascades apply only to physical deletion; ordinary flow, assistant, provider and API-token deletion paths use `deleted_at` where their schema supports soft deletion.
@@ -320,7 +322,7 @@ docker run --rm \
   -w /src \
   --network crawlagi-network \
   -e DATABASE_URL='postgres://postgres:postgres@pgvector:5432/crawlagidb?sslmode=disable' \
-  sqlc/sqlc:1.27.0 generate -f sqlc/sqlc.yml
+  sqlc/sqlc:1.30.0 generate -f sqlc/sqlc.yml
 ```
 
 Use credentials matching the target database. Then review generated changes in `pkg/database`, especially `models.go`, `querier.go` and the affected `*.sql.go` file.

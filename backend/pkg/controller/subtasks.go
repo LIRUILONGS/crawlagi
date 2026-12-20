@@ -87,6 +87,8 @@ func (stc *subtaskController) GenerateSubtasks(ctx context.Context) error {
 		}}
 	}
 
+	plan = limitSubtaskPlan(plan, maxSubtasksPerTask)
+
 	// TODO: change it to insert subtasks in transaction
 	for _, info := range plan {
 		_, err := stc.taskCtx.DB.CreateSubtask(ctx, database.CreateSubtaskParams{
@@ -101,6 +103,14 @@ func (stc *subtaskController) GenerateSubtasks(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+func limitSubtaskPlan(plan []tools.SubtaskInfo, limit int) []tools.SubtaskInfo {
+	if limit <= 0 || len(plan) <= limit {
+		return plan
+	}
+
+	return plan[:limit]
 }
 
 func (stc *subtaskController) RefineSubtasks(ctx context.Context) error {
@@ -131,11 +141,26 @@ func (stc *subtaskController) RefineSubtasks(ctx context.Context) error {
 	}
 
 	subtaskIDs := make([]int64, 0, len(subtasks))
+	kept := 0
 	for _, subtask := range subtasks {
 		if subtask.Status == database.SubtaskStatusCreated {
 			subtaskIDs = append(subtaskIDs, subtask.ID)
+			continue
 		}
+		kept++
 	}
+
+	available := maxSubtasksPerTask - kept
+	if available <= 0 {
+		logrus.WithContext(ctx).WithFields(logrus.Fields{
+			"task_id":  stc.taskCtx.TaskID,
+			"kept":     kept,
+			"proposed": len(plan),
+		}).Warn("subtask cap reached; keeping the existing plan instead of the refiner's replacement")
+
+		return nil
+	}
+	plan = limitSubtaskPlan(plan, available)
 
 	err = stc.taskCtx.DB.DeleteSubtasks(ctx, subtaskIDs)
 	if err != nil {
