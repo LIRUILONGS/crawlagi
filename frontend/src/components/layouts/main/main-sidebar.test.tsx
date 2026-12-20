@@ -136,7 +136,10 @@ describe('MainSidebar rows that carry an action', () => {
     it('marks the row so its label keeps clear of the action button', () => {
         renderSidebar();
 
-        expect(screen.getByRole('link', { name: 'Campaigns' }).closest('li')).toHaveAttribute('data-has-action', 'true');
+        expect(screen.getByRole('link', { name: 'Campaigns' }).closest('li')).toHaveAttribute(
+            'data-has-action',
+            'true',
+        );
     });
 
     it('leaves a row without an action unmarked, so its label spans the full width', () => {

@@ -63,10 +63,7 @@ export const formSchema = z
             .refine(withinLimit(KNOWLEDGE_LIMITS.content), {
                 message: i18n.t('knowledges.validation.contentTooLong', { count: KNOWLEDGE_LIMITS.content }),
             }),
-        description: optionalTrimmed(
-            KNOWLEDGE_LIMITS.description,
-            i18n.t('knowledges.field.descriptionShort'),
-        ),
+        description: optionalTrimmed(KNOWLEDGE_LIMITS.description, i18n.t('knowledges.field.descriptionShort')),
         docType: z.nativeEnum(KnowledgeDocType),
         guideType: z.nativeEnum(KnowledgeGuideType).optional(),
         question: z

@@ -263,7 +263,10 @@ function FormComboboxItem<T extends FieldValues = FieldValues>({
                                                 size="sm"
                                                 variant="ghost"
                                             >
-                                                {t('settings.providers.useCustom', { label: label.toLowerCase(), search })}
+                                                {t('settings.providers.useCustom', {
+                                                    label: label.toLowerCase(),
+                                                    search,
+                                                })}
                                             </Button>
                                         )}
                                     </div>
@@ -511,7 +514,10 @@ function FormModelComboboxItem<T extends FieldValues = FieldValues>({
                                                 size="sm"
                                                 variant="ghost"
                                             >
-                                                {t('settings.providers.useCustom', { label: label.toLowerCase(), search })}
+                                                {t('settings.providers.useCustom', {
+                                                    label: label.toLowerCase(),
+                                                    search,
+                                                })}
                                             </Button>
                                         )}
                                     </div>

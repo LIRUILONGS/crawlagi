@@ -16,7 +16,10 @@ const openReportMenu = async (page: Page) => {
 test.describe('flow report', { tag: '@flows' }, () => {
     test.use({ cassette: flowReportCassette() });
 
-    test('the standalone route renders the structured report and its written narrative', async ({ page, pageErrorLog }) => {
+    test('the standalone route renders the structured report and its written narrative', async ({
+        page,
+        pageErrorLog,
+    }) => {
         await page.goto('/flows/5/report');
 
         await expect(page.getByRole('heading', { name: 'Campaign report' })).toBeVisible();

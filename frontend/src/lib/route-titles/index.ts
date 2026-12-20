@@ -65,7 +65,8 @@ export const routeTitles = {
     newFlow: { title: i18n.t('misc.title.newSession') },
     oauth: { title: 'OAuth' },
     prompt: {
-        title: (params: RouteParams) => (params.promptId ? formatPromptId(params.promptId) : i18n.t('misc.title.prompt')),
+        title: (params: RouteParams) =>
+            params.promptId ? formatPromptId(params.promptId) : i18n.t('misc.title.prompt'),
     },
     prompts: { title: i18n.t('misc.nav.prompts') },
 

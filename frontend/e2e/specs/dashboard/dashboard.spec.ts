@@ -4,7 +4,12 @@ import { expect, test } from '../../fixtures/test.ts';
 import { expectCleanPage } from '../../helpers/errors.ts';
 import { dashboardCassette } from '../../mocks/cassettes/dashboard.ts';
 
-const CHART_TITLES = ['Campaigns Activity Over Time', 'Tool Calls Over Time', 'Token Usage Over Time', 'Cost Over Time'];
+const CHART_TITLES = [
+    'Campaigns Activity Over Time',
+    'Tool Calls Over Time',
+    'Token Usage Over Time',
+    'Cost Over Time',
+];
 
 const cardWith = (page: Page, heading: string) =>
     page.locator('[data-slot="card"]', { has: page.getByRole('heading', { exact: true, name: heading }) });
@@ -48,7 +53,9 @@ test.describe('dashboard', { tag: '@coverage' }, () => {
         test('period switch refetches and renders the month range', async ({ page, pageErrorLog }) => {
             await page.goto('/dashboard');
 
-            await expect(page.getByRole('heading', { exact: true, name: 'Campaigns Activity Over Time' })).toBeVisible();
+            await expect(
+                page.getByRole('heading', { exact: true, name: 'Campaigns Activity Over Time' }),
+            ).toBeVisible();
 
             const periodCards = CHART_TITLES.map((title) => cardWith(page, title));
 

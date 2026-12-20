@@ -942,7 +942,9 @@ function SettingsPromptEditor({ promptId }: { promptId?: string }) {
                 handleOpenChange={setResetDialogOpen}
                 isOpen={resetDialogOpen}
                 itemName={
-                    activeTab === 'system' ? t('settings.prompts.systemPromptItem') : t('settings.prompts.userPromptItem')
+                    activeTab === 'system'
+                        ? t('settings.prompts.systemPromptItem')
+                        : t('settings.prompts.userPromptItem')
                 }
                 itemType={t('settings.prompts.itemTypeTemplate')}
                 title={t('settings.prompts.resetPromptTitle')}
@@ -1145,7 +1147,9 @@ function VariablesContent({ currentTemplate, onVariableClick, variables }: Varia
                             {isUsed ? <Check className="size-3" /> : null}
                             {`{{.${variable}}}`}
                             {count > 1 ? (
-                                <span className="ml-0.5 text-[10px] text-secondary-foreground tabular-nums">×{count}</span>
+                                <span className="text-secondary-foreground ml-0.5 text-[10px] tabular-nums">
+                                    ×{count}
+                                </span>
                             ) : null}
                         </button>
                     </Badge>

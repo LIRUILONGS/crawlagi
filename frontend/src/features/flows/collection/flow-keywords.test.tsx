@@ -83,10 +83,7 @@ describe('FlowKeywords', () => {
         expect(coverageLine).not.toBeNull();
         expect(coverageLine).toHaveTextContent('Pages collected 5');
         expect(coverageLine).toHaveTextContent('skipped 5');
-        expect(screen.getByRole('link', { name: /View flow report/i })).toHaveAttribute(
-            'href',
-            '/flows/1/report',
-        );
+        expect(screen.getByRole('link', { name: /View flow report/i })).toHaveAttribute('href', '/flows/1/report');
     });
 
     it('formats the collected keywords as CSV with the contract header', () => {
@@ -101,7 +98,9 @@ describe('FlowKeywords', () => {
             },
         ];
 
-        expect(formatKeywordsCsv(rows)).toBe('term,weight,sources,best_source,url\nshared,0.9,2,title,https://a.example/x');
+        expect(formatKeywordsCsv(rows)).toBe(
+            'term,weight,sources,best_source,url\nshared,0.9,2,title,https://a.example/x',
+        );
     });
 
     it('quotes a CSV cell that carries a comma', () => {

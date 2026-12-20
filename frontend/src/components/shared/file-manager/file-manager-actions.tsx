@@ -77,8 +77,7 @@ export const bulkDeleteAction = (
             confirmText: options.confirmText ?? label,
             description:
                 options.confirmDescription ??
-                ((countLabel) =>
-                    i18n.t('shared.fileManager.bulkDeleteDescription', { count: countLabel })),
+                ((countLabel) => i18n.t('shared.fileManager.bulkDeleteDescription', { count: countLabel })),
             title:
                 options.confirmTitle ??
                 ((countLabel) => i18n.t('shared.fileManager.bulkDeleteTitle', { count: countLabel })),
