@@ -17,12 +17,12 @@ import (
 // container no agent ever runs in.
 func WorkerSpec(cfg *config.Config, image string) (*container.Config, *container.HostConfig) {
 	return &container.Config{
-		Image:      image,
-		Entrypoint: []string{"tail", "-f", "/dev/null"},
-	}, &container.HostConfig{
-		CapDrop: []string{"ALL"},
-		CapAdd:  workerCapabilities(cfg),
-	}
+			Image:      image,
+			Entrypoint: []string{"tail", "-f", "/dev/null"},
+		}, &container.HostConfig{
+			CapDrop: []string{"ALL"},
+			CapAdd:  workerCapabilities(cfg),
+		}
 }
 
 // workerCapabilities is the explicit allow-list that goes with CapDrop: ALL --
